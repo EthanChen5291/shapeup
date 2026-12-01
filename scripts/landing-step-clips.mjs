@@ -22,6 +22,12 @@
 //   node scripts/landing-step-clips.mjs --only face1c    # one clip
 //   node scripts/landing-step-clips.mjs --stills dir     # frame 0 of every clip, to check framing
 //
+// The scroll demo (components/HowItWorksReel) plays its own set, public/landing_reel: the same
+// heads turning evenly, made to be played, not picked through frame by frame. Its last cut
+// (face1r) is presented slowly at the end, so that one clip is a longer, slower turn:
+//   node scripts/landing-step-clips.mjs --out public/landing_reel --slow 0 --turn 2.4 --crf 28
+//   node scripts/landing-step-clips.mjs --out public/landing_reel --slow 0 --turn 6 --crf 28 --only face1r
+//
 // Options: --out public/landing_face1  --turn 1.2 (seconds per turn)  --slow 5 (how much faster the back
 // of the head goes by than the face: speed = 1 + slow·sin; 0 = an even turn)  --size 788 (clip height;
 // the frames are rendered at the clip's own size)  --page "fov=44&y=0.05" (framing, see turntable.ts)
@@ -52,11 +58,31 @@ const CLIPS = [
   { file: 'face1f', base: BUZZ, look: 'm-longcurls_darkbrown' },
   { file: 'face1g', base: BUZZ, look: 'm-manbun_jetblack' },
   { file: 'face1h', base: BUZZ, look: 'm-locs_darkbrown' },
+  // More cuts for the scroll demo on the landing page (components/HowItWorksReel), which runs
+  // through sixteen. Not in FACE1_LOOKS: the step cards only text the first eight.
+  { file: 'face1i', base: BUZZ, look: 'm-afro_jetblack' },
+  { file: 'face1j', base: BUZZ, look: 'm-wolfcut_ashblonde' },
+  { file: 'face1k', base: BUZZ, look: 'm-sidepart_lightbrown' },
+  { file: 'face1l', base: BUZZ, look: 'm-twists_darkbrown' },
+  { file: 'face1m', base: BUZZ, look: 'm-surferwaves_ashblonde' },
+  { file: 'face1n', base: BUZZ, look: 'm-kpopperm_jetblack' },
+  { file: 'face1o', base: BUZZ, look: 'm-shag_lightbrown' },
+  { file: 'face1p', base: BUZZ, look: 'm-eboy_silver' },
+  { file: 'face1q', base: BUZZ, look: 'm-broflow_lightbrown' },
+  // Eight more, so the demo's rack can run longer before it quickens (twenty-four in all).
+  { file: 'face1r', base: BUZZ, look: 'm-wavymiddlepart_darkbrown' },
+  { file: 'face1s', base: BUZZ, look: 'm-wavyfringe_lightbrown' },
+  { file: 'face1t', base: BUZZ, look: 'm-sidefringe_jetblack' },
+  { file: 'face1u', base: BUZZ, look: 'm-tuckedcurtains_ashblonde' },
+  { file: 'face1v', base: BUZZ, look: 'm-longstraight_jetblack' },
+  { file: 'face1w', base: BUZZ, look: 'm-longlayers_lightbrown' },
+  { file: 'face1x', base: BUZZ, look: 'm-halfupbun_darkbrown' },
+  { file: 'face1y', base: BUZZ, look: 'm-lowponytail_platinum' },
 ];
 
 // One turn, at 60 fps. The head whips round the back and takes its time past the face, without
 // ever looking as if it has stopped there. Two versions bracket this one: 1 + 15·sin (what the
-// clips these replaced were baked with, scripts/bake_face2_speed.py) read as stopping at the
+// clips these replaced were baked with, a script since removed) read as stopping at the
 // face, and 1 + 2·sin over 1.8 s read as too gentle.
 const FPS = 60;
 const FRAMES = Math.round(Number(opt('turn', '1.2')) * FPS);

@@ -36,15 +36,22 @@ export default function HeroTurntable() {
     if (!video) return;
     const reduce = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
     let cancel: (() => void) | null = null;
+    let onScreen = true;
     const apply = () => {
       cancel?.();
       cancel = null;
-      if (reduce?.matches) video.pause();
+      if (reduce?.matches || !onScreen) video.pause();
       else cancel = startMutedAutoplay(video);
     };
     apply();
     reduce?.addEventListener('change', apply);
-    return () => { reduce?.removeEventListener('change', apply); cancel?.(); };
+    // Scrolled out of the window it stops (nothing decodes behind the rest of the page), and
+    // picks up where it was when it comes back.
+    const watch = typeof IntersectionObserver === 'function'
+      ? new IntersectionObserver(([entry]) => { if (entry.isIntersecting !== onScreen) { onScreen = entry.isIntersecting; apply(); } })
+      : null;
+    watch?.observe(video);
+    return () => { reduce?.removeEventListener('change', apply); watch?.disconnect(); cancel?.(); };
   }, []);
 
   return (

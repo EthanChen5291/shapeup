@@ -54,3 +54,7 @@ public/lab/
 
 # voice memos dropped into the repo folder
 *.m4a
+
+# screen recordings and scratch scripts dropped into the repo folder
+*.mov
+.tmp-*

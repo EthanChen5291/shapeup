@@ -7,6 +7,11 @@ import { expect, test, type Locator } from '@playwright/test';
 const playing = (v: Locator) => v.evaluate((el: HTMLVideoElement) => !el.paused && el.currentTime > 0);
 const shown = (v: Locator) => v.evaluate((el) => getComputedStyle(el).opacity === '1');
 
+// These cover the old three step cards, which the development-only hero lab still offers.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('shapeup.heroLab.v3', JSON.stringify({ how: 'cards' })));
+});
+
 test('pressing send swaps step 3 to the requested cut, mid-turn', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
@@ -42,7 +47,9 @@ test('pressing send swaps step 3 to the requested cut, mid-turn', async ({ page 
       btn.click();
     }), [i, i + 1]);
     // The clip it left is stopped at the moment of the swap; the new one starts within a frame of it.
-    expect(Math.abs(handover.to - handover.from)).toBeLessThan(0.05);
+    // (A swap that lands on the clip's last frames is picked up at its first: the turn is a loop.)
+    const apart = Math.abs(handover.to - handover.from);
+    expect(Math.min(apart, 1.2 - apart)).toBeLessThan(0.05);
 
     await expect.poll(() => shown(next)).toBe(true);
     await expect.poll(() => playing(next)).toBe(true);
@@ -76,9 +83,10 @@ test('the send button grows on hover without being scaled', async ({ page }) => 
   await page.goto('/');
   const send = page.locator('#how-it-works').getByRole('button', { name: 'Send' });
   // The button pulses while idle, so it never counts as "stable": scroll and point by hand, and
-  // again if the page was still settling under the pointer.
-  await send.evaluate((b) => b.scrollIntoView({ block: 'center' }));
+  // again (the scroll too) if the page was still settling: the pinned story above it takes its
+  // full height only once the page has woken up, which moves everything under it a long way.
   await expect(async () => {
+    await send.evaluate((b) => b.scrollIntoView({ block: 'center' }));
     const box = (await send.boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.waitForTimeout(600); // the growth has settled

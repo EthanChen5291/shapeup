@@ -10,165 +10,23 @@ import Link from 'next/link';
 import { BarberMascot, BouncyButton, Reveal } from '@/components/AppUI';
 import SignUpWidget from '@/components/SignUpWidget';
 import HeroTurntable from '@/components/HeroTurntable';
-import CrumpledNote from '@/components/CrumpledNote';
-import LetterSpill, { PowerBorder } from '@/components/LetterSpill';
+import { HeroLabSwitch, heroLabView, useHeroLabChoice } from '@/components/HeroLab';
+import ProblemStory from '@/components/ProblemStory';
+import type { LaneLine, StatText } from '@/components/StatLane';
+import type { ThreadRule } from '@/components/ProblemStory';
+import HowItWorksReel, { type ReelStyle } from '@/components/HowItWorksReel';
+import { glideTo } from '@/lib/glideTo';
+import HowItWorksSend from '@/components/HowItWorksSend';
+import type { ReelMotion } from '@/lib/demoScript';
 import { useIsMobile } from '@/hooks/useMediaQuery';
+import { useKeepScrollAcrossBreakpoint } from '@/hooks/useKeepScrollAcrossBreakpoint';
 import { useT } from '@/lib/i18n';
 import { heroBlobRadius, withinHeadRadius } from '@/lib/headHitArea';
 import { FACE1_IDLE_VID, FACE1_MESSAGES, FACE1_REPLIES, FACE1_SELFIE, FACE1_VIDS, holdsMoment } from '@/data/landingSteps';
-import { GLIMPSE_OBSERVER_OPTIONS } from '@/lib/glimpseOrbit';
 import { startCheckout } from '@/lib/checkout';
 import { FREE_MODE } from '@/lib/freeMode';
 import { startMutedAutoplay } from '@/lib/mutedAutoplay';
 import { useNearViewport } from '@/hooks/useVideoArming';
-
-const IMSG_BLUE = '#007AFF';
-
-type ChatMsg = {
-  id: number;
-  text: string;
-  phase: 'entering' | 'idle' | 'disintegrating';
-  disintDelay: number;
-};
-
-function ChatMsgBubble({ msg }: { msg: ChatMsg }) {
-  const [showText, setShowText] = useState(false);
-
-  // Very short typing indicator — 280ms
-  useEffect(() => {
-    const t = setTimeout(() => setShowText(true), 280);
-    return () => clearTimeout(t);
-  }, []);
-
-  const entering = msg.phase === 'entering';
-  const disint = msg.phase === 'disintegrating';
-
-  return (
-    <div
-      style={{
-        position: 'relative',
-        background: IMSG_BLUE,
-        color: 'white',
-        borderRadius: showText ? '18px 18px 4px 18px' : '18px',
-        padding: showText ? '8px 12px' : '8px 13px',
-        fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif',
-        fontSize: 13.5,
-        fontWeight: 400,
-        lineHeight: 1.35,
-        letterSpacing: '-0.01em',
-        maxWidth: '100%',
-        boxShadow: '0 2px 10px rgba(0,80,200,0.22), 0 1px 3px rgba(0,0,0,0.14)',
-        transition: 'border-radius 0.18s ease',
-        animationName: disint ? 'msg-disintegrate' : entering ? 'msg-enter' : undefined,
-        animationDuration: disint ? '0.4s' : '0.4s',
-        animationFillMode: 'both',
-        animationTimingFunction: disint ? 'ease-in' : 'cubic-bezier(0.34,1.2,0.64,1)',
-        animationDelay: `${msg.disintDelay}ms`,
-      }}
-    >
-      {!showText ? (
-        <div style={{ display: 'flex', gap: 4, alignItems: 'center', height: 14 }}>
-          {[0, 1, 2].map(i => (
-            <div
-              key={i}
-              style={{
-                width: 6, height: 6, borderRadius: '50%',
-                background: 'rgba(255,255,255,0.88)',
-                animationName: 'imessage-dot',
-                animationDuration: '1s',
-                animationTimingFunction: 'ease-in-out',
-                animationIterationCount: 'infinite',
-                animationDelay: `${i * 0.18}s`,
-              }}
-            />
-          ))}
-        </div>
-      ) : (
-        <span style={{ animationName: 'imessage-text-in', animationDuration: '0.18s', animationFillMode: 'both' }}>
-          {msg.text}
-        </span>
-      )}
-
-      {/* Tail — bottom-right, sent-message style, only when showing text */}
-      {showText && !disint && (
-        <svg
-          style={{ position: 'absolute', bottom: 0, right: -8, display: 'block' }}
-          width="12" height="11" viewBox="0 0 12 11"
-        >
-          <path d="M 0 0 Q 4 0 7 3 Q 10 6 12 11 Q 5 9 2 5 Q 0 3 0 0 Z" fill={IMSG_BLUE} />
-        </svg>
-      )}
-    </div>
-  );
-}
-
-function PhoneFrame({ children }: { children: React.ReactNode }) {
-  return (
-    <div
-      className="phone-frame-bg"
-      style={{
-        width: 200,
-        height: 330,
-        borderRadius: 30,
-        boxShadow: '0 20px 52px -10px rgba(180,40,30,0.52), 0 6px 20px -4px rgba(0,0,0,0.30), inset 0 1px 0 rgba(255,160,140,0.18)',
-        flexShrink: 0,
-      }}
-    >
-      {/* Screen */}
-      <div style={{
-        position: 'absolute',
-        top: 4, left: 4, right: 4, bottom: 4,
-        borderRadius: 24,
-        background: '#F3F3F3',
-        overflow: 'hidden',
-        display: 'flex',
-        flexDirection: 'column',
-        zIndex: 1,
-      }}>
-        {/* Dynamic island */}
-        <div style={{ height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, background: '#F3F3F3' }}>
-          <div style={{ width: 62, height: 13, background: '#1A1A1A', borderRadius: 9999 }} />
-        </div>
-        {/* Message area */}
-        <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
-          {children}
-        </div>
-        {/* Home bar */}
-        <div style={{ height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-          <div style={{ width: 54, height: 4, background: 'rgba(0,0,0,0.18)', borderRadius: 9999 }} />
-        </div>
-      </div>
-      {/* Volume buttons */}
-      <div style={{ position: 'absolute', left: -3, top: 68, width: 4, height: 24, background: 'rgba(150,28,18,0.65)', borderRadius: '2px 0 0 2px', zIndex: 2 }} />
-      <div style={{ position: 'absolute', left: -3, top: 102, width: 4, height: 24, background: 'rgba(150,28,18,0.65)', borderRadius: '2px 0 0 2px', zIndex: 2 }} />
-      {/* Power button */}
-      <div style={{ position: 'absolute', right: -3, top: 88, width: 4, height: 34, background: 'rgba(150,28,18,0.65)', borderRadius: '0 2px 2px 0', zIndex: 2 }} />
-    </div>
-  );
-}
-
-function ChatStack({ messages }: { messages: ChatMsg[] }) {
-  return (
-    <div
-      style={{
-        position: 'absolute',
-        bottom: 4,
-        left: 0,
-        right: 0,
-        display: 'flex',
-        flexDirection: 'column-reverse',
-        gap: 6,
-        overflow: 'hidden',
-        maxHeight: '100%',
-        padding: '0 10px',
-      }}
-    >
-      {messages.map(msg => (
-        <ChatMsgBubble key={msg.id} msg={msg} />
-      ))}
-    </div>
-  );
-}
 
 /* ─────────────── Step 3 clip swiper + Show Barber Demo ─────────────── */
 /* The guy, his requests and his clips: src/data/landingSteps.ts. */
@@ -390,39 +248,6 @@ function Face1VideoSwiper({
           ))}
         </div>
       </div>
-    </div>
-  );
-}
-
-/* ─────────────── Dark Phone Frame (iPhone-proportioned) ─────────────── */
-function DarkPhoneFrame({ children, width = 168, cornerFraction = 0.24, screenBg = '#F3F3F3' }: { children: React.ReactNode; width?: number; cornerFraction?: number; screenBg?: string }) {
-  const height = Math.round(width * 2.16);
-  const br = Math.round(width * cornerFraction);
-  const screenBr = Math.round(br * 0.88);
-  const siH = Math.round(width * 0.04);
-  const siV = Math.round(width * 0.028);
-  const diH = Math.round(width * 0.145);
-  const diW = Math.round(width * 0.32);
-  const diDot = Math.round(width * 0.065);
-  const homeBarW = Math.round(width * 0.27);
-  const homeBarH = Math.round(height * 0.042);
-
-  return (
-    <div style={{ width, height, borderRadius: br, background: '#1C1C1E', position: 'relative', boxShadow: '0 20px 52px -10px rgba(0,0,0,0.55), 0 6px 20px -4px rgba(0,0,0,0.35)', flexShrink: 0 }}>
-      <div style={{ position: 'absolute', top: siV, left: siH, right: siH, bottom: siV, borderRadius: screenBr, background: screenBg, overflow: 'hidden', display: 'flex', flexDirection: 'column', zIndex: 1 }}>
-        <div style={{ height: diH, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, background: screenBg }}>
-          <div style={{ width: diW, height: diDot, background: '#1C1C1E', borderRadius: 9999 }} />
-        </div>
-        <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
-          {children}
-        </div>
-        <div style={{ height: homeBarH, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, background: screenBg }}>
-          <div style={{ width: homeBarW, height: 4, background: 'rgba(0,0,0,0.22)', borderRadius: 9999 }} />
-        </div>
-      </div>
-      <div style={{ position: 'absolute', left: -2, top: Math.round(height * 0.21), width: 3, height: Math.round(height * 0.07), background: '#3A3A3C', borderRadius: '2px 0 0 2px', zIndex: 2 }} />
-      <div style={{ position: 'absolute', left: -2, top: Math.round(height * 0.30), width: 3, height: Math.round(height * 0.07), background: '#3A3A3C', borderRadius: '2px 0 0 2px', zIndex: 2 }} />
-      <div style={{ position: 'absolute', right: -2, top: Math.round(height * 0.25), width: 3, height: Math.round(height * 0.1), background: '#3A3A3C', borderRadius: '0 2px 2px 0', zIndex: 2 }} />
     </div>
   );
 }
@@ -846,303 +671,6 @@ function ShowBarberDemo({ activeIdx }: { activeIdx?: number }) {
   );
 }
 
-/* ─────────────── Glimpse / Orbit Section ─────────────── */
-const GLIMPSE_SATELLITE_COUNT = 6;
-const GLIMPSE_FINAL_RADIUS = 343;
-const GLIMPSE_ERUPTION_DURATION = 1900;
-const GLIMPSE_ORBIT_SPEED = 0.00022; // radians per ms, CCW
-// Design size of the orbit stage (full diameter incl. satellite cards × tallest extent).
-const GLIMPSE_STAGE_WIDTH = 868;
-const GLIMPSE_STAGE_HEIGHT = 960;
-
-function GlimpseSection() {
-  const t = useT();
-  const isMobile = useIsMobile();
-  // The orbit stage is laid out at its 868px design width. On mobile that
-  // overflows the viewport, so we shrink the whole stage with a transform.
-  // NOTE: scale() needs a unitless number — a CSS calc() of lengths is invalid
-  // and gets silently dropped, so the scale must be computed in JS.
-  const [mobileScale, setMobileScale] = useState(0.34);
-  useEffect(() => {
-    if (!isMobile) return;
-    const compute = () => {
-      // The stage is the orbit plus one card wide (2 × 343 + 182 = 868), so this
-      // keeps every card on screen with a 12px margin each side, as large as the
-      // phone allows (capped for big tablets-in-portrait).
-      const fit = (window.innerWidth - 24) / GLIMPSE_STAGE_WIDTH;
-      setMobileScale(Math.min(0.6, fit));
-    };
-    compute();
-    window.addEventListener('resize', compute);
-    return () => window.removeEventListener('resize', compute);
-  }, [isMobile]);
-
-  const sectionRef = useRef<HTMLDivElement>(null);
-  const satelliteRefs = useRef<(HTMLDivElement | null)[]>(Array(GLIMPSE_SATELLITE_COUNT).fill(null));
-  const stateRef = useRef({ phase: 'idle' as 'idle' | 'erupting' | 'orbiting', eruptionStart: 0, orbitOffset: 0, lastTime: 0 });
-  const rafRef = useRef<number>(0);
-  const [centerVisible, setCenterVisible] = useState(false);
-
-  const runFrame = useCallback((now: number) => {
-    const s = stateRef.current;
-    const dt = s.lastTime > 0 ? Math.min(now - s.lastTime, 50) : 16;
-    s.lastTime = now;
-
-    if (s.phase === 'erupting') {
-      const elapsed = now - s.eruptionStart;
-      const t = Math.min(elapsed / GLIMPSE_ERUPTION_DURATION, 1);
-      // easeOutExpo: fast burst, decelerates
-      const ease = t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
-      const radius = ease * GLIMPSE_FINAL_RADIUS;
-      // Accumulate orbit continuously so there's no speed gap at the transition
-      s.orbitOffset += GLIMPSE_ORBIT_SPEED * dt;
-      // Total sweep = eruption arc + continuous orbit component
-      const sweepOffset = ease * (Math.PI * 1.5) + s.orbitOffset;
-
-      for (let i = 0; i < GLIMPSE_SATELLITE_COUNT; i++) {
-        const el = satelliteRefs.current[i];
-        if (!el) continue;
-        const baseAngle = (i / GLIMPSE_SATELLITE_COUNT) * Math.PI * 2;
-        const angle = baseAngle - sweepOffset;
-        const scale = 0.2 + ease * 0.8;
-        const x = Math.cos(angle) * radius;
-        const y = Math.sin(angle) * radius;
-        el.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(${scale})`;
-        el.style.opacity = String(Math.min(1, ease * 1.8));
-      }
-
-      if (t >= 1) {
-        s.phase = 'orbiting';
-        // Fold the eruption arc into orbitOffset so orbiting picks up at the same angle
-        s.orbitOffset += Math.PI * 1.5;
-      }
-    } else if (s.phase === 'orbiting') {
-      s.orbitOffset += GLIMPSE_ORBIT_SPEED * dt;
-      for (let i = 0; i < GLIMPSE_SATELLITE_COUNT; i++) {
-        const el = satelliteRefs.current[i];
-        if (!el) continue;
-        const baseAngle = (i / GLIMPSE_SATELLITE_COUNT) * Math.PI * 2;
-        const angle = baseAngle - s.orbitOffset;
-        const x = Math.cos(angle) * GLIMPSE_FINAL_RADIUS;
-        const y = Math.sin(angle) * GLIMPSE_FINAL_RADIUS;
-        el.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(1)`;
-        el.style.opacity = '1';
-      }
-    }
-
-    if (s.phase !== 'idle') {
-      rafRef.current = requestAnimationFrame(runFrame);
-    }
-  }, []);
-
-  useEffect(() => {
-    const el = sectionRef.current;
-    if (!el) return;
-
-    const startLoop = () => {
-      cancelAnimationFrame(rafRef.current);
-      stateRef.current.lastTime = 0;
-      rafRef.current = requestAnimationFrame(runFrame);
-    };
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          if (stateRef.current.phase === 'idle') {
-            stateRef.current.phase = 'erupting';
-            stateRef.current.eruptionStart = performance.now();
-            setCenterVisible(true);
-          }
-          startLoop();
-        } else {
-          // Pause only once fully out of view (plus a margin) — saves GPU/battery
-          cancelAnimationFrame(rafRef.current);
-        }
-      },
-      GLIMPSE_OBSERVER_OPTIONS,
-    );
-    observer.observe(el);
-
-    // Restart if the RAF chain died while the tab was hidden (Safari, etc.)
-    const handleVisibility = () => {
-      if (!document.hidden && stateRef.current.phase !== 'idle') {
-        startLoop();
-      }
-    };
-    document.addEventListener('visibilitychange', handleVisibility);
-
-    return () => {
-      observer.disconnect();
-      cancelAnimationFrame(rafRef.current);
-      document.removeEventListener('visibilitychange', handleVisibility);
-    };
-  }, [runFrame]);
-
-  const PALETTE = [
-    'linear-gradient(135deg, #ffd4b8, #ffe7b0)',
-    'linear-gradient(135deg, #ffe7b0, #f6ecd8)',
-    'linear-gradient(135deg, #ffd4b8, #e8b454 80%)',
-    'linear-gradient(135deg, #d8e8f4, #b0cce0)',
-    'linear-gradient(135deg, #f5cc6b, #ffd4b8)',
-    'linear-gradient(135deg, #c7d8b0, #ffe7b0)',
-  ];
-
-  return (
-    <section style={{ padding: '100px 0 120px', textAlign: 'center', position: 'relative' }}>
-      {/* Headline */}
-      <Reveal>
-      <h2
-        className="font-serif"
-        style={{ fontSize: 'clamp(1.9rem, 3.6vw, 3rem)', color: 'var(--cream)', marginBottom: 50, lineHeight: 1.25, letterSpacing: '-0.01em' }}
-      >
-        {t('Get a glimpse of all')}{' '}
-        <em
-          className="font-display"
-          style={{
-            color: 'var(--tomato)',
-            fontStyle: 'italic',
-            fontVariationSettings: "'SOFT' 100, 'WONK' 1, 'opsz' 144",
-            fontWeight: 900,
-            fontSize: '1.18em',
-          }}
-        >
-          &ldquo;{t('you')}&rdquo;
-        </em>{' '}
-        {t('could be.')}
-      </h2>
-      </Reveal>
-
-      {/* Orbit stage */}
-      <div
-        ref={sectionRef}
-        style={{ position: 'relative', height: GLIMPSE_STAGE_HEIGHT, display: 'flex', alignItems: 'center', justifyContent: 'center', ...(isMobile ? { height: GLIMPSE_STAGE_HEIGHT * mobileScale, transform: `scale(${mobileScale})`, transformOrigin: 'center center' } : {}) }}
-      >
-        {/* Center image */}
-        <div
-          style={{
-            position: 'absolute',
-            left: '50%',
-            top: '50%',
-            width: 280,
-            height: 280,
-            marginLeft: -140,
-            marginTop: -140,
-            borderRadius: 28,
-            overflow: 'hidden',
-            background: 'var(--biscuit)',
-            border: '2px solid rgba(42,32,26,0.12)',
-            boxShadow: '0 24px 60px -12px rgba(0,0,0,0.22), 0 4px 12px -4px rgba(0,0,0,0.1)',
-            zIndex: 2,
-            transform: centerVisible ? 'scale(1)' : 'scale(0)',
-            transition: centerVisible ? 'transform 680ms cubic-bezier(0.34, 1.56, 0.64, 1)' : 'none',
-          }}
-        >
-          <div
-            style={{
-              position: 'relative',
-              width: '100%',
-              height: '100%',
-              background: 'linear-gradient(145deg, var(--peach) 0%, var(--butter) 55%, var(--biscuit) 100%)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <div style={{ width: 80, opacity: 0.18 }}>
-              <BarberMascot isStatic />
-            </div>
-            <img
-              src="/face1_selfie.webp"
-              alt=""
-              style={{
-                position: 'absolute',
-                top: 22,
-                left: 22,
-                right: 22,
-                bottom: 22,
-                width: 'calc(100% - 44px)',
-                height: 'calc(100% - 44px)',
-                objectFit: 'cover',
-                objectPosition: 'center 12%',
-                borderRadius: 14,
-                boxShadow: '0 6px 24px -6px rgba(0,0,0,0.28)',
-              }}
-            />
-          </div>
-        </div>
-
-        {/* Satellite hairstyle cards */}
-        {[
-          { name: 'Taper Fade', sub: 'clean & sharp' },
-          { name: 'French Crop', sub: 'textured top' },
-          { name: 'Textured Quiff', sub: 'volume & flow' },
-          { name: 'Buzz Cut', sub: 'low maintenance' },
-          { name: 'Curtain Bangs', sub: 'effortless cool' },
-          { name: 'Mid Fade', sub: 'versatile classic' },
-        ].map((style, i) => (
-          <div
-            key={i}
-            ref={el => { satelliteRefs.current[i] = el; }}
-            style={{
-              position: 'absolute',
-              left: '50%',
-              top: '50%',
-              width: 182,
-              height: 261,
-              transform: 'translate(-50%, -50%) scale(0)',
-              opacity: 0,
-              borderRadius: 20,
-              overflow: 'hidden',
-              background: PALETTE[i],
-              border: '1.5px solid rgba(42,32,26,0.09)',
-              boxShadow: '0 12px 36px -8px rgba(0,0,0,0.2)',
-              zIndex: 1,
-              willChange: 'transform, opacity',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'flex-end',
-              padding: '20px 18px',
-            }}
-          >
-            <div style={{ width: 32, opacity: 0.2, marginBottom: 'auto', alignSelf: 'flex-end', marginTop: 20 }}>
-              <BarberMascot isStatic color="#2a201a" />
-            </div>
-            <p
-              className="font-display"
-              style={{
-                fontStyle: 'italic',
-                fontVariationSettings: "'SOFT' 60, 'WONK' 1, 'opsz' 144",
-                fontWeight: 700,
-                // Phones: the whole stage is scaled to ~0.4, so the name is drawn
-                // larger to land at a readable ~14px on screen.
-                fontSize: isMobile ? 34 : 22,
-                color: 'var(--ink)',
-                lineHeight: 1.1,
-                margin: 0,
-              }}
-            >
-              {t(style.name)}
-            </p>
-            {/* Subtitle: desktop only (unreadably small once the stage is scaled down). */}
-            {!isMobile && <p
-              className="font-mono"
-              style={{
-                fontSize: 10,
-                textTransform: 'uppercase',
-                letterSpacing: '0.12em',
-                color: 'rgba(42,32,26,0.55)',
-                margin: '6px 0 0',
-              }}
-            >
-              {t(style.sub)}
-            </p>}
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 /* ─────────────── Landing Page ─────────────── */
 /* ─────────────── Landing Pricing Section ─────────────── */
 /* ─────────────── Landing Pricing Cards ─────────────── */
@@ -1557,22 +1085,19 @@ function TraceBorderCta({
 
 /* Shown in place of the pricing cards while FREE_MODE is on — same dark
    barbershop panel, but the message is "it's all free right now." */
-function FreeForNowBanner() {
+function FreeForNowBanner({ ground }: { ground?: string }) {
   const t = useT();
   const isMobile = useIsMobile();
   return (
-    <div id="pricing" style={{ padding: '0 0 72px' }}>
+    // Top room: the box stands clear of the wavy edge the dark section opens with.
+    <div id="pricing" style={{ padding: isMobile ? '32px 0 72px' : '64px 0 72px' }}>
       <Reveal>
-      <div className="pricing-led-border" style={{
-        borderRadius: 36,
-        backgroundImage: 'url(/dark_charcoal.webp)', backgroundSize: '768px auto', backgroundRepeat: 'repeat', backgroundPosition: 'top left',
-        overflow: 'hidden',
-      }}>
+      <div className="pricing-led-border free-box" data-ground={ground}>
         <div style={{ padding: isMobile ? '48px 22px' : '72px 56px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 18 }}>
-          <h2 style={{ fontFamily: 'var(--font-fraunces), Georgia, serif', fontSize: 'clamp(2.8rem, 5vw, 4.4rem)', fontWeight: 900, color: 'var(--cream)', lineHeight: 0.95, margin: 0, letterSpacing: '-0.03em' }}>
+          <h2 style={{ fontFamily: 'var(--font-fraunces), Georgia, serif', fontSize: 'clamp(2.8rem, 5vw, 4.4rem)', fontWeight: 800, color: 'var(--free-ink, var(--cream))', lineHeight: 1, margin: 0, letterSpacing: '-0.045em' }}>
             {t('ShapeUp is completely free!')}
           </h2>
-          <p style={{ fontFamily: 'var(--font-fraunces), Georgia, serif', fontStyle: 'italic', fontSize: 20, color: 'rgba(255,248,234,0.72)', margin: 0, maxWidth: 680, lineHeight: 1.35 }}>
+          <p className="landing-sub" style={{ fontSize: 19, color: 'var(--free-text, rgba(255,248,234,0.78))', margin: 0, maxWidth: 680, lineHeight: 1.5 }}>
             {t('We believe everyone should be able to explore their hairstyles at no cost. Try on as many hairstyles as you want and tell us what you think!')}
           </p>
         </div>
@@ -1596,10 +1121,10 @@ function LandingPricingCards({ onPricingClick, checkoutLoading }: { onPricingCli
       }}>
         {/* Header */}
         <div style={{ padding: '52px 56px 52px', borderBottom: '1px solid rgba(255,248,234,0.14)', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 16, ...(isMobile ? { padding: '36px 20px' } : {}) }}>
-          <h2 style={{ fontFamily: 'var(--font-fraunces), Georgia, serif', fontSize: 'clamp(2.8rem, 5vw, 4.2rem)', fontWeight: 900, color: 'var(--cream)', lineHeight: 0.95, margin: 0, letterSpacing: '-0.03em' }}>
+          <h2 style={{ fontFamily: 'var(--font-fraunces), Georgia, serif', fontSize: 'clamp(2.8rem, 5vw, 4.2rem)', fontWeight: 800, color: 'var(--cream)', lineHeight: 1, margin: 0, letterSpacing: '-0.045em' }}>
             {t('pricing')}
           </h2>
-          <p style={{ fontFamily: 'var(--font-fraunces), Georgia, serif', fontStyle: 'italic', fontSize: 20, color: 'rgba(255,248,234,0.72)', margin: 0, maxWidth: 460, lineHeight: 1.3 }}>
+          <p className="landing-sub" style={{ fontSize: 19, color: 'rgba(255,248,234,0.78)', margin: 0, maxWidth: 460, lineHeight: 1.45 }}>
             {t('See yourself in the cut before you sit in the chair.')}
           </p>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 4 }}>
@@ -1614,7 +1139,7 @@ function LandingPricingCards({ onPricingClick, checkoutLoading }: { onPricingCli
                 {t('avg barber visit')}
               </div>
               <div style={{ fontFamily: 'var(--font-fraunces), Georgia, serif', fontSize: 'clamp(1.9rem, 2.6vw, 2.6rem)', fontWeight: 900, color: 'var(--cream)', lineHeight: 1, letterSpacing: '-0.03em' }}>
-                $45
+                $56
               </div>
             </div>
 
@@ -1745,190 +1270,6 @@ function LandingPricingCards({ onPricingClick, checkoutLoading }: { onPricingCli
   );
 }
 
-/* ─────────────── Animated border card ─────────────── */
-function BorderAnimCard({
-  children,
-  style,
-  delay = 0,
-  duration = 2200,
-}: {
-  children: React.ReactNode;
-  style?: React.CSSProperties;
-  delay?: number;
-  duration?: number;
-}) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [dims, setDims] = useState<{ w: number; h: number } | null>(null);
-  const [playing, setPlaying] = useState(false);
-  const hasPlayedRef = useRef(false);
-  const animIdRef = useRef(`ba-${Math.random().toString(36).slice(2, 8)}`);
-  const animId = animIdRef.current;
-
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => {
-      if (containerRef.current) {
-        setDims({ w: containerRef.current.offsetWidth, h: containerRef.current.offsetHeight });
-      }
-    });
-    ro.observe(el);
-    setDims({ w: el.offsetWidth, h: el.offsetHeight });
-    return () => ro.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting && !hasPlayedRef.current) {
-          hasPlayedRef.current = true;
-          setTimeout(() => setPlaying(true), delay);
-        }
-      },
-      { threshold: 0.5 }
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [delay]);
-
-  const R = 18;
-  const SW = 3;
-  const perim = dims ? 2 * ((dims.w - 2 * R) + (dims.h - 2 * R)) + 2 * Math.PI * R : 0;
-
-  // Corner-aware keyframes: SVG <rect> stroke starts at top-left, goes CW.
-  // Corners get 2.5x time-cost so the tip visibly eases through turns.
-  const cssText =
-    dims && perim > 0
-      ? (() => {
-          const { w, h } = dims;
-          const arc = Math.PI * R / 2;
-          const CORNER_FACTOR = 2.5;
-          const segs: [number, boolean][] = [
-            [w - 2 * R, false],
-            [arc, true],
-            [h - 2 * R, false],
-            [arc, true],
-            [w - 2 * R, false],
-            [arc, true],
-            [h - 2 * R, false],
-            [arc, true],
-          ];
-          const adjTotal = segs.reduce((s, [len, isC]) => s + len * (isC ? CORNER_FACTOR : 1), 0);
-          const DRAW_START = 4,
-            DRAW_END = 88,
-            DRAW_RANGE = DRAW_END - DRAW_START;
-          const lines = [
-            `  0%   { stroke-dashoffset: ${perim.toFixed(1)}; opacity: 0; }`,
-            `  4%   { stroke-dashoffset: ${(perim * 0.97).toFixed(1)}; opacity: 1; }`,
-          ];
-          let pos = 0,
-            adjSoFar = 0;
-          for (const [len, isC] of segs) {
-            pos += len;
-            adjSoFar += len * (isC ? CORNER_FACTOR : 1);
-            const pct = DRAW_START + (adjSoFar / adjTotal) * DRAW_RANGE;
-            const dashoffset = Math.max(0, perim - pos);
-            if (pct > 4.5 && pct < 87.5) {
-              lines.push(`  ${pct.toFixed(1)}% { stroke-dashoffset: ${dashoffset.toFixed(1)}; }`);
-            }
-          }
-          lines.push(`  88%  { stroke-dashoffset: 0; opacity: 1; }`);
-          lines.push(`  100% { stroke-dashoffset: 0; opacity: 0; }`);
-          return [
-            `@keyframes ${animId} {\n${lines.join("\n")}\n}`,
-            `@keyframes ${animId}-shine { from { transform: translateX(-130%) skewX(-15deg); } to { transform: translateX(300%) skewX(-15deg); } }`,
-          ].join("\n");
-        })()
-      : "";
-
-  return (
-    <div ref={containerRef} style={{ position: "relative", ...style }}>
-      {children}
-      {dims && perim > 0 && (
-        <>
-          <style>{cssText}</style>
-          {/* Shine fires at delay+380ms so the 3 cards flash left-right in sequence */}
-          <div
-            style={{
-              position: "absolute",
-              top: "-10%",
-              left: 0,
-              width: "55%",
-              height: "120%",
-              background:
-                "linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.13) 50%, transparent 100%)",
-              transform: "translateX(-130%) skewX(-15deg)",
-              animation: playing
-                ? `${animId}-shine 600ms cubic-bezier(0.2,0,0.4,1) 380ms forwards`
-                : "none",
-              pointerEvents: "none",
-              zIndex: 3,
-            }}
-          />
-        </>
-      )}
-    </div>
-  );
-}
-
-function NeonCornersOverlay({ color, seed }: { color: string; seed: number }) {
-  const SW = 3;
-  const o = SW / 2;
-  const eff = 20; // arc radius (card has borderRadius:18, slight inset)
-  const ar = eff - o;
-
-  // [active, armH, armV] per corner: TL, TR, BR, BL
-  // Not all corners active; arms are long and intentionally asymmetric
-  const CONFIGS: [boolean, number, number][][] = [
-    // seed 0 (green): TL + BR — diagonal highlight
-    [[true, 34, 16], [false, 0, 0], [true, 18, 40], [false, 0, 0]],
-    // seed 1 (blue): TR + BL — opposite diagonal
-    [[false, 0, 0], [true, 24, 42], [false, 0, 0], [true, 38, 20]],
-    // seed 2 (violet): TL + TR + BL — three corners, asymmetric
-    [[true, 20, 40], [true, 36, 18], [false, 0, 0], [true, 16, 32]],
-  ];
-
-  const corners = CONFIGS[seed % CONFIGS.length];
-  const glow = `drop-shadow(0 0 4px ${color}) drop-shadow(0 0 9px ${color})`;
-
-  return (
-    <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 5 }}>
-      {corners.map(([active, armH, armV], idx) => {
-        if (!active) return null;
-        const w = eff + armH + o;
-        const h = eff + armV + o;
-        let d: string;
-        let pos: React.CSSProperties;
-        switch (idx) {
-          case 0: // TL: left arm down → arc → top arm right
-            d = `M ${o} ${eff + armV} L ${o} ${eff} A ${ar} ${ar} 0 0 1 ${eff} ${o} L ${eff + armH} ${o}`;
-            pos = { top: 0, left: 0 };
-            break;
-          case 1: // TR: top arm left → arc → right arm down
-            d = `M ${o} ${o} L ${w - eff} ${o} A ${ar} ${ar} 0 0 1 ${w - o} ${eff} L ${w - o} ${eff + armV}`;
-            pos = { top: 0, right: 0 };
-            break;
-          case 2: // BR: right arm up → arc → bottom arm left
-            d = `M ${w - o} ${o} L ${w - o} ${h - eff} A ${ar} ${ar} 0 0 1 ${w - eff} ${h - o} L ${o} ${h - o}`;
-            pos = { bottom: 0, right: 0 };
-            break;
-          default: // BL: left arm down → arc → bottom arm right
-            d = `M ${o} ${o} L ${o} ${h - eff} A ${ar} ${ar} 0 0 0 ${eff} ${h - o} L ${eff + armH} ${h - o}`;
-            pos = { bottom: 0, left: 0 };
-        }
-        return (
-          <svg key={idx} width={w} height={h} viewBox={`0 0 ${w} ${h}`}
-            style={{ position: 'absolute', ...pos, filter: glow, opacity: 0.9, pointerEvents: 'none' }}>
-            <path d={d} fill="none" stroke={color} strokeWidth={SW} strokeLinecap="round" />
-          </svg>
-        );
-      })}
-    </div>
-  );
-}
-
 function LandingPage({ onEnter }: { onEnter: () => void }) {
   const t = useT();
   const isMobile = useIsMobile();
@@ -1999,30 +1340,21 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
     runCheckout(action.planId);
   };
 
+  // (lib/glideTo: where it is going is read again on every frame, since the story above the
+  // section gives its scroll back on the way down.)
   const smoothScrollTo = (id: string, extraOffset = 0) => {
     const el = document.getElementById(id);
-    if (!el) return;
-    const start = window.scrollY;
-    const end = el.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.1 + extraOffset;
-    const dist = end - start;
-    const duration = 1100;
-    const ease = (t: number) => t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
-    let t0: number | null = null;
-    const tick = (now: number) => {
-      if (t0 === null) t0 = now;
-      const t = Math.min((now - t0) / duration, 1);
-      window.scrollTo(0, start + dist * ease(t));
-      if (t < 1) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
+    if (el) glideTo(el, window.innerHeight * 0.1 - extraOffset);
   };
 
+  useKeepScrollAcrossBreakpoint();
   const scrollToHowItWorks = () => smoothScrollTo('how-it-works');
   const scrollToPricing = () => smoothScrollTo('pricing');
 
   const [describeActiveIdx, setDescribeActiveIdx] = useState<number | undefined>(undefined);
-  // The letter spill has powered the Describe card on: its send button shows it is live.
-  const [describePowered, setDescribePowered] = useState(false);
+  // Which of the tried options the page shows: the shipped ones, always, in production. In
+  // development a choice stored in the browser can swap one in (see useHeroLabChoice).
+  const lab = heroLabView(useHeroLabChoice(process.env.NODE_ENV === 'development'));
   const [logoHover, setLogoHover] = useState(false);
 
   if (checkoutPending) {
@@ -2046,7 +1378,7 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
   }
 
   return (
-    <main className="relative min-h-screen overflow-x-hidden">
+    <main className="landing relative min-h-screen overflow-x-clip">
       {/* ─── Light section ─── */}
       <div style={{ backgroundImage: 'url(/offwhitebg.webp)', backgroundSize: 'cover', backgroundPosition: 'center top', position: 'relative' }}>
       {/* Gradient blobs */}
@@ -2060,41 +1392,39 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
         }}
       />
 
-      <div className="relative z-10" style={{ maxWidth: 1320, margin: '0 auto', padding: '16px 56px 56px', ...(isMobile ? { padding: '14px 20px 40px' } : {}) }}>
+      <div className="relative z-10 lp-shell" style={{ maxWidth: 1320, margin: '0 auto' }}>
 
         {/* ── Nav ── */}
-        <nav className="anim-fade-in" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'relative', zIndex: 5, ...(isMobile ? { gap: 10 } : {}) }}>
+        <nav className="anim-fade-in lp-nav" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'relative', zIndex: 5 }}>
           <div
             style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'default' }}
             onMouseEnter={() => setLogoHover(true)}
             onMouseLeave={() => setLogoHover(false)}
           >
             <div style={{ width: 46 }}><BarberMascot isStatic={!logoHover} snap={logoHover} color="#2a201a" /></div>
-            <div className="type-chonk" style={{ fontSize: 30, lineHeight: 1, margin: 0, color: 'var(--ink)', ...(isMobile ? { fontSize: 22 } : {}) }}>
+            <div className="type-chonk lp-logo-word" style={{ lineHeight: 1, margin: 0, color: 'var(--ink)' }}>
               shape<em style={{ color: 'var(--tomato)' }}>up</em>
             </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 24, ...(isMobile ? { gap: 12 } : {}) }}>
+          <div className="lp-nav-links" style={{ display: 'flex', alignItems: 'center' }}>
             {/* Desktop fits all three. Mobile only has room for two, so "how it
-                works" is dropped there, leaving pricing + contact us. */}
-            {!isMobile && (
-              <>
+                works" is dropped there (by CSS: .lp-nav-desk), leaving pricing + contact us. */}
+            <>
                 <button
                   onClick={scrollToHowItWorks}
-                  className="font-sans nav-link-squiggle"
+                  className="nav-geist nav-link-squiggle lp-nav-desk"
                   style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: 'var(--char)', fontSize: 16, fontWeight: 700, opacity: 0.7, transition: 'opacity 140ms ease, background-size 340ms cubic-bezier(.2,.85,.2,1)' }}
                   onMouseEnter={e => ((e.target as HTMLElement).style.opacity = '1')}
                   onMouseLeave={e => ((e.target as HTMLElement).style.opacity = '0.7')}
                 >
                   how it works
                 </button>
-                <span aria-hidden style={{ width: 1, height: 15, background: 'rgba(42,32,26,0.22)', flexShrink: 0 }} />
-              </>
-            )}
+                <span aria-hidden className="lp-nav-desk" style={{ width: 1, height: 15, background: 'rgba(42,32,26,0.22)', flexShrink: 0 }} />
+            </>
             {!FREE_MODE && (
               <button
                 onClick={scrollToPricing}
-                className="font-sans nav-link-squiggle"
+                className="nav-geist nav-link-squiggle"
                 style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: 'var(--char)', fontSize: 16, fontWeight: 700, opacity: 0.7, transition: 'opacity 140ms ease, background-size 340ms cubic-bezier(.2,.85,.2,1)', ...(isMobile ? { fontSize: 15 } : {}) }}
                 onMouseEnter={e => ((e.target as HTMLElement).style.opacity = '1')}
                 onMouseLeave={e => ((e.target as HTMLElement).style.opacity = '0.7')}
@@ -2105,8 +1435,8 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
             {!FREE_MODE && <span aria-hidden style={{ width: 1, height: 15, background: 'rgba(42,32,26,0.22)', flexShrink: 0, ...(isMobile ? { height: 18 } : {}) }} />}
             <Link
               href="/contact"
-              className="font-sans"
-              style={{ textDecoration: 'none', color: 'var(--char)', fontSize: 16, fontWeight: 700, opacity: 0.7, transition: 'opacity 140ms ease', ...(isMobile ? { fontSize: 15 } : {}) }}
+              className="nav-geist lp-nav-link"
+              style={{ textDecoration: 'none', color: 'var(--char)', fontWeight: 700, opacity: 0.7, transition: 'opacity 140ms ease' }}
               onMouseEnter={e => ((e.currentTarget as HTMLElement).style.opacity = '1')}
               onMouseLeave={e => ((e.currentTarget as HTMLElement).style.opacity = '0.7')}
             >
@@ -2115,8 +1445,8 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
           </div>
           <BouncyButton
             onClick={() => { window.location.href = '/dashboard'; }}
-            className="btn-tomato btn-lift-half"
-            style={{ padding: '11px 22px', fontSize: 13, borderRadius: 10 }}
+            className="btn-tomato btn-lift-half nav-geist"
+            style={{ padding: '11px 22px', fontSize: 15, borderRadius: 10 }}
           >
             {t('dashboard')}
           </BouncyButton>
@@ -2124,48 +1454,48 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
 
         {/* ── Hero ── */}
         <div
-          style={{
-            display: 'grid',
-            // minmax(0, …) lets both columns shrink so the blob scales down
-            // instead of crushing the headline at in-between widths (zoomed
-            // laptops). 0.85:1 keeps the blob at its full 624px at max width.
-            gridTemplateColumns: 'minmax(0, 0.85fr) minmax(0, 1fr)',
-            gap: 56,
-            alignItems: 'center',
-            marginTop: 36,
-            position: 'relative',
-            ...(isMobile ? { gridTemplateColumns: '1fr', gap: 24, marginTop: 24 } : {}),
-          }}
+          // Two equal columns: the words and the sign-up card centred in the left half, the
+          // picture in the right; one column on a phone. The columns, like everything else
+          // above the fold, are set by CSS (.lp-hero, globals.css) and not by useIsMobile: that
+          // is false until the script has run, so a phone drew the laptop layout and then jumped.
+          className="lp-hero"
+          style={{ display: 'grid', alignItems: 'center', position: 'relative' }}
         >
           {/* Left */}
           <div style={{ position: 'relative', zIndex: 2, textAlign: 'center' }}>
-            <div
-              className="type-chonk"
-              style={{ fontSize: 'clamp(2rem, 3.8vw, 3rem)', marginTop: 16, color: 'var(--ink)', lineHeight: 1.05, ...(isMobile ? { fontSize: 'clamp(2.5rem, 4.8vw, 3.7rem)', marginTop: 26, lineHeight: 1.1 } : {}) }}
+            {/* The page's one h1. `lab` is the option picked (see useHeroLabChoice); it is all null on the shipped page. */}
+            <h1
+              className="type-chonk lp-hero-h1"
+              style={{ color: 'var(--ink)', ...lab.headFont?.style }}
             >
-              <div className="hero-rise delay-100">{t('test-drive')}</div>
-              <div className="hero-rise delay-200">{t('your')} {t('next cut')}.</div>
-            </div>
+              <div className="hero-rise delay-100" style={lab.headFont ? { fontSize: `${lab.headFont.scale}em` } : undefined}>{lab.headline ? lab.headline[0] : t('test-drive')}</div>
+              <div className="hero-rise delay-200" style={lab.headFont ? { fontSize: `${lab.headFont.scale}em` } : undefined}>{lab.headline ? lab.headline[1] : <>{t('your')} {t('next cut')}.</>}</div>
+            </h1>
 
             <p
-              className="font-serif italic hero-rise delay-300"
-              style={{ fontSize: 18, color: 'var(--char)', maxWidth: 480, margin: '22px auto 0', lineHeight: 1.5, ...(isMobile ? { fontSize: 16, maxWidth: 520, margin: '28px auto 0', lineHeight: 1.62 } : {}) }}
+              className="landing-sub lp-hero-sub hero-rise delay-300"
+              style={{
+                color: 'var(--char)', maxWidth: 480, margin: '18px auto 0', lineHeight: 1.45,
+                ...(lab.subFont ? { ...lab.subFont.style, fontSize: (isMobile ? 17 : 19) * lab.subFont.scale } : {}),
+              }}
             >
-              {t('Take one selfie and see 100+ haircuts on your head!')}
-              <br />{t('Walk into the barber knowing exactly what you want.')}
+              {lab.sub
+                ? lab.sub.map((line, i) => <span key={i}>{i > 0 && <br />}{line}</span>)
+                // "you" is the emphasis: its colour (the blue of the text you send, further down) and its weight.
+                : <>{t('endless imagination for who')}{' '}<em className="landing-sub__you">&ldquo;{t('you')}&rdquo;</em>{' '}{t('could be.')}</>}
             </p>
 
-            <div className="hero-rise delay-400" style={{ display: 'flex', justifyContent: 'center', marginTop: 34 }}>
+            <div className="hero-rise delay-400" style={{ display: 'flex', justifyContent: 'center', marginTop: 36 }}>
               <SignUpWidget onEnter={onEnter} />
             </div>
           </div>
 
           {/* Right — blob visual */}
           <div
-            style={{ position: 'relative', height: 640, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', userSelect: 'none', WebkitUserSelect: 'none', ...(isMobile ? { height: 'auto', justifyContent: 'center' } : {}) }}
-            className="hero-blob-in"
+            style={{ position: 'relative', display: 'flex', alignItems: 'center', userSelect: 'none', WebkitUserSelect: 'none' }}
+            className="hero-blob-in lp-hero-art"
           >
-            <div style={{ position: 'relative', width: '100%', maxWidth: 624, zIndex: 1, ...(isMobile ? { width: '100%', maxWidth: 360 } : {}) }}>
+            <div className="lp-hero-art__inner" style={{ position: 'relative', width: '100%', zIndex: 1 }}>
               {/* priority: the blob is the hero's backdrop, above the fold; don't lazy-load it. */}
               <Image src="/blob.webp" alt="" width={619} height={677} priority draggable={false} style={{ width: '100%', height: 'auto', display: 'block' }} />
               <HeroTurntable />
@@ -2174,89 +1504,29 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
         </div>
       </div>
 
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/transition2.webp" alt="" style={{ display: 'block', width: '100%' }} />
+      {/* The problem section and the two wavy paper edges it sits between. On the sky ground the
+          clouds run the full width behind all three, so the edges are the cut-out wave (paper
+          above the curve, nothing below it) and not the picture that fades into white paper. */}
+      <div className="problem-band" data-ground={lab.ground}>
+      {lab.ground === 'sky'
+        // eslint-disable-next-line @next/next/no-img-element
+        ? <img className="wave-cut" src="/landing_grounds/wave-cut.webp" alt="" width={3072} height={320} />
+        // eslint-disable-next-line @next/next/no-img-element
+        : <img src="/transition2.webp" alt="" width={1536} height={160} style={{ display: 'block', width: '100%', height: 'auto' }} />}
 
-      <div style={{ backgroundImage: 'url(/white.webp)', backgroundSize: 'cover', backgroundPosition: 'center', paddingBottom: 80 }}>
+      <div className="problem-band__inner">
       <div style={{ maxWidth: 1320, margin: '0 auto', padding: '0 56px', ...(isMobile ? { padding: '0 20px' } : {}) }}>
 
         {/* ── Problem section ── */}
-        <div style={{ padding: '58px 0 0' }}>
-          <Reveal>
-            <h2
-              className="type-chonk"
-              style={{ fontSize: 'clamp(1.9rem, 3.2vw, 2.8rem)', color: 'var(--ink)', textAlign: 'center', lineHeight: 1.05, marginBottom: 18 }}
-            >
-              {t('you describe it.')}
-              <br />
-              {/* The punchline (the barber getting it wrong) is a Comic Sans note on a crumpled receipt. */}
-              <CrumpledNote text={t('your barber hears something different...')} />
-            </h2>
-          </Reveal>
-          <Reveal delay={160}>
-            <p style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 500, fontSize: 17, color: 'var(--char)', textAlign: 'center', maxWidth: 500, margin: '0 auto 56px', lineHeight: 1.65 }}>
-              {t('You walk out of the barber disappointed — not because your barber was bad, but because there was no way to show exactly what you meant.')}
-            </p>
-          </Reveal>
+        <div className="problem" data-ground={lab.ground}>
+          {/* The thread and the lane under it: a story the scroll plays, pinned while it does. */}
+          <ProblemStory sent={t('you describe it.')} received={t('your barber hears something different...')} doodles={lab.doodles} statText={lab.statText as StatText | undefined} rule={lab.rule as ThreadRule | undefined} laneLine={lab.laneLine as LaneLine | undefined} />
+          {/* Development only, while the lane's ground line is being chosen: a switch for it. */}
+          {process.env.NODE_ENV === 'development' && <HeroLabSwitch row="laneLine" label="Ground line" />}
 
-          {/* Without vs. with ShapeUp: two merged cards, rows aligned left ↔ right. */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, alignItems: 'start', ...(isMobile ? { gridTemplateColumns: '1fr', gap: 18 } : {}) }}>
-            <Reveal wonk={-0.4}>
-              <div>
-                <div className="compare-label compare-label--mirror">{t('Typically')}</div>
-                <div className="stat-card compare-card compare-card--mirror">
-                  {['6 week recovery', '$45+ a visit', '1 in 3 unsatisfied'].map((stat) => (
-                    <div key={stat} className="compare-row compare-row--light">
-                      <span className="compare-mark compare-mark--without" aria-hidden>
-                        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M3 3l6 6M9 3l-6 6" /></svg>
-                      </span>
-                      <span
-                        className="font-display"
-                        style={{ fontStyle: 'italic', fontVariationSettings: "'SOFT' 100, 'WONK' 0, 'opsz' 144", fontWeight: 900, fontSize: 'clamp(1.5rem, 2.2vw, 2.1rem)', color: 'var(--tomato)', lineHeight: 1.05 }}
-                      >
-                        {t(stat)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </Reveal>
-            <Reveal delay={120} wonk={0.4}>
-              <div>
-                <div className="compare-label compare-label--with">{t('Test-drive')}</div>
-                <div className="value-card compare-card">
-                  {([
-                    { stat: '60-sec edit', bgPos: '0%' },
-                    { stat: '1 selfie', bgPos: '50%' },
-                    { stat: 'Free to use!', bgPos: '100%' },
-                  ]).map((item) => (
-                    <div key={item.stat} className="compare-row compare-row--dark">
-                      {/* Each row keeps its own slice of the face photo (brightness −25%) + dark overlay. */}
-                      <div aria-hidden style={{
-                        position: 'absolute', inset: 0,
-                        backgroundImage: `url(/3face_blur.webp), url(/dark_charcoal.webp)`,
-                        backgroundSize: `300% auto, cover`,
-                        backgroundPosition: `${item.bgPos} center, center`,
-                        backgroundRepeat: `no-repeat, no-repeat`,
-                        filter: 'brightness(0.75)',
-                      }} />
-                      <div aria-hidden style={{ position: 'absolute', inset: 0, background: 'rgba(10,6,4,0.60)' }} />
-                      <span className="compare-mark compare-mark--with" aria-hidden>
-                        <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M2.5 6.8l2.6 2.6 5.4-5.8" /></svg>
-                      </span>
-                      <span style={{ position: 'relative', zIndex: 1, fontFamily: 'Montserrat, sans-serif', fontStyle: 'italic', fontWeight: 900, fontSize: 'clamp(1.5rem, 2.2vw, 2.1rem)', color: '#ffe2a0', lineHeight: 1.05 }}>
-                        {t(item.stat)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </Reveal>
-          </div>
-
-          {/* Bridge line — now below the comparison */}
+          {/* What we do about it, on the blue rug. */}
           <Reveal delay={120}>
-            <p style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 500, fontSize: 18, color: 'var(--ink)', textAlign: 'center', lineHeight: 1.7, maxWidth: 600, margin: '44px auto 0' }}>
+            <p className="problem-bridge">
               {t('We show you how any hairstyle looks on your face. Then, we give your barber the steps to make it happen.')}
             </p>
           </Reveal>
@@ -2264,8 +1534,12 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
       </div>
       </div>
 
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/transition2.webp" alt="" style={{ display: 'block', width: '100%', transform: 'scaleY(-1)' }} />
+      {lab.ground === 'sky'
+        // eslint-disable-next-line @next/next/no-img-element
+        ? <img className="wave-cut wave-cut--flip" src="/landing_grounds/wave-cut.webp" alt="" width={3072} height={320} />
+        // eslint-disable-next-line @next/next/no-img-element
+        : <img src="/transition2.webp" alt="" width={1536} height={160} style={{ display: 'block', width: '100%', height: 'auto', transform: 'scaleY(-1)' }} />}
+      </div>
 
       <div style={{ maxWidth: 1320, margin: '0 auto', padding: '0 56px 80px', ...(isMobile ? { padding: '0 20px 60px' } : {}) }}>
 
@@ -2275,12 +1549,15 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
             <h2
               className="type-chonk"
               // 52px: the gap the removed subtitle used to provide before the step cards.
-              style={{ fontSize: 'clamp(1.9rem, 3.2vw, 2.8rem)', color: 'var(--ink)', textAlign: 'center', lineHeight: 1.05, marginBottom: 52 }}
+              style={{ fontSize: 'clamp(1.9rem, 3.2vw, 2.8rem)', color: 'var(--ink)', textAlign: 'center', lineHeight: 1.05, marginBottom: lab.stepCards ? 52 : 36 }}
             >
-              {/* Fills with the powered box's border colour once the letter spill has lit it. */}
-              <span className="power-text" data-spill-text>{t('how it')} {t('works')}:</span>
+              {t('how it')} {t('works')}:
             </h2>
           </Reveal>
+          {/* The scroll demo; the three step cards it replaced are kept as an option (see useHeroLabChoice). */}
+          {!lab.stepCards ? (lab.motion
+            ? <HowItWorksReel variant={lab.demo as ReelStyle | undefined} motion={lab.motion as ReelMotion} />
+            : <HowItWorksSend variant={lab.demo as ReelStyle | undefined} />) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 20, alignItems: 'stretch', position: 'relative', ...(isMobile ? { gridTemplateColumns: '1fr' } : {}) }}>
 
             {/* Step 1: Scan */}
@@ -2322,15 +1599,12 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
             </Reveal>
 
             {/* Step 2: Describe */}
-            {/* The letter spill ends here: the letters go in at the top and the border lights up.
-                Revealed while still below the screen, so it is there before the first letter arrives. */}
-            <Reveal delay={120} wonk={0.4} style={{ display: 'flex' }} rootMargin="0px 0px 45% 0px">
-            <div className="step-card" data-spill-box style={{
+            <Reveal delay={120} wonk={0.4} style={{ display: 'flex' }}>
+            <div className="step-card" style={{
               flex: 1, display: 'flex', flexDirection: 'column',
               borderRadius: 24, overflow: 'hidden',
               border: '1.5px solid rgba(42,32,26,0.08)',
             }}>
-              <PowerBorder />
               {/* Dark header */}
               <div style={{
                 background: '#2a201a',
@@ -2348,7 +1622,7 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
               </div>
               {/* Body */}
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'var(--cream)', padding: '24px 16px 20px', gap: 10 }}>
-                <DescribePhoneDemo onSend={setDescribeActiveIdx} spotlight={describePowered} />
+                <DescribePhoneDemo onSend={setDescribeActiveIdx} spotlight={false} />
               </div>
             </div>
             </Reveal>
@@ -2414,13 +1688,14 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
             </Reveal>
 
           </div>
+          )}
         </div>
 
         {/* ── Mid-page CTA ── */}
         <Reveal>
         <div style={{ textAlign: 'center', padding: '72px 0 16px' }}>
-          <p className="font-serif italic" style={{ fontSize: 17, color: 'var(--char)', opacity: 0.6, margin: '0 0 20px' }}>
-            {t('Ready to see your next cut?')}
+          <p className="landing-sub" style={{ fontSize: 17, color: 'var(--char)', opacity: 0.75, margin: '0 0 20px' }}>
+            {t('Get a glimpse of the limitless possibilities.')}
           </p>
           <TraceBorderCta
             onClick={() => { window.location.href = '/dashboard'; }}
@@ -2434,11 +1709,8 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
               letterSpacing: '-0.01em',
             }}
           >
-            {t('Explore My Best Hairstyles')} →
+            {t("Try It (It's Free)")} →
           </TraceBorderCta>
-          <p className="font-mono" style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.14em', color: 'rgba(42,32,26,0.62)', marginTop: 14 }}>
-            {t('takes about 60 seconds')}
-          </p>
         </div>
         </Reveal>
 
@@ -2447,17 +1719,14 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
 
       {/* ── Transition image ── */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/transition.webp" alt="" style={{ display: 'block', width: '100%' }} />
+      <img src="/transition.webp" alt="" width={1536} height={160} style={{ display: 'block', width: '100%', height: 'auto' }} />
 
       {/* ── Dark charcoal section ── */}
       <div style={{ backgroundImage: 'url(/dark_charcoal.webp)', backgroundSize: '768px auto', backgroundRepeat: 'repeat', backgroundPosition: 'top left' }}>
         <div style={{ maxWidth: 1320, margin: '0 auto', padding: '0 56px', ...(isMobile ? { padding: '0 20px' } : {}) }}>
 
-          {/* ── Glimpse orbit section ── */}
-          <GlimpseSection />
-
           {/* ── Pricing ── */}
-          {FREE_MODE ? <FreeForNowBanner /> : <LandingPricingCards onPricingClick={handlePricingClick} checkoutLoading={checkoutLoading} />}
+          {FREE_MODE ? <FreeForNowBanner ground={lab.freeBox} /> : <LandingPricingCards onPricingClick={handlePricingClick} checkoutLoading={checkoutLoading} />}
 
           {/* ── Orbit CTA ── */}
           <Reveal>
@@ -2477,27 +1746,8 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
             >
               {t('Pick your style')} →
             </TraceBorderCta>
-            <p className="font-mono" style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.14em', color: 'rgba(255,248,234,0.68)', marginTop: 14 }}>
-              {t('takes about 60 seconds')}
-            </p>
           </div>
           </Reveal>
-
-          {/* ── Trust Strip ── */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 20, padding: '0 0 64px', ...(isMobile ? { gridTemplateColumns: '1fr' } : {}) }}>
-            {[
-              { title: 'Your photo stays private', body: 'We never sell or share your scan. Delete your data anytime from settings.' },
-              { title: 'AI trained on real cuts', body: '3D facial mesh and strand-level simulation built from real barbershop styles.' },
-              { title: 'Free to try, no risk', body: 'Your first previews are completely free. Pay only if you love the results.' },
-            ].map((item, i) => (
-              <Reveal key={i} delay={i * 100}>
-                <div className="trust-card">
-                  <div className="font-sans" style={{ fontSize: 16, fontWeight: 600, color: 'var(--cream)', marginBottom: 8 }}>{t(item.title)}</div>
-                  <div className="font-sans" style={{ fontSize: 14, color: 'rgba(255,248,234,0.78)', lineHeight: 1.6 }}>{t(item.body)}</div>
-                </div>
-              </Reveal>
-            ))}
-          </div>
 
           {/* ── Footer strip ── */}
           <div style={{ borderTop: '1px solid rgba(255,248,234,0.22)', padding: '28px 0 40px' }}>
@@ -2522,7 +1772,7 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
               {/* Brand (desktop only: on phones the row is too tight for three items) */}
               {!isMobile && (
               <div style={{ textAlign: 'center' }}>
-                <span className="font-serif italic" style={{ fontSize: 22, color: 'var(--cream)', fontStyle: 'italic', opacity: 0.92 }}>Shape Up</span>
+                <span className="font-serif" style={{ fontSize: 21, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--cream)', opacity: 0.92 }}>Shape Up</span>
                 <sup className="font-sans" style={{ fontSize: 9, marginLeft: 2, verticalAlign: 'super', color: 'rgba(255,248,234,0.7)' }}>™</sup>
               </div>
               )}
@@ -2552,14 +1802,14 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
                 <span key={label}>
                   <a
                     href={href}
-                    className="font-mono"
-                    style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.12em', color: 'rgba(255,248,234,0.66)', textDecoration: 'none', transition: 'color 140ms ease' }}
+                    // Geist (Vercel's typeface), like the rest of the landing page's small type.
+                    style={{ fontFamily: 'var(--font-geist), system-ui, sans-serif', fontSize: 11, fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.12em', color: 'rgba(255,248,234,0.66)', textDecoration: 'none', transition: 'color 140ms ease' }}
                     onMouseEnter={e => ((e.target as HTMLElement).style.color = 'rgba(255,248,234,0.95)')}
                     onMouseLeave={e => ((e.target as HTMLElement).style.color = 'rgba(255,248,234,0.66)')}
                   >
                     {t(label)}
                   </a>
-                  {i < 4 && <span className="font-mono" style={{ fontSize: 11, color: 'rgba(255,248,234,0.38)', margin: '0 14px' }}>·</span>}
+                  {i < 4 && <span style={{ fontFamily: 'var(--font-geist), system-ui, sans-serif', fontSize: 11, color: 'rgba(255,248,234,0.38)', margin: '0 14px' }}>·</span>}
                 </span>
               ))}
             </div>
@@ -2627,8 +1877,6 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
         </div>,
         document.body
       )}
-      {/* The note's letters, spilled into the Describe card as the page scrolls. */}
-      <LetterSpill text={t('your barber hears something different...')} onPowered={() => setDescribePowered(true)} />
     </main>
   );
 }

@@ -14,6 +14,13 @@ export interface SignUpWidgetProps {
   redirectUrlComplete?: string;
 }
 
+// Apple sign-in is not enabled in the production Clerk instance yet, so the button
+// must not ship dead: enable Apple in Clerk, then set NEXT_PUBLIC_APPLE_SIGN_IN=on.
+// Read at call time (not module load) so tests can stub the env.
+export function appleSignInShown(): boolean {
+  return process.env.NEXT_PUBLIC_APPLE_SIGN_IN === 'on' || process.env.NODE_ENV === 'development';
+}
+
 export default function SignUpWidget({ onEnter, large = false, onBeforeGoogleRedirect, redirectUrlComplete = '/' }: SignUpWidgetProps) {
   const t = useT();
   const { signUp, setActive } = useSignUp();
@@ -29,9 +36,9 @@ export default function SignUpWidget({ onEnter, large = false, onBeforeGoogleRed
   const [submitting, setSubmitting] = useState(false);
 
   const s = {
-    cardMaxWidth:     large ? 640  : 340,
-    cardRadius:       large ? 28   : 20,
-    cardPadding:      large ? '40px 40px 32px' : '24px 24px 20px',
+    cardMaxWidth:     large ? 640  : 432,
+    cardRadius:       large ? 28   : 24,
+    cardPadding:      large ? '40px 40px 32px' : '28px 28px 22px',
     cardGap:          large ? 20   : 12,
     inputFontSize:    large ? 22   : 15,
     inputPadding:     large ? '18px 24px' : '13px 16px',
@@ -40,14 +47,14 @@ export default function SignUpWidget({ onEnter, large = false, onBeforeGoogleRed
     btnFontSize:      large ? 22   : 15,
     btnPadding:       large ? '18px 0' : '13px 0',
     btnRadius:        large ? 16   : 12,
-    googleFontSize:   large ? 20   : 14,
+    googleFontSize:   large ? 20   : 16,
     googlePadding:    large ? '18px 0' : '12px 0',
     googleRadius:     large ? 16   : 12,
     googleGap:        large ? 14   : 10,
     googleIconSize:   large ? 24   : 18,
-    orFontSize:       large ? 13   : 10,
+    orFontSize:       large ? 13   : 13,
     orGap:            large ? 14   : 10,
-    noteFontSize:     large ? 13   : 10,
+    noteFontSize:     large ? 13   : 12,
     errorFontSize:    large ? 16   : 12,
     backFontSize:     large ? 18   : 13,
     titleFontSize:    large ? 22   : 15,
@@ -225,7 +232,7 @@ export default function SignUpWidget({ onEnter, large = false, onBeforeGoogleRed
     }
   };
 
-  const handleGoogle = async () => {
+  const handleOAuth = async (strategy: 'oauth_google' | 'oauth_apple') => {
     if (!clerkConfigured) {
       setError('Sign-in is not configured for this deployment.');
       return;
@@ -238,13 +245,13 @@ export default function SignUpWidget({ onEnter, large = false, onBeforeGoogleRed
     try {
       onBeforeGoogleRedirect?.();
       await signIn.authenticateWithRedirect({
-        strategy: 'oauth_google',
+        strategy,
         redirectUrl: '/sso-callback',
         redirectUrlComplete,
       });
     } catch (err: unknown) {
       const e = err as { errors?: Array<{ message?: string }> };
-      setError(e?.errors?.[0]?.message ?? (err instanceof Error ? err.message : 'Google sign-in failed'));
+      setError(e?.errors?.[0]?.message ?? (err instanceof Error ? err.message : strategy === 'oauth_apple' ? 'Apple sign-in failed' : 'Google sign-in failed'));
     }
   };
 
@@ -269,6 +276,27 @@ export default function SignUpWidget({ onEnter, large = false, onBeforeGoogleRed
       <path d="M3.964 10.706A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.706V4.962H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.038l3.007-2.332Z" fill="#FBBC05"/>
       <path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.962L3.964 7.294C4.672 5.163 6.656 3.58 9 3.58Z" fill="#EA4335"/>
     </svg>
+  );
+
+  const AppleIcon = () => (
+    <svg width={s.googleIconSize} height={s.googleIconSize} viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="currentColor" aria-hidden="true">
+      <path d="M16.37 1.43c0 1.14-.46 2.22-1.2 3-.8.84-2.1 1.5-3.16 1.41-.13-1.1.4-2.25 1.15-3.02.83-.86 2.2-1.5 3.21-1.39ZM20.5 17.1c-.55 1.27-.82 1.84-1.53 2.96-.99 1.57-2.39 3.52-4.12 3.54-1.54.02-1.94-1-4.03-.99-2.09.01-2.53 1.01-4.07.99-1.73-.02-3.05-1.78-4.04-3.35C-.13 15.9-.42 10.8 1.3 8.17c1.22-1.87 3.15-2.97 4.96-2.97 1.84 0 3 1.01 4.52 1.01 1.47 0 2.37-1.01 4.5-1.01 1.6 0 3.3.87 4.52 2.38-3.97 2.18-3.33 7.85.7 9.52Z"/>
+    </svg>
+  );
+
+  const socialButton = (strategy: 'oauth_google' | 'oauth_apple', label: string, icon: React.ReactNode) => (
+    <button
+      onClick={() => handleOAuth(strategy)}
+      className="font-sans social-signin-btn"
+      style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: s.googleGap,
+        width: '100%', padding: s.googlePadding, borderRadius: s.googleRadius,
+        color: 'var(--ink)', fontSize: s.googleFontSize, fontWeight: 600, cursor: 'pointer',
+      }}
+    >
+      {icon}
+      {label}
+    </button>
   );
 
   return (
@@ -381,13 +409,23 @@ export default function SignUpWidget({ onEnter, large = false, onBeforeGoogleRed
       {/* ── Start step ── */}
       {step === 'start' && (
         <>
+          {socialButton('oauth_google', t('Continue with Google'), <GoogleIcon />)}
+          {appleSignInShown() && socialButton('oauth_apple', t('Continue with Apple'), <AppleIcon />)}
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: s.orGap }}>
+            <div style={{ flex: 1, height: 1, background: 'rgba(42,32,26,0.1)' }} />
+            <span className="font-mono" style={{ fontSize: s.orFontSize, color: 'var(--smoke)', textTransform: 'uppercase', letterSpacing: '0.12em' }}>{t('or')}</span>
+            <div style={{ flex: 1, height: 1, background: 'rgba(42,32,26,0.1)' }} />
+          </div>
+
           {large ? (
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: s.formGap }}>
               <input
                 autoFocus type="email" autoComplete="email"
                 value={email}
                 onChange={e => { setEmail(e.target.value); setError(''); }}
-                placeholder="bobthebuilder@email.com"
+                placeholder={t('Enter your email')}
+                aria-label={t('Email')}
                 style={inputStyle}
                 onFocus={e => (e.target.style.borderColor = 'rgba(217,78,58,0.5)')}
                 onBlur={e => (e.target.style.borderColor = 'rgba(42,32,26,0.13)')}
@@ -413,7 +451,8 @@ export default function SignUpWidget({ onEnter, large = false, onBeforeGoogleRed
                 type="email" autoComplete="email"
                 value={email}
                 onChange={e => { setEmail(e.target.value); setError(''); }}
-                placeholder="bobthebuilder@email.com"
+                placeholder={t('Enter your email')}
+                aria-label={t('Email')}
                 style={inputStyle}
                 onFocus={e => (e.target.style.borderColor = 'rgba(217,78,58,0.5)')}
                 onBlur={e => (e.target.style.borderColor = 'rgba(42,32,26,0.13)')}
@@ -426,40 +465,12 @@ export default function SignUpWidget({ onEnter, large = false, onBeforeGoogleRed
             </form>
           )}
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: s.orGap }}>
-            <div style={{ flex: 1, height: 1, background: 'rgba(42,32,26,0.1)' }} />
-            <span className="font-mono" style={{ fontSize: s.orFontSize, color: 'var(--smoke)', textTransform: 'uppercase', letterSpacing: '0.12em' }}>{t('or')}</span>
-            <div style={{ flex: 1, height: 1, background: 'rgba(42,32,26,0.1)' }} />
-          </div>
-
-          <button
-            onClick={handleGoogle}
-            className="font-sans google-signin-btn"
-            style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: s.googleGap,
-              width: '100%', padding: s.googlePadding, borderRadius: s.googleRadius,
-              border: '1.5px solid rgba(42,32,26,0.13)', background: 'var(--cream)',
-              color: 'var(--ink)', fontSize: s.googleFontSize, fontWeight: 600, cursor: 'pointer',
-              transition: 'background 150ms ease, border-color 150ms ease',
-            }}
-            onMouseEnter={e => {
-              (e.currentTarget as HTMLButtonElement).style.background = 'var(--biscuit)';
-              (e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(42,32,26,0.22)';
-            }}
-            onMouseLeave={e => {
-              (e.currentTarget as HTMLButtonElement).style.background = 'var(--cream)';
-              (e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(42,32,26,0.13)';
-            }}
-          >
-            <GoogleIcon />
-            {t('Continue with Google')}
-          </button>
-
-          <p className="font-mono signup-legal-note" style={{ fontSize: s.noteFontSize, color: 'rgba(42,32,26,0.38)', textAlign: 'center', margin: 0, letterSpacing: '0.06em' }}>
-            {t('Free to start · No credit card · By continuing, you agree to the')}{' '}
+          <p className="font-sans signup-legal-note" style={{ fontSize: s.noteFontSize, color: 'rgba(42,32,26,0.62)', textAlign: 'center', margin: 0, letterSpacing: 0, lineHeight: 1.5 }}>
+            {t("By continuing, you acknowledge ShapeUp's")}{' '}
             <Link href="/terms" style={{ color: 'inherit', textDecoration: 'underline' }}>{t('Terms')}</Link>
             {' '}{t('and')}{' '}
             <Link href="/privacy" style={{ color: 'inherit', textDecoration: 'underline' }}>{t('Privacy Policy')}</Link>
+            {' '}{t('and agree to get occasional promotional emails and notices.')}
           </p>
         </>
       )}

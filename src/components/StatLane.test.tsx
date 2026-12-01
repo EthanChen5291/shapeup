@@ -1,0 +1,501 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, render } from '@testing-library/react';
+
+import StatLane, { FACTS } from './StatLane';
+import { LANDING_RUNNERS, LANE_GROUPS } from '@/data/landingRunners';
+import { AUTO_STEPS_PER_SECOND, CROSS_STEPS, GROUP_GAP, MEMBER_GAP, SETTLE_STEP, factWipes, groupStart, walkerAt, wiperAt } from '@/lib/doodleStory';
+
+const motion = (reduced: boolean) => vi.stubGlobal('matchMedia', (q: string) => ({ matches: reduced && q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {} }));
+let queued: FrameRequestCallback[] = [];
+const frame = (at: number) => act(() => { const run = queued; queued = []; run.forEach((cb) => cb(at)); });
+
+beforeEach(() => {
+  queued = [];
+  vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => { queued.push(cb); return queued.length; });
+  vi.stubGlobal('cancelAnimationFrame', () => {});
+  vi.stubGlobal('IntersectionObserver', undefined);
+});
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.useRealTimers(); });
+
+const factsOn = (c: HTMLElement) => [...c.querySelectorAll('.statlane__fact')].map((f) => f.getAttribute('data-on'));
+/** What the lane says of each fact: not there (null), or its two edges as the stylesheet is given them (null: that edge is not live). */
+const wipesOf = (c: HTMLElement) => [...c.querySelectorAll<HTMLElement>('.statlane__fact')].map((f) => {
+  if (f.getAttribute('data-on') !== 'true') return null;
+  const live = (edge: 'to' | 'from') => (f.getAttribute(`data-${edge}`) === 'true' ? Number(f.style.getPropertyValue(`--${edge}`)) : null);
+  return { to: live('to'), toLag: Number(f.style.getPropertyValue('--to-lag')), from: live('from'), fromLag: Number(f.style.getPropertyValue('--from-lag')) };
+});
+const laneOf = (c: HTMLElement) => c.querySelector<HTMLElement>('.statlane')!;
+/** Every place in the lane's groups, in the order the lane draws them: which walker, and where in which group. */
+const SLOTS = LANE_GROUPS.flatMap((group, g) => group.map((who, member) => ({ who, g, member })));
+/** How many walk in each group, and the steps on which the last walker of group `g` (counted on and on) sets out, and has gone. */
+const SIZES = LANE_GROUPS.map((group) => group.length);
+const sets = (g: number) => groupStart(g) + (SIZES[g % SIZES.length] - 1) * MEMBER_GAP;
+const gone = (g: number) => sets(g) + CROSS_STEPS;
+/** What each fact's figure says, and whether anything in the lane counts up to it (nothing does: the first is plain text like the others). */
+const figures = (c: HTMLElement) => [...c.querySelectorAll('.statlane__fact .statlane__figure')].map((f) => f.textContent);
+const FIGURES = ['1.1B', '6 week', '$56'];
+const plainFigures = (c: HTMLElement) => {
+  expect(figures(c)).toEqual(FIGURES);
+  expect(c.querySelector('.count-up, [data-count], .sr-only')).toBeNull();
+  for (const figure of c.querySelectorAll('.statlane__figure')) expect(figure.children).toHaveLength(0); // just the words
+};
+/** Only the lane's own clock is faked: the frames are the stub above. */
+const fakeClock = () => vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+const STEP_MS = 1000 / AUTO_STEPS_PER_SECOND;
+
+describe('StatLane', () => {
+  it('lists three facts, each with its source, the first written short, and (standing still) each of the six walkers once with his strip, hidden from readers', () => {
+    const { container } = render(<StatLane still walk={9999} />);
+    expect(FACTS).toHaveLength(3);
+    expect(FACTS.map((fact) => fact.figure)).toEqual(FIGURES);
+    for (const fact of FACTS) expect('count' in fact).toBe(false); // no number to count up to: each figure is its words
+    const facts = [...container.querySelectorAll('.statlane__fact')];
+    expect(facts).toHaveLength(3);
+    expect(facts.map((f) => f.querySelector('.statlane__note')!.textContent)).toEqual([
+      'Salon Promotions survey, 2023',
+      'Hair grows ½ in. a month · MedlinePlus',
+      'Salon survey, 2023',
+    ]);
+    expect(facts.slice(1).map((f) => f.querySelector('.statlane__figure')!.textContent)).toEqual(['6 week', '$56']);
+    expect(facts.slice(1).map((f) => f.querySelector('.statlane__caption')!.textContent)).toEqual(['recovery for bad haircuts', 'per avg haircut']);
+    expect(facts[0].querySelector('.statlane__caption')!.textContent).toBe('haircuts a year don’t come out as asked');
+    // Written short, no thousands separators, and plain text: nothing counts up to it, and there is no second copy for readers.
+    expect(facts[0].querySelector('.statlane__figure')!.textContent).toBe('1.1B');
+    plainFigures(container as HTMLElement);
+    expect(container.textContent).not.toContain('1 in 3');
+    const out = container.querySelector('.statlane__out')!;
+    expect(out.getAttribute('aria-hidden')).toBe('true');
+    const runners = [...out.querySelectorAll<HTMLElement>('.runner')];
+    expect(runners).toHaveLength(6);
+    // The client himself is first out, then the five bad cuts.
+    expect(LANDING_RUNNERS.map((r) => r.strip)).toEqual(['run-5', 'run-0', 'run-1', 'run-2', 'run-3', 'run-4']);
+    // Each walker once, where he first comes in the round.
+    const firsts = [...new Set(SLOTS.map((slot) => slot.who))];
+    expect(firsts).toEqual([0, 1, 2, 3, 4, 5]);
+    runners.forEach((r, i) => {
+      expect(r.querySelector<HTMLElement>('.runner__rock > .boil')!.style.getPropertyValue('--strip')).toBe(`url(/landing_doodles/${LANDING_RUNNERS[firsts[i]].strip}.webp)`);
+    });
+  });
+
+  it('walking, has a runner for every place in the lane\'s groups (the client alone and first), each with his walker\'s strip', () => {
+    expect(LANE_GROUPS[0]).toEqual([0]);
+    expect(LANE_GROUPS.length).toBeGreaterThanOrEqual(4); // the first three leave the facts, and more keep coming
+    for (const group of LANE_GROUPS) {
+      expect(group.length).toBeGreaterThanOrEqual(1);
+      expect(group.length).toBeLessThanOrEqual(3);
+      expect(new Set(group).size).toBe(group.length);
+      for (const who of group) expect(LANDING_RUNNERS[who], String(who)).toBeDefined();
+    }
+    expect(LANE_GROUPS.slice(1).flat()).not.toContain(0); // the client is not in anyone's group
+    const { container } = render(<StatLane still={false} walk={0} />);
+    const runners = [...container.querySelectorAll<HTMLElement>('.statlane__out > .runner')];
+    expect(runners).toHaveLength(SLOTS.length);
+    expect(runners.map((r) => r.querySelector<HTMLElement>('.runner__rock > .boil')!.style.getPropertyValue('--strip'))).toEqual(SLOTS.map((slot) => `url(/landing_doodles/${LANDING_RUNNERS[slot.who].strip}.webp)`));
+    // Each carries his place in his group (--lag), for a narrow window.
+    expect(runners.map((r) => r.style.getPropertyValue('--lag'))).toEqual(SLOTS.map((slot) => String(slot.member)));
+  });
+
+  it('puts the anger mark, two drawings of four strokes, on the client alone', () => {
+    const { container } = render(<StatLane still={false} walk={6} />);
+    const runners = [...container.querySelectorAll<HTMLElement>('.runner')];
+    expect(LANDING_RUNNERS.map((r) => Boolean(r.angry))).toEqual([true, false, false, false, false, false]);
+    expect(runners.map((r) => r.querySelectorAll('.runner__rock > .runner__anger').length)).toEqual(SLOTS.map((slot) => (slot.who === 0 ? 1 : 0)));
+    expect(runners.filter((r) => r.querySelector('.runner__anger'))).toHaveLength(1);
+    const drawings = [...runners[0].querySelectorAll('.runner__anger > g')];
+    expect(drawings.map((g) => g.querySelectorAll('path').length)).toEqual([4, 4]);
+    expect(runners[0].querySelector('.runner__anger')!.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('draws the ground as one inline stroke, still: no boil, no strip; and there is no post and no door', () => {
+    const { container } = render(<StatLane still={false} walk={0} />);
+    const lines = container.querySelector('.statlane__lines')!;
+    expect(lines.getAttribute('aria-hidden')).toBe('true');
+    expect(lines.children).toHaveLength(1);
+    const svg = lines.querySelector(':scope > svg.statlane__ground')!;
+    expect(svg).not.toBeNull();
+    expect(svg.querySelectorAll('path')).toHaveLength(1);
+    expect(container.querySelectorAll('.statlane__lines svg')).toHaveLength(1);
+    expect(lines.querySelector('.boil, .boil-rows, [style*="--strip"]')).toBeNull();
+    expect(container.querySelector('.statlane__post, .statlane__door')).toBeNull();
+  });
+
+  it('the ground can be the pen line instead, white or black: one more element laid along the lane, the drawn stroke still there (the story measures the lane by it)', () => {
+    const plain = render(<StatLane still={false} walk={0} />);
+    expect(laneOf(plain.container).getAttribute('data-line')).toBe('drawn');
+    expect(plain.container.querySelector('.statlane__brush')).toBeNull();
+    expect([...plain.container.querySelector('.statlane__lines')!.children].map((el) => el.getAttribute('class'))).toEqual(['statlane__ground']);
+    plain.unmount();
+    for (const line of ['thin', 'thin-black'] as const) {
+      const { container, unmount } = render(<StatLane still={false} walk={0} line={line} />);
+      expect(laneOf(container).getAttribute('data-line')).toBe(line);
+      const lines = container.querySelector('.statlane__lines')!;
+      expect([...lines.children].map((el) => el.getAttribute('class'))).toEqual(['statlane__ground', 'statlane__brush']);
+      expect(lines.querySelectorAll('svg.statlane__ground path')).toHaveLength(1);
+      expect(lines.querySelector('.boil')).toBeNull();
+      unmount();
+    }
+  });
+
+  it('says how its words are set: stacked unless told otherwise, the same words and stroke whatever the look', () => {
+    const plain = render(<StatLane still={false} walk={0} />);
+    expect(laneOf(plain.container).getAttribute('data-text')).toBe('stack');
+    plain.unmount();
+    for (const text of ['stack', 'sentence', 'card', 'hand'] as const) {
+      const { container, unmount } = render(<StatLane still={false} walk={0} text={text} />);
+      expect(laneOf(container).getAttribute('data-text')).toBe(text);
+      expect(container.querySelectorAll('.statlane__fact')).toHaveLength(FACTS.length);
+      expect(container.querySelectorAll('.statlane__lines svg path')).toHaveLength(1);
+      unmount();
+    }
+  });
+
+  it('puts the words before the walkers and the ground after them, so the walkers pass in front of the words', () => {
+    const { container } = render(<StatLane still={false} walk={0} />);
+    expect([...laneOf(container).children].map((el) => el.className)).toEqual(['statlane__house', 'statlane__out', 'statlane__lines']);
+  });
+
+  it('under `still` every fact is on, the lane is marked still, and the first figure reads 1.1B', () => {
+    motion(true);
+    const { container } = render(<StatLane still walk={9999} />);
+    const lane = laneOf(container as HTMLElement);
+    expect(lane.getAttribute('data-mode')).toBe('still');
+    expect(factsOn(container as HTMLElement)).toEqual(['true', 'true', 'true']);
+    plainFigures(container as HTMLElement);
+    // Nothing is wiped: no edges, nothing for the stylesheet to clip by.
+    for (const fact of container.querySelectorAll<HTMLElement>('.statlane__fact')) {
+      expect(fact.hasAttribute('data-to')).toBe(false);
+      expect(fact.hasAttribute('data-from')).toBe(false);
+      expect(fact.getAttribute('style') ?? '').toBe('');
+    }
+  });
+
+  it('under `still` every walker is laid out in a row (no movement), and it keeps no time of its own even if told the story is over', () => {
+    motion(true);
+    fakeClock();
+    const { container } = render(<StatLane still walk={0} auto />);
+    const lane = laneOf(container as HTMLElement);
+    expect(lane.getAttribute('data-mode')).toBe('still');
+    expect(lane.getAttribute('data-auto')).toBe('false');
+    expect(factsOn(container as HTMLElement)).toEqual(['true', 'true', 'true']);
+    plainFigures(container as HTMLElement);
+    const row = () => [...container.querySelectorAll<HTMLElement>('.runner')].map((r) => [r.getAttribute('data-out'), r.style.getPropertyValue('--p'), r.getAttribute('data-foot')]);
+    expect(row()).toEqual(Array(6).fill(['false', '0', '0']));
+    act(() => { vi.advanceTimersByTime(20_000); });
+    expect(row()).toEqual(Array(6).fill(['false', '0', '0']));
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('has none of the old rock-in or clock-driven attributes', () => {
+    const { container } = render(<StatLane still={false} walk={30} />);
+    const lane = laneOf(container as HTMLElement);
+    for (const attr of ['data-in', 'data-walking', 'data-standing', 'data-lines', 'data-drawn']) expect(lane.hasAttribute(attr), attr).toBe(false);
+    for (const prop of ['--out', '--tilt']) expect(lane.style.getPropertyValue(prop)).toBe('');
+  });
+
+  describe('driven by walk', () => {
+    beforeEach(() => { motion(false); });
+    const runnersOf = (c: HTMLElement) => [...c.querySelectorAll<HTMLElement>('.runner')];
+    const outs = (c: HTMLElement) => runnersOf(c).map((r) => r.getAttribute('data-out'));
+
+    const pOf = (c: HTMLElement) => runnersOf(c).map((r) => Number(r.style.getPropertyValue('--p')));
+    /** Where lib/doodleStory puts every place in the lane after `step` steps. */
+    const placed = (step: number) => SLOTS.map((slot) => walkerAt(step, slot.g, slot.member, LANE_GROUPS.length));
+
+    it('before anyone is out: scroll mode, not keeping its own time, nobody out, no fact up (the first figure already reads 1.1B, unseen)', () => {
+      const { container } = render(<StatLane still={false} walk={0} />);
+      const lane = laneOf(container as HTMLElement);
+      expect(lane.getAttribute('data-mode')).toBe('scroll');
+      expect(lane.getAttribute('data-auto')).toBe('false');
+      expect(outs(container as HTMLElement)).toEqual(SLOTS.map(() => 'false'));
+      expect(factsOn(container as HTMLElement)).toEqual(['false', 'false', 'false']);
+      plainFigures(container as HTMLElement);
+    });
+
+    it('the client (the first runner) is out from the first step, how far across is --p, and the others wait', () => {
+      const { container, rerender } = render(<StatLane still={false} walk={groupStart(0)} />);
+      const c = container as HTMLElement;
+      expect(outs(c)).toEqual(SLOTS.map((_, i) => String(i === 0)));
+      expect(runnersOf(c)[0].style.getPropertyValue('--p')).toBe('0');
+      rerender(<StatLane still={false} walk={groupStart(0) + CROSS_STEPS / 2} />);
+      expect(Number(runnersOf(c)[0].style.getPropertyValue('--p'))).toBeCloseTo(0.5, 9);
+      rerender(<StatLane still={false} walk={groupStart(0) + CROSS_STEPS} />);
+      expect(Number(runnersOf(c)[0].style.getPropertyValue('--p'))).toBe(1);
+      expect(outs(c)[0]).toBe('true');
+      rerender(<StatLane still={false} walk={groupStart(0) + CROSS_STEPS + 1} />);
+      expect(outs(c)[0]).toBe('false'); // gone off the far side
+    });
+
+    it('places every runner where lib/doodleStory\'s walkerAt says, step after step', () => {
+      const { container, rerender } = render(<StatLane still={false} walk={0} />);
+      const c = container as HTMLElement;
+      for (const walk of [0, 1, 20, groupStart(1), groupStart(1) + MEMBER_GAP, sets(1) + 40, groupStart(3) + 2 * MEMBER_GAP + 5, SETTLE_STEP, LANE_GROUPS.length * GROUP_GAP + 10]) {
+        rerender(<StatLane still={false} walk={walk} />);
+        const want = placed(walk);
+        expect(outs(c), `out at ${walk}`).toEqual(want.map((p) => String(p !== null)));
+        pOf(c).forEach((p, i) => expect(p, `runner ${i} at ${walk}`).toBeCloseTo(want[i] ?? 0, 9));
+      }
+    });
+
+    it('the second group is out later, while the client is still out: two side by side, the second a little behind the first', () => {
+      const { container, rerender } = render(<StatLane still={false} walk={groupStart(1) - 1} />);
+      const c = container as HTMLElement;
+      expect(SLOTS.slice(0, 3).map((slot) => slot.g)).toEqual([0, 1, 1]);
+      expect(outs(c).slice(0, 3)).toEqual(['true', 'false', 'false']);
+      rerender(<StatLane still={false} walk={groupStart(1) + 2} />);
+      expect(outs(c).slice(0, 3)).toEqual(['true', 'true', 'false']); // his neighbour sets out a few steps after him
+      rerender(<StatLane still={false} walk={groupStart(1) + MEMBER_GAP + 2} />);
+      expect(outs(c).slice(0, 3)).toEqual(['true', 'true', 'true']);
+      const p = pOf(c);
+      expect(p[0]).toBeGreaterThan(p[1]);
+      expect(p[1]).toBeGreaterThan(p[2]);
+      expect(p[1] - p[2]).toBeCloseTo(MEMBER_GAP / CROSS_STEPS, 9);
+    });
+
+    it('the groups come round again: after the last group the client sets out once more, a group\'s gap behind it', () => {
+      const again = groupStart(LANE_GROUPS.length); // (the client is the next group after the last of the round)
+      expect(again - groupStart(LANE_GROUPS.length - 1)).toBe(GROUP_GAP);
+      const { container, rerender } = render(<StatLane still={false} walk={again - 1} />);
+      const c = container as HTMLElement;
+      expect(outs(c)[0]).toBe('false');
+      rerender(<StatLane still={false} walk={again} />);
+      expect(outs(c)[0]).toBe('true');
+      expect(pOf(c)[0]).toBe(0);
+      rerender(<StatLane still={false} walk={again + CROSS_STEPS / 2} />);
+      expect(pOf(c)[0]).toBeCloseTo(0.5, 9);
+    });
+
+    it('which foot he is on alternates with each step, and is the same for the same step', () => {
+      const { container, rerender } = render(<StatLane still={false} walk={5} />);
+      const foot = () => runnersOf(container as HTMLElement)[0].getAttribute('data-foot');
+      const feet: (string | null)[] = [];
+      for (let w = 5; w < 11; w++) { rerender(<StatLane still={false} walk={w} />); feet.push(foot()); }
+      expect(feet).toEqual(['0', '1', '0', '1', '0', '1']); // walk 5..10: his step 4..9
+      for (let i = 1; i < feet.length; i++) expect(feet[i]).not.toBe(feet[i - 1]);
+      rerender(<StatLane still={false} walk={7} />);
+      const first = foot();
+      rerender(<StatLane still={false} walk={7} />);
+      expect(foot()).toBe(first);
+      // A runner who is not out has his feet together.
+      expect(runnersOf(container as HTMLElement)[3].getAttribute('data-foot')).toBe('0');
+    });
+
+    it('gives every fact its edges as lib/doodleStory\'s factWipes has them, step after step', () => {
+      const { container, rerender } = render(<StatLane still={false} walk={0} />);
+      const c = container as HTMLElement;
+      for (let walk = 0; walk < 2 * LANE_GROUPS.length * GROUP_GAP; walk += 3) {
+        rerender(<StatLane still={false} walk={walk} />);
+        expect(wipesOf(c), `step ${walk}`).toEqual(factWipes(walk, SIZES, FACTS.length));
+      }
+    });
+
+    it('the client brings the first fact in behind him: on from his first step, shown up to where he is (--to), and all of it there once he has gone', () => {
+      const { container, rerender } = render(<StatLane still={false} walk={groupStart(0)} />);
+      const c = container as HTMLElement;
+      const first = () => c.querySelector<HTMLElement>('.statlane__fact')!;
+      expect(factsOn(c)).toEqual(['false', 'false', 'false']);
+      rerender(<StatLane still={false} walk={groupStart(0) + 30} />);
+      expect(factsOn(c)).toEqual(['true', 'false', 'false']);
+      expect(first().getAttribute('data-to')).toBe('true');
+      expect(first().getAttribute('data-from')).toBe('false');
+      expect(Number(first().style.getPropertyValue('--to'))).toBeCloseTo(30 / CROSS_STEPS, 9);
+      // The edge is the client himself: the same share of the way across as his own --p.
+      expect(first().style.getPropertyValue('--to')).toBe(runnersOf(c)[0].style.getPropertyValue('--p'));
+      expect(first().style.getPropertyValue('--to-lag')).toBe('0');
+      expect(first().style.getPropertyValue('--from')).toBe('');
+      rerender(<StatLane still={false} walk={gone(0)} />);
+      expect(first().getAttribute('data-to')).toBe('false');
+      expect(first().style.getPropertyValue('--to')).toBe('');
+    });
+
+    it('the next group wipes it over with the next fact: two facts are on at once, sharing one edge, the last walker of the group', () => {
+      const walk = sets(1) + 30;
+      expect(walk).toBeLessThan(sets(2)); // the third group's is not in yet
+      const { container, rerender } = render(<StatLane still={false} walk={walk} />);
+      const c = container as HTMLElement;
+      const [first, second] = [...c.querySelectorAll<HTMLElement>('.statlane__fact')];
+      expect(factsOn(c)).toEqual(['true', 'true', 'false']);
+      // The old words from the edge on (--from), the new ones up to it (--to).
+      expect(first.getAttribute('data-from')).toBe('true');
+      expect(second.getAttribute('data-to')).toBe('true');
+      expect(second.getAttribute('data-from')).toBe('false');
+      const edge = second.style.getPropertyValue('--to');
+      expect(first.style.getPropertyValue('--from')).toBe(edge);
+      expect(Number(edge)).toBeCloseTo(wiperAt(walk, 1, SIZES[1]), 9);
+      // That walker is the last of the second group: his place across, and his place in the group.
+      const last = SLOTS.findIndex((slot) => slot.g === 1 && slot.member === SIZES[1] - 1);
+      expect(edge).toBe(runnersOf(c)[last].style.getPropertyValue('--p'));
+      expect(first.style.getPropertyValue('--from-lag')).toBe(String(SIZES[1] - 1));
+      expect(second.style.getPropertyValue('--to-lag')).toBe(runnersOf(c)[last].style.getPropertyValue('--lag'));
+      // The first of the group, ahead of him, is not the edge.
+      expect(Number(runnersOf(c)[last - 1].style.getPropertyValue('--p'))).toBeGreaterThan(Number(edge));
+      // When he has gone the old fact is off and the new one all there.
+      rerender(<StatLane still={false} walk={gone(1)} />);
+      expect(factsOn(c)[0]).toBe('false');
+      expect(first.getAttribute('data-to')).toBeNull();
+      expect(first.getAttribute('style') ?? '').toBe('');
+      expect(second.getAttribute('data-to')).toBe('false');
+    });
+
+    it('the facts come in turn, each group bringing the next, and after the last the first comes round again; back in the walk goes back', () => {
+      const { container, rerender } = render(<StatLane still={false} walk={0} />);
+      const c = container as HTMLElement;
+      const at = (walk: number) => rerender(<StatLane still={false} walk={walk} />);
+      for (let g = 0; g < 8; g++) {
+        const fact = c.querySelectorAll('.statlane__fact')[g % FACTS.length];
+        at(sets(g));
+        if (g < FACTS.length) expect(factsOn(c)[g], `fact ${g} before group ${g}`).toBe('false');
+        at(sets(g) + 1); // the last walker of group g is in: its fact comes in behind him
+        expect(factsOn(c)[g % FACTS.length], `group ${g} brings fact ${g % FACTS.length}`).toBe('true');
+        expect(fact.getAttribute('data-to')).toBe('true');
+        expect(fact.getAttribute('data-from')).toBe('false');
+        at(gone(g)); // he has gone: all of it is in, and the next group is already wiping it away
+        expect(fact.getAttribute('data-to')).toBe('false');
+        expect(fact.getAttribute('data-from')).toBe('true');
+      }
+      at(gone(1)); // and when the walker wiping a fact has gone, so has the fact
+      expect(factsOn(c)).toEqual(['false', 'true', 'true']);
+      at(SETTLE_STEP); // where the story ends: the third fact is there, the second being wiped by it
+      expect(factsOn(c)).toEqual(['false', 'true', 'true']);
+      at(sets(3) + 1); // the fourth group: the first fact again
+      expect(factsOn(c)).toEqual(['true', 'true', 'true']);
+      at(gone(2)); // the second has gone
+      expect(factsOn(c)).toEqual(['true', 'false', 'true']);
+      at(groupStart(0) + 10); // and back in the walk goes back
+      expect(factsOn(c)).toEqual(['true', 'false', 'false']);
+      at(0);
+      expect(factsOn(c)).toEqual(['false', 'false', 'false']);
+    });
+
+    it('the first figure is plain text, 1.1B, from the start: before the client is out, as he brings it in, while it is wiped over, after, and with time passing; nothing counts up', () => {
+      vi.spyOn(performance, 'now').mockImplementation(() => 0);
+      const { container, rerender } = render(<StatLane still={false} walk={0} />);
+      const c = container as HTMLElement;
+      const first = () => c.querySelector('.statlane__fact .statlane__figure')!.textContent;
+      const steps = [
+        0, // nobody out
+        groupStart(0) + 1, // the client's first step: the fact is on, none of it past him yet
+        groupStart(0) + CROSS_STEPS / 2, // he is over the words
+        groupStart(0) + CROSS_STEPS - 1, // nearly gone
+        sets(1) + CROSS_STEPS / 2, // mid-wipe: the second group's last walker is over it
+        gone(1), // wiped away
+        SETTLE_STEP,
+        sets(3) + CROSS_STEPS / 2, // brought again by the fourth group
+      ];
+      for (const walk of steps) {
+        rerender(<StatLane still={false} walk={walk} />);
+        expect(first(), `step ${walk}`).toBe('1.1B');
+        plainFigures(c);
+        frame(700); // a frame goes by: there is nothing to animate
+        expect(first(), `step ${walk}, a frame later`).toBe('1.1B');
+      }
+      expect(queued).toHaveLength(0); // and nothing ever asked for a frame
+      // It is the wipe that shows it, as for the other two: on as soon as the client is out, with its edge at him.
+      rerender(<StatLane still={false} walk={groupStart(0) + 1} />);
+      expect(factsOn(c)).toEqual(['true', 'false', 'false']);
+      expect(c.querySelector('.statlane__fact')!.getAttribute('data-to')).toBe('true');
+      rerender(<StatLane still={false} walk={sets(1) + CROSS_STEPS / 2} />);
+      expect(factsOn(c).slice(0, 2)).toEqual(['true', 'true']);
+      expect(c.querySelector('.statlane__fact')!.getAttribute('data-from')).toBe('true');
+    });
+
+    it('never moves by itself while the scroll has it: with the walk where it is, time passing changes nothing', () => {
+      fakeClock();
+      const { container } = render(<StatLane still={false} walk={sets(1) + 40} />);
+      const before = pOf(container as HTMLElement);
+      const words = wipesOf(container as HTMLElement);
+      act(() => { vi.advanceTimersByTime(20_000); });
+      expect(wipesOf(container as HTMLElement)).toEqual(words);
+      expect(pOf(container as HTMLElement)).toEqual(before);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('goes back to no fact when the walk is pushed back out, the figures as they were', () => {
+      const { container, rerender } = render(<StatLane still={false} walk={SETTLE_STEP} />);
+      expect(factsOn(container as HTMLElement)).toEqual(['false', 'true', 'true']);
+      rerender(<StatLane still={false} walk={0} />);
+      expect(factsOn(container as HTMLElement)).toEqual(['false', 'false', 'false']);
+      plainFigures(container as HTMLElement);
+    });
+  });
+
+  describe('left to itself (`auto`)', () => {
+    beforeEach(() => { motion(false); });
+    const pOf = (c: HTMLElement) => [...c.querySelectorAll<HTMLElement>('.runner')].map((r) => Number(r.style.getPropertyValue('--p')));
+    const placed = (step: number) => SLOTS.map((slot) => walkerAt(step, slot.g, slot.member, LANE_GROUPS.length) ?? 0);
+    /** Let the lane's clock tick `steps` times. */
+    const tick = (steps: number) => act(() => { for (let i = 0; i < steps; i++) vi.advanceTimersToNextTimer(); });
+
+    it('says so, and adds its own steps on top of the walk: AUTO_STEPS_PER_SECOND a second', () => {
+      fakeClock();
+      const { container } = render(<StatLane still={false} walk={SETTLE_STEP} auto />);
+      const c = container as HTMLElement;
+      expect(laneOf(c).getAttribute('data-mode')).toBe('scroll');
+      expect(laneOf(c).getAttribute('data-auto')).toBe('true');
+      pOf(c).forEach((p, i) => expect(p, `runner ${i}`).toBeCloseTo(placed(SETTLE_STEP)[i], 9));
+      act(() => { vi.advanceTimersByTime(1000 + STEP_MS / 2); });
+      pOf(c).forEach((p, i) => expect(p, `runner ${i} a second on`).toBeCloseTo(placed(SETTLE_STEP + AUTO_STEPS_PER_SECOND)[i], 9));
+      tick(1);
+      pOf(c).forEach((p, i) => expect(p, `runner ${i} a step later`).toBeCloseTo(placed(SETTLE_STEP + AUTO_STEPS_PER_SECOND + 1)[i], 9));
+    });
+
+    it('goes on wiping the words by itself: from the third fact round to the first again as the fourth group\'s last walker comes in, the edges moving with every step', () => {
+      fakeClock();
+      const { container } = render(<StatLane still={false} walk={SETTLE_STEP} auto />);
+      const c = container as HTMLElement;
+      expect(wipesOf(c)).toEqual(factWipes(SETTLE_STEP, SIZES, FACTS.length));
+      expect(factsOn(c)).toEqual(['false', 'true', 'true']);
+      tick(sets(3) - SETTLE_STEP);
+      expect(factsOn(c)).toEqual(['false', 'true', 'true']); // his last walker is only now setting out
+      tick(1);
+      expect(factsOn(c)).toEqual(['true', 'true', 'true']); // the first fact again, behind him
+      expect(wipesOf(c)).toEqual(factWipes(sets(3) + 1, SIZES, FACTS.length));
+      tick(GROUP_GAP);
+      expect(wipesOf(c)).toEqual(factWipes(sets(3) + 1 + GROUP_GAP, SIZES, FACTS.length));
+    });
+
+    it('starts keeping time when `auto` turns on, from where the scroll left it, and stops its clock when unmounted', () => {
+      fakeClock();
+      const { container, rerender, unmount } = render(<StatLane still={false} walk={SETTLE_STEP} />);
+      const c = container as HTMLElement;
+      act(() => { vi.advanceTimersByTime(5000); });
+      pOf(c).forEach((p, i) => expect(p).toBeCloseTo(placed(SETTLE_STEP)[i], 9));
+      rerender(<StatLane still={false} walk={SETTLE_STEP} auto />);
+      expect(laneOf(c).getAttribute('data-auto')).toBe('true');
+      expect(vi.getTimerCount()).toBe(1);
+      tick(4);
+      pOf(c).forEach((p, i) => expect(p).toBeCloseTo(placed(SETTLE_STEP + 4)[i], 9));
+      unmount();
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('where the browser can tell, walks only while it is on screen', () => {
+      fakeClock();
+      let seen: ((entries: { isIntersecting: boolean }[]) => void) | null = null;
+      const observed: Element[] = [];
+      const disconnect = vi.fn();
+      vi.stubGlobal('IntersectionObserver', class { constructor(cb: (entries: { isIntersecting: boolean }[]) => void) { seen = cb; } observe(el: Element) { observed.push(el); } disconnect = disconnect; });
+      const { container, unmount } = render(<StatLane still={false} walk={SETTLE_STEP} auto />);
+      const c = container as HTMLElement;
+      expect(observed).toEqual([laneOf(c)]);
+      act(() => { vi.advanceTimersByTime(5000); }); // not yet seen: it waits
+      expect(vi.getTimerCount()).toBe(0);
+      pOf(c).forEach((p, i) => expect(p).toBeCloseTo(placed(SETTLE_STEP)[i], 9));
+      act(() => { seen!([{ isIntersecting: true }]); });
+      act(() => { seen!([{ isIntersecting: true }]); }); // told twice, it still keeps one clock
+      expect(vi.getTimerCount()).toBe(1);
+      tick(5);
+      pOf(c).forEach((p, i) => expect(p).toBeCloseTo(placed(SETTLE_STEP + 5)[i], 9));
+      act(() => { seen!([{ isIntersecting: false }]); }); // scrolled away: it stops where it is
+      expect(vi.getTimerCount()).toBe(0);
+      act(() => { vi.advanceTimersByTime(5000); });
+      pOf(c).forEach((p, i) => expect(p).toBeCloseTo(placed(SETTLE_STEP + 5)[i], 9));
+      act(() => { seen!([{ isIntersecting: true }]); }); // and back, it goes on from there
+      tick(3);
+      pOf(c).forEach((p, i) => expect(p).toBeCloseTo(placed(SETTLE_STEP + 8)[i], 9));
+      unmount();
+      expect(disconnect).toHaveBeenCalled();
+      expect(vi.getTimerCount()).toBe(0);
+    });
+  });
+});

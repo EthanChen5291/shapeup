@@ -223,7 +223,7 @@ export default function PricingPage() {
                 {t('avg barber visit')}
               </div>
               <div style={{ fontFamily: 'var(--font-fraunces), Georgia, serif', fontSize: 'clamp(1.9rem, 2.6vw, 2.6rem)', fontWeight: 900, color: 'var(--cream)', lineHeight: 1, letterSpacing: '-0.03em' }}>
-                $45
+                $56
               </div>
             </div>
 

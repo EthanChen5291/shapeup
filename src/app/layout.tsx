@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { ClerkProvider } from '@clerk/nextjs';
-import { Fraunces, DM_Sans, JetBrains_Mono, Montserrat } from 'next/font/google';
+import { Fraunces, DM_Sans, Geist, JetBrains_Mono, Montserrat } from 'next/font/google';
 import { ConvexClerkProvider } from '@/components/ConvexClerkProvider';
 import { PostHogProvider } from '@/components/PostHogProvider';
 import { GhostHandoffProvider } from '@/components/GhostHandoff';
@@ -37,6 +37,13 @@ const jetbrains = JetBrains_Mono({
 const montserrat = Montserrat({
   subsets: ['latin'],
   variable: '--font-montserrat',
+  display: 'swap',
+});
+
+// The landing page's display face (headlines). Variable font, so one file covers every weight.
+const geist = Geist({
+  subsets: ['latin'],
+  variable: '--font-geist',
   display: 'swap',
 });
 
@@ -79,7 +86,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       signInFallbackRedirectUrl="/dashboard"
       signUpFallbackRedirectUrl="/dashboard"
     >
-      <html lang="en" className={`${fraunces.variable} ${dmSans.variable} ${jetbrains.variable} ${montserrat.variable}`} suppressHydrationWarning>
+      <html lang="en" className={`${fraunces.variable} ${dmSans.variable} ${jetbrains.variable} ${montserrat.variable} ${geist.variable}`} suppressHydrationWarning>
         <head>
           {/* Apply the stored (or default dark) theme before first paint so app routes never flash light. */}
           <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />

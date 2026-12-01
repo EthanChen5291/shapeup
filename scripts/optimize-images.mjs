@@ -28,7 +28,6 @@ const FORCE = process.argv.includes('--force');
 const PHOTO = { quality: 85, effort: 6 };
 // Lossy RGB with a losslessly-coded alpha channel: for soft/blurred artwork
 // whose edge (mask) must stay exact but whose colour can take lossy coding.
-const PHOTO_ALPHA = { quality: 85, effort: 6, alphaQuality: 100 };
 const SOFT_ALPHA = { quality: 90, effort: 6, alphaQuality: 100 };
 // Near-lossless, for small flat artwork where lossy ringing would show.
 const CRISP = { quality: 95, nearLossless: true, effort: 6 };
@@ -53,12 +52,10 @@ const JOBS = [
 
   // Photographs (alpha channel present but fully opaque, or none).
   { src: 'face1_selfie.png', webp: PHOTO },
-  { src: 'landing_face2/face2_selfie.png', webp: PHOTO },
   { src: 'frontfacing_male_eyes.png', webp: PHOTO },
   { src: 'frontfacing_female_eyes.png', webp: PHOTO },
 
   // Meaningful alpha (kept lossless) over soft artwork, and flat artwork.
-  { src: '3face_blur.png', webp: PHOTO_ALPHA, maxSide: BG_MAX_SIDE }, // blurred alpha vignette
   { src: 'blob.png', webp: SOFT_ALPHA }, // paper blob, also a CSS mask-image
   { src: 'transition2.png', webp: SOFT_ALPHA }, // near-white wave strip
   { src: '1.png', webp: CRISP },

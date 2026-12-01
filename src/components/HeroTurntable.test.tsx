@@ -54,6 +54,25 @@ describe('HeroTurntable', () => {
     expect(rules).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.hero-turntable video \{ display: none; \}\s*\.hero-turntable-still \{ display: block; \}/);
   });
 
+  it('stops when it is scrolled out of the window and plays again when it is back', () => {
+    setReducedMotion(false);
+    let seen: (entries: { isIntersecting: boolean }[]) => void = () => {};
+    const disconnect = vi.fn();
+    vi.stubGlobal('IntersectionObserver', class { constructor(cb: typeof seen) { seen = cb; } observe() {} disconnect = disconnect; });
+    const { unmount } = render(<HeroTurntable />);
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(pause).not.toHaveBeenCalled();
+    seen([{ isIntersecting: false }]);
+    expect(pause).toHaveBeenCalledTimes(1);
+    seen([{ isIntersecting: false }]); // told the same again: nothing more
+    expect(pause).toHaveBeenCalledTimes(1);
+    seen([{ isIntersecting: true }]);
+    expect(play).toHaveBeenCalledTimes(2);
+    unmount();
+    expect(disconnect).toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
   it('offers nothing to control: no buttons, arrows or pointer hit area', () => {
     setReducedMotion(false);
     const { container } = render(<HeroTurntable />);

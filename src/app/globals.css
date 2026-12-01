@@ -140,6 +140,54 @@ body {
   z-index: 0;
 }
 
+/* ── Landing type: Geist for display, Montserrat for running copy ──
+   On the landing page (main.landing) everything that asks for the display serif gets Geist
+   instead: the variable is re-pointed for that subtree, so headings, numbers and buttons follow in
+   one place, whether they use a class below or an inline font-family. The rest of the app (studio,
+   dashboard, barber pages) keeps Fraunces. --font-fraunces-real is the serif itself, for the few
+   things on the landing that still want it. Geist has no italic and none of Fraunces' axes, so
+   emphasis inside display text is colour, not slant. */
+html { --font-fraunces-real: var(--font-fraunces); }
+.landing { --font-fraunces: var(--font-geist), system-ui, sans-serif; }
+.landing .type-chonk { font-weight: 800; letter-spacing: -0.045em; font-variation-settings: normal; }
+.landing .type-chonk em,
+.landing .font-display,
+.landing .font-serif { font-style: normal; font-variation-settings: normal; }
+/* The lighter line under a headline, in the page's copy face. */
+.landing-sub { font-family: var(--font-montserrat), Montserrat, sans-serif; font-style: normal; font-weight: 500; }
+
+/* The landing's header and hero, laid out for the window by CSS and not by the script: the
+   script's own measure of the window (useIsMobile) is "not a phone" until the page's code has
+   run, so a phone used to draw the laptop layout first and then jump to its own. */
+.lp-shell { padding: 16px 56px 56px; }
+.lp-logo-word.type-chonk { font-size: 30px; }
+.lp-nav-links { gap: 24px; }
+.lp-nav-link { font-size: 16px; }
+.lp-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; margin-top: 36px; }
+.lp-hero-h1.type-chonk { font-size: clamp(2.2rem, 3.7vw, 3.5rem); margin: 8px 0 0; line-height: 1.04; }
+.lp-hero-sub { font-size: 19px; }
+.lp-hero-art { height: 640px; justify-content: flex-end; }
+.lp-hero-art__inner { max-width: 624px; }
+@media (max-width: 768px) {
+  .lp-shell { padding: 14px 20px 40px; }
+  .lp-nav { gap: 10px; }
+  .lp-logo-word.type-chonk { font-size: 22px; }
+  .lp-nav-links { gap: 12px; }
+  .lp-nav-link { font-size: 15px; }
+  .lp-nav-desk { display: none; }
+  .lp-hero { grid-template-columns: 1fr; gap: 24px; margin-top: 24px; }
+  .lp-hero-h1.type-chonk { font-size: clamp(2.5rem, 11vw, 3.4rem); margin: 26px 0 0; line-height: 1.06; }
+  .lp-hero-sub { font-size: 17px; }
+  .lp-hero-art { height: auto; justify-content: center; }
+  .lp-hero-art__inner { max-width: 360px; }
+}
+/* The top bar: the links and the dashboard button share Geist. Two classes, so it beats .btn's own face. */
+.landing .nav-geist { font-family: var(--font-geist), system-ui, sans-serif; }
+/* The word the line turns on (the hero's “you”): heavy, upright, and blue, the blue of the text
+   you send further down the page a shade deeper so it reads on the paper. Not the tomato: red
+   on a word about the visitor reads as a warning. */
+.landing-sub__you { font-style: normal; font-weight: 800; color: #1f3f95; }
+
 /* Chonk display — for gigantic headlines */
 .type-chonk {
   font-family: var(--font-fraunces), Georgia, serif;
@@ -1185,182 +1233,761 @@ html.dark .pill-tomato {
 }
 .nav-link-squiggle:hover { background-size: 100% 7px; }
 
-/* ── Without / with ShapeUp comparison (problem section) ──
-   Two merged cards (.stat-card / .value-card keep their surface and border);
-   rows share one height so each stat lines up with its counterpart. They are
-   a table to read, not controls: nothing moves or lights up on hover. */
-.compare-label {
-  font-family: var(--font-dmsans), sans-serif;
-  font-weight: 700;
-  font-size: 13px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: rgba(42, 32, 26, 0.62);
-  margin: 0 0 10px 6px;
+/* ── The problem section's hand-drawn story (components/MessageThread, StatLane) ──
+   Every drawing is a strip of three redraws of one pose (scripts/landing-doodles.mjs) and
+   .boil shows them in turn, about one every 0.45 s, each drawing out of step with the next:
+   the slow line boil of a hand-drawn sprite, not a smooth animation. The story is pinned to
+   the screen (.story__pin) while a stretch of extra scroll plays it a beat at a time (data-on,
+   set by components/ProblemStory from lib/doodleStory): the sent text and the one who sent it;
+   a small circle, a second, and the cut he is thinking of; the reply and the barber; his two
+   circles and what he pictured; the cut; then the story goes up the window to the lane, and the lane plays. Sizes are in em of the thread so the drawings scale with
+   the headline. */
+.boil { display: block; width: 100%; height: 100%; background: var(--strip) 0 0 / 300% 100% no-repeat; animation: boil 1.35s steps(3) var(--boil-delay, 0s) infinite; }
+@keyframes boil { to { background-position-x: 150%; } }
+
+/* Pinned while its extra scroll runs out (both set by the script); with reduced motion, not. */
+/* (A spacer after the pin, not padding: a pinned box can only travel inside its parent's
+   content.) */
+.story[data-mode="scroll"]::after { content: ""; display: block; height: var(--story-extra, 845vh); }
+.story[data-mode="scroll"] .story__pin { position: sticky; top: var(--pin-top, 12px); }
+/* (While the thread plays the lane is out of sight below the window: the script opens a gap
+   above it, at the foot of the headline (not a margin on the lane: that would fold into the headline's own). And when the story is over, `settled`, it is unpinned for good and the script
+   scrolls the page back by what that took away: the browser must not do the same again.) */
+.story[data-mode="scroll"] .story__headline::after { content: ""; display: block; height: var(--lane-gap, calc(50vh - 100px)); }
+/* The server sends the pinned layout (so a reload restores its scroll against a page of the
+   right height), but where in the story the scroll is only the script knows: the pin is hidden
+   until its first reading (data-ready), then shown. With reduced motion, or no script at all,
+   that layout is never used: nothing pinned and no extra room. */
+@media (scripting: enabled) {
+  .story:not([data-ready]) .story__pin { visibility: hidden; }
 }
-/* Gold, echoing the dark card's #ffe2a0 headlines — not tomato, which belongs to
-   the "Typically" card's stats. Deepened so it reads on the cream background. */
-.compare-label--with { color: #8a5f14; }
-html.dark .compare-label--with { color: #f0c977; }
-.stat-card.compare-card { padding: 0; gap: 0; }
-.compare-card { height: auto; }
-.compare-row {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  min-height: 104px;
-  padding: 0 30px;
+.story[data-ready][data-mode="scroll"] .story__pin { animation: story-in 220ms ease-out; }
+@keyframes story-in { from { opacity: 0; } }
+@media (scripting: none), (prefers-reduced-motion: reduce) {
+  .story:not([data-ready])::after, .story:not([data-ready]) .story__headline::after { display: none; }
+  .story:not([data-ready]) .story__pin { position: static; }
 }
-.compare-row--light + .compare-row--light { border-top: 1px solid rgba(42, 32, 26, 0.1); }
-.compare-row--dark + .compare-row--dark { border-top: 1px solid rgba(255, 248, 234, 0.14); }
-.compare-mark {
-  position: relative;
-  z-index: 1;
-  flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.story { overflow-anchor: none; }
+/* (Settled, the client is back beside what he sent: the room he was put down in is not needed.) */
+/* (The thread and the walkers stand well apart: about 300px from the foot of the thread's
+   drawings to the walkers' heads on a laptop at first, and more since: about 365px, the line between them. --rule-over is the room
+   over the line, the headline's bottom margin the room under it. The line sits below the
+   middle by measure, which is where it looks central: the walkers' hair stands well above
+   their heads, and the bubbles end higher than the drawings beside them.) */
+.story { --rule-over: clamp(192px, calc(10vh + 127px), 227px); }
+.story[data-mode="settled"] .story__headline { margin-bottom: clamp(150px, calc(10vh + 85px), 185px); }
+/* (And a thin white line across the middle of that room, between the thread and the walkers: a
+   little lower than the middle of the box, since the walkers' heads start below the lane's top.) */
+/* (It runs right across the window, and a little past both edges, so a brush stroke's thin ends are off it: the page clips what is over.) */
+.story[data-mode="settled"] .story__headline::after { content: ""; display: block; width: 118vw; height: 2px; margin: var(--rule-over) 0 0 calc(50% - 59vw); border-radius: 2px; background: rgba(255, 255, 255, 0.92); }
+/* (That line as a brush stroke instead, data-rule: a white picture stretched to the line's
+   length, its middle where the plain line is, taking no more room than it did. A faint shadow
+   keeps white readable over the clouds.) */
+.story[data-mode="settled"]:not([data-rule="plain"]) .story__headline::after {
+  height: var(--rule-tall); border-radius: 0; background: var(--rule-img) center / 100% 100% no-repeat;
+  margin-top: calc(var(--rule-over) - (var(--rule-tall) - 2px) / 2); margin-bottom: calc((var(--rule-tall) - 2px) / -2);
+  filter: drop-shadow(0 1px 1.5px rgba(40, 70, 120, 0.26));
 }
-.compare-mark--without { background: rgba(217, 78, 58, 0.12); color: var(--tomato); }
-.compare-mark--with { background: rgba(255, 226, 160, 0.18); color: #ffe2a0; }
+.story[data-rule="none"] { --rule-tall: 11px; --rule-img: none; } /* (no line, the room it stood in kept) */
+.story[data-rule="thin"] { --rule-tall: 11px; --rule-img: url(/landing_doodles/line-thin.webp); }
+.story[data-rule="dry"] { --rule-tall: 20px; --rule-img: url(/landing_doodles/line-dry.webp); }
+.story[data-rule="ink"] { --rule-tall: 22px; --rule-img: url(/landing_doodles/line-ink.webp); }
+/* A switch for one of the tried options (components/HeroLab's HeroLabSwitch): development only.
+   Plain on purpose: a tool, fixed to the window's top left corner, out of the page's way. */
+.lab-switch {
+  position: fixed; left: 10px; top: 10px; z-index: 90; display: flex; align-items: center; gap: 4px; padding: 5px 6px 5px 10px; border-radius: 999px;
+  background: rgba(31, 26, 23, 0.9); color: #fbf6ee; font: 600 12px/1 system-ui, sans-serif; box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.6);
+}
+.lab-switch__label { margin-right: 4px; opacity: 0.7; white-space: nowrap; }
+.lab-switch__option { padding: 6px 10px; border: 0; border-radius: 999px; background: transparent; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }
+.lab-switch__option:hover { background: rgba(255, 255, 255, 0.14); }
+.lab-switch__option[aria-pressed="true"] { background: #fbf6ee; color: #1f1a17; }
+.lab-switch__option:focus-visible { outline: 2px solid #fbf6ee; outline-offset: 2px; }
+.story__pin { padding-top: 40px; }
+/* (Room under the thread for the client to be put down in before the lane.) */
+.story__headline { margin: 0 0 clamp(170px, 27vh, 250px); font-size: clamp(1.9rem, 3.2vw, 2.8rem); line-height: 1.05; text-align: center; color: var(--ink); }
+@keyframes doodle-pop {
+  from { opacity: 0; scale: 0.7; }
+  1% { opacity: 1; }
+  to { opacity: 1; scale: 1; }
+}
+
+/* (.msg-thread.msg-thread--doodles: these must outrank the thread's own rules further down.) */
+.msg-thread.msg-thread--doodles { position: relative; }
+.msg-thread--staged [data-on="false"] { opacity: 0; }
+.msg-thread.msg-thread--staged .msg-row[data-on="true"] { animation: msg-pop-sent 420ms cubic-bezier(0.18, 0.78, 0.24, 1) both; }
+.msg-thread.msg-thread--staged .msg-row--received[data-on="true"] { animation-name: msg-pop-received; }
+.msg-thread--doodles .doodle__item[data-on="true"] { animation: doodle-pop 260ms steps(3, jump-none) both; }
+.doodle { position: absolute; display: block; pointer-events: none; }
+.doodle__item { position: absolute; display: block; }
+.doodle__who { bottom: 0; width: 4.5em; height: 4.5em; -webkit-mask: linear-gradient(#000 86%, transparent); mask: linear-gradient(#000 86%, transparent); }
+.doodle__bubble { top: -3em; width: 4.7em; height: 4.7em; }
+.doodle__dot--1 { width: 0.5em; height: 0.5em; }
+.doodle__dot--2 { width: 0.74em; height: 0.74em; }
+/* He stands to the right of "you describe it." and a little below it; the circles climb from
+   his head to the thought, large, up and to his right. */
+.doodle--me { left: 100%; top: 0.7em; width: 8em; height: 5.9em; margin-left: 0.4em; }
+.doodle--me .doodle__who { left: 0; }
+.doodle--me .doodle__dot--1 { left: 3.5em; top: 1.35em; }
+.doodle--me .doodle__dot--2 { left: 4.1em; top: 0.77em; }
+.doodle--me .doodle__bubble { left: 4.9em; }
+/* The cut (lib/doodleStory has the times and the hand's way). A
+   hand comes in from the lower right (--hand-a: how much of its way, --rx/--ry, it still has to
+   come; --hand-o: how far to one side it bows) to where it takes hold of him (--hold-x/--hold-y,
+   his body); it drags him the way --dx/--dy, down and to the left (--drag-a along it, --drag-o
+   bowed to one side of it), and he leans as he goes (--drag-tilt, about the point he is held
+   by); then it is scissors, which snip there: he bounces (data-cut) and his hair is the cut. */
+.doodle--me { --dx: -12em; --dy: 5.3em; --rx: 5.5em; --ry: 2.6em; --hold-x: 2.2em; --hold-y: 5.1em; --mid-x: 2.25em; --mid-y: 3.65em; --cursor: 1.8em; --ax: -1.7em; --ay: -0.5em; }
+/* His thought goes as the hand starts to move him (data-gone): it shrinks away, slow to start,
+   quick through the middle, slow at the end, in a handful of held poses like the rest (about
+   sixteen a second), and is gone in under half a second; the circles follow it a pose or two
+   behind, the nearer one last. */
+.msg-thread--doodles .doodle--me .doodle__item[data-gone="true"] { animation: doodle-shrink 440ms step-end both; }
+.msg-thread--doodles .doodle--me .doodle__dot--2[data-gone="true"] { animation-delay: 60ms; }
+.msg-thread--doodles .doodle--me .doodle__dot--1[data-gone="true"] { animation-delay: 120ms; }
+@keyframes doodle-shrink {
+  0% { scale: 1; opacity: 1; }
+  14% { scale: 0.96; }
+  28% { scale: 0.85; }
+  42% { scale: 0.64; }
+  57% { scale: 0.38; }
+  71% { scale: 0.18; }
+  85% { scale: 0.07; opacity: 1; }
+  100% { scale: 0; opacity: 0; }
+}
+.doodle__drag {
+  position: absolute; inset: 0; display: block; z-index: 2;
+  translate: calc(var(--drag-a, 0) * var(--dx) + var(--drag-o, 0) * var(--dy)) calc(var(--drag-a, 0) * var(--dy) - var(--drag-o, 0) * var(--dx));
+}
+.doodle__drag .doodle__who { transform-origin: 2.2em 3.7em; rotate: calc(var(--drag-tilt, 0) * 1deg); }
+.doodle__bounce { position: relative; display: block; width: 100%; height: 100%; transform-origin: 50% 100%; }
+.doodle__after { position: absolute; inset: 0; visibility: hidden; }
+.doodle__drag[data-cut="true"] .doodle__after { visibility: visible; }
+.doodle__drag[data-cut="true"] .doodle__bounce:has(.doodle__after) .doodle__before { visibility: hidden; }
+/* A bounce in a few held poses, like the rest of the drawings: down, up, down, still. */
+.msg-thread--staged .doodle__drag[data-cut="true"] .doodle__bounce { animation: doodle-bounce 520ms step-end both; }
+@keyframes doodle-bounce {
+  0% { translate: 0 0; scale: 1 1; }
+  14% { translate: 0 0.12em; scale: 1.12 0.86; }
+  34% { translate: 0 -0.7em; scale: 0.93 1.1; }
+  54% { translate: 0 -0.25em; scale: 1 1; }
+  70% { translate: 0 0.06em; scale: 1.07 0.93; }
+  86%, 100% { translate: 0 0; scale: 1 1; }
+}
+.doodle__cursor {
+  /* (The pointing hand's fingertip, a little left of the middle of its box and near its top, is on the point he is held by.) */
+  position: absolute; left: calc(var(--hold-x) - var(--cursor) * 0.44); top: calc(var(--hold-y) - var(--cursor) * 0.1); width: var(--cursor); height: var(--cursor); z-index: 4; display: block;
+  /* Its way in (--hand-a of --rx/--ry left to come, bowed by --hand-o), and, after the cut, its
+     small move off him before the thumbs-up (--aside-a along --ax/--ay, bowed by --aside-o). */
+  translate:
+    calc(var(--hand-a, 0) * var(--rx) + var(--hand-o, 0) * var(--ry) + var(--aside-a, 0) * var(--ax) + var(--aside-o, 0) * var(--ay))
+    calc(var(--hand-a, 0) * var(--ry) - var(--hand-o, 0) * var(--rx) + var(--aside-a, 0) * var(--ay) - var(--aside-o, 0) * var(--ax));
+}
+.cursor { position: absolute; inset: 0; display: block; visibility: hidden; }
+/* (The scissors are shown a size larger than the hands; the thumbs-up drawing fills its frame, so it needs no more than its box.) */
+.cursor[data-face="thumb"] { inset: -1%; }
+.cursor[data-face="scissors"], .cursor[data-face="snip"] { inset: -20%; }
+/* (The scissors' points are nearer their box's corner than the hand's fingertip is: they are set over so the points are on him.) */
+.cursor[data-face="scissors"], .cursor[data-face="snip"] { translate: calc(var(--cursor) * 0.22) calc(var(--cursor) * -0.06); }
+.doodle__cursor[data-kind="hand"] .cursor[data-face="hand"], .doodle__cursor[data-kind="grab"] .cursor[data-face="grab"],
+.doodle__cursor[data-kind="scissors"] .cursor[data-face="scissors"], .doodle__cursor[data-kind="thumb"] .cursor[data-face="thumb"] { visibility: visible; }
+/* The hand, the scissors and the thumbs-up pop in as the drawings do; at the cut the scissors
+   are shut for a moment and open again. */
+.msg-thread--staged .doodle__cursor[data-kind="hand"] .cursor[data-face="hand"], .msg-thread--staged .doodle__cursor[data-kind="scissors"] .cursor[data-face="scissors"],
+.msg-thread--staged .doodle__cursor[data-kind="thumb"] .cursor[data-face="thumb"] { animation: doodle-pop 260ms steps(3, jump-none) both; }
+.msg-thread--staged .doodle__drag[data-cut="true"] .doodle__cursor[data-kind="scissors"] .cursor[data-face="scissors"] { animation: snip-open 440ms step-end both; }
+.msg-thread--staged .doodle__drag[data-cut="true"] .doodle__cursor[data-kind="scissors"] .cursor[data-face="snip"] { animation: snip-shut 440ms step-end both; }
+/* The thumbs-up goes as it came, the other way round: it shrinks away turning anticlockwise,
+   slow to start, quick through the middle, slow at the end, in held poses, and is gone. */
+.msg-thread--staged .doodle__cursor[data-kind="gone"] .cursor[data-face="thumb"] { visibility: visible; animation: cursor-leave 460ms step-end both; }
+@keyframes cursor-leave {
+  0% { scale: 1; rotate: 0deg; visibility: visible; }
+  14% { scale: 0.96; rotate: -6deg; }
+  28% { scale: 0.84; rotate: -22deg; }
+  42% { scale: 0.62; rotate: -52deg; }
+  57% { scale: 0.38; rotate: -88deg; }
+  71% { scale: 0.18; rotate: -116deg; }
+  85% { scale: 0.07; rotate: -132deg; visibility: visible; }
+  100% { scale: 0; rotate: -140deg; visibility: hidden; }
+}
+@keyframes snip-open { 0%, 58%, 100% { visibility: visible; } 10% { visibility: hidden; } }
+@keyframes snip-shut { 0%, 58%, 100% { visibility: hidden; } 10% { visibility: visible; } }
+/* The barber stands to the left of his reply, a little below it; his circles climb the same way
+   to his thought, above him in the room left of "you describe it.". */
+.doodle--barber { right: 100%; bottom: -1.5em; width: 8em; height: 5.9em; margin-right: 0.4em; }
+.doodle--barber .doodle__who { right: 0; }
+.doodle--barber .doodle__dot--1 { right: 3.35em; top: 1.64em; }
+.doodle--barber .doodle__dot--2 { right: 3.67em; top: 0.9em; }
+.doodle--barber .doodle__bubble { right: 3em; top: -3.9em; }
+/* No room beside the bubbles: he stands under his text at the right with the thought to his
+   left, the barber under the reply at the left with his thought to his right. */
+@media (max-width: 960px) {
+  .msg-thread.msg-thread--doodles { row-gap: 5em; margin-bottom: 4.6em; }
+  .doodle__who { bottom: auto; top: 0.4em; width: 3.7em; height: 3.7em; }
+  .doodle__bubble { top: -0.3em; width: 3.9em; height: 3.9em; }
+  .doodle--me { left: auto; right: -0.6em; top: 2.75em; width: 7.4em; height: 4.2em; margin-left: 0; }
+  .doodle--me .doodle__who { left: auto; right: 0; }
+  .doodle--me .doodle__bubble { left: -1.5em; }
+  .doodle--me .doodle__dot--2 { left: 2.5em; top: 1.3em; }
+  .doodle--me .doodle__dot--1 { left: 3.25em; top: 1.6em; }
+  /* Down past the reply, to the barber's row, right of his thought. */
+  .doodle--me { --dx: -2em; --dy: 7.9em; --rx: 3em; --ry: 2em; --hold-x: 5.5em; --hold-y: 3.45em; --mid-x: 5.55em; --mid-y: 2.25em; --cursor: 1.45em; --ax: -1.4em; --ay: -0.4em; }
+  .doodle__drag .doodle__who { transform-origin: 1.8em 3.05em; }
+  .doodle--barber { right: auto; left: 0; bottom: auto; top: 100%; width: 7.4em; height: 4.2em; margin: -0.3em 0 0; }
+  .doodle--barber .doodle__who { right: auto; left: 0; }
+  .doodle--barber .doodle__dot--1 { right: auto; left: 3.65em; top: 1.6em; }
+  .doodle--barber .doodle__dot--2 { right: auto; left: 4.16em; top: 1.3em; }
+  .doodle--barber .doodle__bubble { right: auto; left: 5em; top: -0.3em; }
+}
+
+/* The lane (components/StatLane): as wide as the window, on a hand-drawn ground line (one plain
+   stroke, still). The people walk along it from the window's left edge to its right, a step at
+   a time as the page is scrolled (and by themselves once the story is over), leaning from one
+   foot to the other; the ground line cuts them off at the waist. In the middle, behind them,
+   are the words: each group that walks over them wipes them over with the next fact (its last
+   walker is the edge: the script gives each fact how far across he is, and the fact is clipped
+   there, so a fact is as wide as the lane and its words are centred in it). */
+.statlane {
+  --lane: 276px; --left: max(20px, calc(50vw - 604px));
+  /* A walker's width; how far he goes in crossing (--p from 0 to 1); and how much further back each of a group is held (a phone only). */
+  --runner-w: calc((var(--lane) - 36px) * 0.72); --span: calc(100vw + var(--runner-w)); --lag-w: 0px;
+  position: relative; left: calc(50% - 50vw); width: 100vw; height: var(--lane); overflow-x: clip; overflow-y: visible;
+  color: var(--pb-ink, var(--ink)); font-family: Montserrat, sans-serif;
+}
+.statlane__house { position: absolute; left: 0; bottom: 30px; width: 100%; height: calc(100% - 30px); text-align: center; }
+/* (Shown from --from-x to --to-x across the lane: the middle of the walker wiping it away, and of the one bringing it. With neither, all of it.) */
+.statlane__fact { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; --to-x: 300vw; --from-x: -100vw; clip-path: inset(-60px calc(100% - var(--to-x)) -60px var(--from-x)); }
+.statlane__fact[data-to="true"] { --to-x: calc(var(--to) * var(--span) - var(--runner-w) / 2 - var(--to-lag, 0) * var(--lag-w)); }
+.statlane__fact[data-from="true"] { --from-x: calc(var(--from) * var(--span) - var(--runner-w) / 2 - var(--from-lag, 0) * var(--lag-w)); }
+.statlane__fact[data-on="false"] { visibility: hidden; pointer-events: none; }
+.statlane__fact > span { max-width: min(calc(100vw - 32px), 620px); margin-left: auto; margin-right: auto; }
+.statlane__figure { display: block; font-size: clamp(3.4rem, 5.4vw, 4.6rem); line-height: 0.95; white-space: nowrap; }
+.statlane__caption { display: block; margin-top: 10px; font-size: 19px; font-weight: 600; line-height: 1.35; }
+.statlane__note { display: block; margin-top: 9px; font-family: var(--font-jetbrains), ui-monospace, monospace; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.72; }
+/* The words set other ways (StatLane's `text`). sentence: one headline line, the number in the sent text's blue. */
+.statlane[data-text="sentence"] .statlane__figure, .statlane[data-text="sentence"] .statlane__caption {
+  display: inline; margin: 0; font-family: Montserrat, sans-serif; font-size: clamp(1.7rem, 2.9vw, 2.5rem); font-weight: 800; line-height: 1.12; letter-spacing: -0.02em; white-space: normal;
+}
+.statlane[data-text="sentence"] .statlane__figure { color: #078fff; }
+.statlane[data-text="sentence"] .statlane__figure::after { content: " "; }
+.statlane[data-text="sentence"] .statlane__note { margin-top: 12px; font-family: Montserrat, sans-serif; font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+/* card: the stack on a white card, like the reply's bubble. */
+.statlane[data-mode="scroll"][data-text="card"] .statlane__fact::before { content: ""; position: absolute; z-index: -1; left: 50%; bottom: -8px; width: min(calc(100vw - 32px), 520px); height: calc(100% + 30px); translate: -50% 0; border-radius: 28px; background: #fff; box-shadow: 0 14px 30px -20px rgba(16, 36, 60, 0.55); }
+.statlane[data-text="card"] .statlane__figure { font-size: clamp(2.9rem, 4.4vw, 3.8rem); }
+.statlane[data-text="card"] .statlane__caption { margin-top: 8px; font-size: 17px; }
+/* hand: the caption written by hand under the number. */
+.statlane[data-text="hand"] .statlane__caption { margin-top: 4px; font-family: Caveat, 'Bradley Hand', cursive; font-size: 33px; font-weight: 700; line-height: 1.05; }
+.statlane[data-text="hand"] .statlane__note { margin-top: 6px; font-family: Caveat, 'Bradley Hand', cursive; font-size: 20px; font-weight: 500; letter-spacing: 0; text-transform: none; opacity: 0.8; }
+.statlane__lines { position: absolute; inset: 0; display: block; pointer-events: none; }
+.statlane__lines path { fill: none; stroke: #161616; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+/* (Never squeezed: on a narrow screen the stroke keeps its long, slow wander and runs off the right edge.) */
+.statlane .statlane__ground { position: absolute; left: 0; bottom: 0; width: max(100%, 1500px); height: 26px; overflow: visible; }
+/* The pen line for the ground instead (data-line; StatLane's `line`): the same picture as the line
+   over the lane, stretched along the ground with its middle where the drawn line's is (12px up),
+   and run out past both sides of the window so its tapered ends are never seen. White, or black
+   (the picture's own white turned down to nothing). The drawn line stays in place, unseen. */
+.statlane:not([data-line="drawn"]) .statlane__ground { visibility: hidden; }
+.statlane__brush {
+  position: absolute; left: -9%; bottom: 6px; width: max(118%, 1770px); height: 12px;
+  background: url(/landing_doodles/line-thin.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 1px 1.5px rgba(40, 70, 120, 0.26));
+}
+.statlane[data-line="thin-black"] .statlane__brush { filter: brightness(0); opacity: 0.92; }
+.statlane__out { position: absolute; left: 0; bottom: 13px; width: 100%; height: calc(100% - 13px); overflow: hidden; }
+/* A walker is placed by the script: --p is how far across he is, from just off the window's left
+   edge (0) to off its right (1), in steps, and on each step he leans the other way (data-foot). */
+.runner { position: absolute; left: 0; bottom: 0; display: block; height: calc(var(--lane) - 36px); width: var(--runner-w); visibility: hidden; transform: translateX(calc(var(--p, 0) * var(--span) - var(--runner-w) - var(--lag, 0) * var(--lag-w))); }
+.statlane[data-mode="scroll"] .runner[data-out="true"] { visibility: visible; }
+.runner__rock { position: relative; display: block; width: 100%; height: 100%; transform-origin: 50% 100%; transform: rotate(-6deg); }
+.runner[data-foot="1"] .runner__rock { transform: translateY(-6px) rotate(6deg); }
+/* The client's temper: the mark on his head, up at the back of his hair (he faces right),
+   rocking with him. Its two drawings take turns, 0.7 s each. */
+.runner__anger { position: absolute; left: 30%; top: 26%; width: 20.7%; overflow: visible; }
+.runner__anger path { fill: none; stroke: #a94a47; stroke-width: 66; stroke-linecap: round; stroke-linejoin: round; }
+.runner__anger g { animation: anger-turn 1.4s step-end infinite; }
+.runner__anger g + g { animation-delay: -0.7s; }
+@keyframes anger-turn { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }
+/* Standing still (reduced motion): every fact listed, the walkers in a row beside them. */
+.statlane[data-mode="still"] .statlane__fact { clip-path: none; }
+.statlane[data-mode="still"] .statlane__fact > span { max-width: none; margin-left: 0; margin-right: 0; }
+.statlane[data-mode="still"] { display: flex; align-items: flex-end; gap: 28px; height: auto; padding: 0 var(--left) 13px; }
+.statlane[data-mode="still"] .statlane__house { position: static; flex: none; display: grid; gap: 16px; width: auto; height: auto; padding-bottom: 20px; transform: none; text-align: left; }
+.statlane[data-mode="still"] .statlane__fact { position: static; }
+.statlane[data-mode="still"] .statlane__figure { font-size: 2rem; }
+.statlane[data-mode="still"] .statlane__caption { margin-top: 4px; font-size: 16px; }
+.statlane[data-mode="still"] .statlane__out { position: static; display: flex; flex: 1; align-items: flex-end; gap: 6px; width: auto; height: 210px; }
+.statlane[data-mode="still"] .runner { position: static; flex: none; height: 200px; visibility: visible; }
+.statlane[data-mode="still"] .runner { width: auto; aspect-ratio: 270 / 375; transform: none; }
+.statlane[data-mode="still"] .runner__rock { transform: none; }
+.problem[data-ground="tapestry"] .statlane { left: 0; width: 100%; }
+/* On a phone the lane is shorter, with room above it (where the client was put down), and the
+   words are smaller. */
 @media (max-width: 768px) {
-  .compare-row { min-height: 84px; padding: 0 22px; }
+  .story__pin { padding-top: 16px; }
+  .story__headline { margin-bottom: 26px; }
+  .statlane[data-mode="scroll"] { --lane: 172px; height: calc(150px + var(--lane)); }
+  .statlane[data-mode="scroll"] .statlane__house { bottom: 26px; height: calc(var(--lane) - 26px); }
+  .statlane[data-mode="scroll"] .statlane__out { height: calc(var(--lane) - 13px); }
+  .statlane[data-mode="scroll"] .statlane__figure { font-size: 3rem; }
+  .statlane[data-mode="scroll"] .statlane__caption { margin-top: 8px; font-size: 16px; }
+  /* (A step is a shorter way on a narrow window, so the walkers of a group, who set out a few
+     steps apart, would be nearly on top of each other: each is held back a third of his width
+     more for his place in the group, and all of them go that much further before they are gone.) */
+  .statlane[data-mode="scroll"] { --span: calc(100vw + var(--runner-w) * 1.7); --lag-w: calc(var(--runner-w) * 0.35); }
+  .story[data-mode="settled"] .statlane[data-mode="scroll"] { height: calc(48px + var(--lane)); }
+  .statlane[data-mode="still"] { display: block; }
+  .statlane[data-mode="still"] .statlane__out { height: 150px; }
+  .statlane[data-mode="still"] .runner { height: 140px; }
+  .statlane[data-mode="still"] .runner:nth-child(n + 4) { display: none; }
 }
-/* Test: side by side, the "Typically" card is mirrored — text anchored right,
-   the × on the inner edge — so both cards face each other across the gap.
-   Stacked (phones) it stays left-aligned to avoid a zigzag. */
-@media (min-width: 769px) {
-  .compare-card--mirror .compare-row { flex-direction: row-reverse; text-align: right; }
-  .compare-label--mirror { text-align: right; margin: 0 6px 10px 0; }
+@media (prefers-reduced-motion: reduce) {
+  .boil { animation: none; }
+  .runner__anger g { animation: none; }
+  .runner__anger g + g { display: none; }
 }
 
-/* The second line of the problem headline ("your barber hears something different...") is a joke
-   note on a crumpled till receipt (components/CrumpledNote). Comic Sans on purpose; the stack
-   covers Windows/macOS, iOS, then any casual face. */
-.type-chonk .crumpled-note {
-  position: relative;
-  z-index: 0;
-  display: inline-block;
-  /* The receipt overhangs the text (see ::before), so these leave air between it and the line
-     above, and between it and the paragraph below. */
-  margin: 1.5em 0 1.05em;
-  /* On one row the sentence sits a touch right of the receipt's centre: it moves right by this
-     much and the receipt's insets below give the same amount back, so the paper stays put. */
-  left: 0.3em;
-  font-family: "Comic Sans MS", "Comic Sans", "Chalkboard SE", "Comic Neue", cursive;
-  font-size: 0.8em; /* 20% smaller than the line above it */
-  font-variation-settings: normal;
-  font-style: normal;
-  font-weight: 700;
-  letter-spacing: 0;
-  color: var(--tomato);
-  /* --tip: how far the letter spill has tipped the receipt (set by components/LetterSpill). */
-  transform: rotate(calc(-1.2deg + var(--tip, 0deg)));
+/* The dev-only review page for the drawings (app/lab/doodles). */
+.doodle-lab { min-height: 100vh; padding: 36px 40px 60px; background: #cfe0f3 url(/landing_grounds/sky.webp) center / cover fixed; color: #10243c; font-family: Montserrat, sans-serif; }
+.doodle-lab h1 { margin: 0 0 6px; font-size: 30px; font-weight: 800; letter-spacing: -0.03em; }
+.doodle-lab h2 { margin: 34px 0 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+.doodle-lab p { margin: 0 0 8px; font-size: 15px; }
+.doodle-lab__row { display: flex; flex-wrap: wrap; gap: 26px 30px; align-items: flex-end; margin-top: 26px; padding-bottom: 6px; border-bottom: 2px solid #10243c; }
+.doodle-lab figure { margin: 0; }
+.doodle-lab figcaption { display: grid; gap: 2px; padding: 8px 0 10px; font-size: 13px; }
+.doodle-lab__runner { display: block; width: 216px; height: 300px; }
+.doodle-lab__other { display: block; width: 180px; height: 180px; }
+
+/* ── Problem section (LandingPage): its closing line, and the grounds it can sit on ──
+   .problem wraps the bubbles, the lane and the line that says what we do about it, which is set
+   in Apple's interface type on a rounded tile of blue shag rug. */
+.problem { position: relative; padding: 96px 0 0; }
+.problem-bridge {
+  /* (Well clear of the lane above it: about 240px from the ground line.) */
+  max-width: 780px; margin: 226px auto 0; padding: 34px 44px; border-radius: 28px;
+  background: linear-gradient(rgba(22, 48, 86, 0.24), rgba(22, 48, 86, 0.5)), url(/landing_grounds/denim.webp) center / cover;
+  color: #fff; text-align: center; text-wrap: balance;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+  font-size: clamp(1.25rem, 2vw, 1.65rem); font-weight: 600; line-height: 1.32; letter-spacing: 0.004em;
 }
-/* The receipt: a generated photo, cut out, stretched to the line. Wide for one row of text. */
-.type-chonk .crumpled-note::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: -0.85em -1.3em -0.9em -1.9em;
-  background: url(/landing_paper/receipt_wide.webp) center / 100% 100% no-repeat;
-  filter: drop-shadow(0 5px 7px rgba(42, 32, 26, 0.24));
+
+/* Grounds, switched by data-ground (an option in components/HeroLab). The pictures are in
+   public/landing_grounds. Text never sits straight on a busy picture: it gets a calm picture
+   (sky) or a sheet (tapestry). */
+
+/* The band: the section plus the wavy paper edge above and below it. As paper it is the white
+   sheet between two pictures of the edge. (The lane is as wide as the window: clip it here so a
+   scrollbar's width never becomes sideways scroll.) */
+.problem-band { overflow-x: clip; }
+.problem-band__inner { padding-bottom: 80px; background: url(/white.webp) center / cover; }
+
+/* Sky (shipped): cloud across the whole band, edge to edge and up under both wavy edges, which
+   are then the cut-out wave (public/landing_grounds/wave-cut.webp: the same paper edge with
+   nothing below the curve) casting a soft shadow on the sky. */
+/* The sky is fixed to the window: the band is many screens tall while the story is pinned, and a
+   sky that slid past behind a pinned story would read as the story drifting (and, stretched to
+   cover the whole band, it was a blur). */
+.problem-band[data-ground="sky"] { background: #cfe0f3 url(/landing_grounds/sky.webp) center / cover fixed; }
+.problem-band[data-ground="sky"] .problem-band__inner { padding-bottom: 130px; background: none; }
+/* Each wave reaches 36px over the paper it came from and fades in over that reach, so there is
+   no straight seam where the picture of the edge begins. (Moved with `top`, not a margin: the
+   sky behind it must not come along.) */
+.wave-cut {
+  position: relative; top: -36px; display: block; width: 100%; height: auto; margin-bottom: -36px;
+  filter: drop-shadow(0 5px 7px rgba(34, 58, 92, 0.24));
+  -webkit-mask: linear-gradient(transparent, #000 36px); mask: linear-gradient(transparent, #000 36px);
 }
-.crumpled-note__word { display: inline-block; white-space: nowrap; }
-/* The ink is painted in the letter's box and clipped to its glyph, so the box is padded past the
-   ascenders and descenders (and pulled back by the same margin) or "g" and "y" lose their tails. */
-.crumpled-note__letter { display: inline-block; padding: 0.2em 0.04em 0.35em; margin: -0.2em -0.04em -0.35em; }
-/* Each letter carries its stretch of the airbrushed ink as --ink (lib/crumpledText). */
-@supports ((-webkit-background-clip: text) or (background-clip: text)) {
-  .crumpled-note__letter {
-    background-image: var(--ink);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    color: transparent;
-  }
+.wave-cut--flip { top: 36px; margin: -36px 0 0; transform: scaleY(-1); }
+.problem[data-ground="sky"] { padding-top: 72px; --pb-ink: #10243c; --pb-text: #2a4059; }
+.problem[data-ground="sky"] .msg-thread { --msg-grey: #fff; }
+
+/* Tapestry: the floral as a mat, with everything on a white sheet laid over it. */
+.problem[data-ground="tapestry"] {
+  isolation: isolate; overflow: hidden; margin-top: 58px; padding: 106px 84px 98px; border-radius: 44px;
+  background: #e9e1d6 url(/landing_grounds/tapestry.webp) center / cover;
+}
+.problem[data-ground="tapestry"]::before {
+  content: ""; position: absolute; z-index: -1; inset: 46px; border-radius: 24px;
+  background: rgba(255, 253, 249, 0.95); box-shadow: 0 22px 44px -28px rgba(70, 46, 34, 0.5);
 }
 @media (max-width: 768px) {
-  /* Two rows of text on a phone: the taller receipt, kept inside the page gutter. */
-  .type-chonk .crumpled-note { left: 0; max-width: calc(100% - 0.6em); }
-  .type-chonk .crumpled-note::before {
-    inset: -0.75em -0.7em -0.8em;
-    background-image: url(/landing_paper/receipt_tall.webp);
-  }
+  .problem-bridge { margin-top: 126px; padding: 26px 22px; border-radius: 24px; }
+  .problem[data-ground="tapestry"] { padding: 62px 30px 54px; border-radius: 30px; }
+  .problem[data-ground="tapestry"]::before { inset: 18px; border-radius: 18px; }
 }
 
-/* ── Letter spill (components/LetterSpill, lib/letterSpill) ──
-   Scrolling to the receipt tips it; its letters roll off, bounce on the comparison card and are
-   later pulled into the "Describe" step card, which lights up. The letters that fly are copies in
-   a layer over the whole page; the real ones stay on the paper as a grey imprint, uncovered as each
-   copy leaves. Positions are set from script every frame, so there are no transitions here. */
-/* The imprint: mid grey, pressed into the paper, with a light grit from #spill-grit (components/LetterSpill). */
-.crumpled-note[data-spilled] > [aria-hidden] { filter: url(#spill-grit) grayscale(1) brightness(0.88); opacity: 0.6; mix-blend-mode: multiply; }
-.letter-spill__defs { position: absolute; }
-.letter-spill {
-  position: absolute;
-  inset: 0;
-  z-index: 30;
-  overflow: hidden; /* the letters leave the screen on the right; they must not widen the page */
-  pointer-events: none;
-  visibility: hidden;
-  /* The same face as the note; the size and line height are copied from it when measured. */
-  font-family: "Comic Sans MS", "Comic Sans", "Chalkboard SE", "Comic Neue", cursive;
-  font-variation-settings: normal;
-  font-style: normal;
-  font-weight: 700;
-  letter-spacing: 0;
-  color: var(--tomato);
+/* The problem headline is a two-text thread in the style of Apple Messages (components/
+   MessageThread): "you describe it." sent in blue on the right, "your barber hears something
+   different..." back in grey on the left. Sizes are in em so the bubbles scale with the headline.
+   The ratios are Messages' own at its 17pt text, as measured from a current iPhone screenshot by
+   the open-source imessage-html-recreation: radius 22, padding 11/14/9, line 20, tracking -0.35,
+   and the tail's outline. Each row pops in from its tail corner (.msg-row); the bubble inside
+   carries the tilt. */
+.msg-thread {
+  --msg-sent-top: #2995ff; --msg-sent: #078fff; --msg-grey: #e9e9eb;
+  /* The tail, from the bubble's bottom corner (22 by 22) down past its edge (8 more). */
+  --msg-tail: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 30'><path d='M0 0H22C22 12 17 15 13 19C9 23 12 26 13.5 28C17 30 10 28 6 26L0 22Z'/></svg>");
+  display: inline-grid; justify-items: start; row-gap: 0.62em; max-width: 100%; padding: 0.2em 1.3em 0.5em 0;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 0.76em; font-weight: 400; font-style: normal; font-variation-settings: normal;
+  letter-spacing: -0.0206em; line-height: 1.176; text-align: left;
 }
-.letter-spill[data-active] { visibility: visible; }
-.letter-spill__letter { position: absolute; left: 0; top: 0; margin: 0; will-change: transform, opacity; }
-
-/* The box the letters power: knocked a little by each one (--spill-bump), then its border draws
-   itself from the middle of the top edge, both ways round. */
-.step-card[data-spill-box] { position: relative; translate: 0 var(--spill-bump, 0px); }
-/* The card the letters land on: each landing shakes its far (right) side a hair. */
-.compare-card[data-spill-table] { transform-origin: 0 50%; rotate: var(--spill-tremble, 0deg); }
-/* The power-up colour (the box's outline and the heading's fill): the tomato itself, the red of
-   the chat panel inside the box. */
-:root { --power-red: var(--tomato); }
-.power-border { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none; }
-.power-border path { fill: none; visibility: hidden; stroke-linecap: butt; }
-.power-border__line { stroke: var(--power-red); stroke-width: 3; }
-/* Under the line, the same red with a soft edge (not a darker or warmer halo). */
-.power-border__glow { stroke: var(--power-red); stroke-width: 7; opacity: 0.85; filter: blur(2.5px); }
-
-/* The heading above it lights up when the box does: the border's colour spreads from its centre
-   to its ends (--power, 0 to 1, eased from script). Padded like the note's letters so descenders
-   keep their ink. */
-.power-text {
-  --power: 0;
-  display: inline-block;
-  padding: 0.12em 0.08em 0.22em;
-  margin: -0.12em -0.08em -0.22em;
-  /* Once it is fully lit it grows a touch, quickly, and stays that size: it is on. */
-  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+.msg-row { display: block; max-width: 100%; transform-origin: 0 100%; }
+.msg-row--sent { justify-self: end; margin-right: -1.3em; transform-origin: 100% 100%; }
+.msg { position: relative; display: inline-block; box-sizing: border-box; max-width: 100%; min-height: 2.353em; padding: 0.647em 0.824em 0.529em; border-radius: 1.294em; }
+.msg--sent { background: linear-gradient(var(--msg-sent-top), var(--msg-sent)); color: #fff; transform: rotate(2deg); }
+.msg--received { background: var(--msg-grey); color: #000; transform: rotate(-2.5deg); }
+/* The tail is one shape in the bubble's own colour (no patch in the page colour, which the
+   textured page and the tilt would give away). */
+.msg::after {
+  /* Behind the words: the shape includes the bubble's own corner, where the last letters sit. */
+  content: ""; position: absolute; z-index: -1; bottom: -0.4706em; width: 1.294em; height: 1.765em;
+  -webkit-mask: var(--msg-tail) center / 100% 100% no-repeat; mask: var(--msg-tail) center / 100% 100% no-repeat;
 }
-.power-text[data-powered] { color: var(--power-red); transform: scale(1.06); }
-@supports ((-webkit-background-clip: text) or (background-clip: text)) {
-  .power-text {
-    background-color: var(--ink);
-    background-repeat: no-repeat;
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    color: transparent;
-  }
-  /* Only while it is lighting up (set from script): one circle growing from the centre, wide
-     enough at --power 1 for a long heading; the lighter rim is the front of the spread. Before
-     that the heading is plain ink, with no gradient for a browser to draw differently. */
-  .power-text[data-lighting] {
-    background-image: radial-gradient(circle calc(var(--power) * 4.6em) at 50% 55%, var(--power-red) 80%, #ee8a72 93%, transparent 100%);
-  }
-  .power-text[data-powered] { background-image: none; background-color: var(--power-red); color: transparent; }
+.msg--sent::after { right: 0; background: var(--msg-sent); }
+.msg--received::after { left: 0; background: var(--msg-grey); transform: scaleX(-1); }
+.msg-thread[data-state="armed"] .msg-row { opacity: 0; }
+.msg-thread[data-state="shown"] .msg-row { animation: msg-pop-sent 420ms cubic-bezier(0.18, 0.78, 0.24, 1) both; }
+.msg-thread[data-state="shown"] .msg-row--received { animation-name: msg-pop-received; animation-delay: 620ms; }
+@keyframes msg-pop-sent {
+  from { opacity: 0; translate: 0.706em 1.765em; scale: 0.86; }
+  22% { opacity: 1; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+@keyframes msg-pop-received {
+  from { opacity: 0; translate: -0.353em 0.941em; scale: 0.9; }
+  22% { opacity: 1; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+@media (max-width: 768px) {
+  .msg-thread { padding-right: 0.5em; }
+  .msg-row--sent { margin-right: -0.5em; }
+}
+
+/* ── How it works (components/HowItWorksReel) ──
+   His head sits on an off-white canvas; a small prompt box sticks over the canvas's top corner;
+   beside them, the rack names each cut as it lands. On a wide screen the section pins and the
+   visitor's scroll moves everything; on a phone a clock does. So almost nothing here animates by
+   itself: the script works out where things are (--rise, --w, the typed letters, the frame of
+   each clip) and these rules only place them. What does run on its own is small: a letter's pop
+   as it is typed, a name dropping onto the rack, the send button's press.
+   Everything on the stage is sized in cqi (hundredths of the stage's width), so it scales like a
+   film frame. */
+.reel {
+  --reel-out: cubic-bezier(0.22, 1, 0.36, 1); --reel-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --reel-back: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --reel-sand: #e8d2b4; /* the colour the head clips were rendered on */
+  --reel-ink: #1f1a17; --reel-sheet: #fbfaf7; --reel-tilt: -1.2deg; --reel-box-tilt: 2deg;
+  position: relative;
+}
+/* Scroll-driven: the section is as tall as the scrolling it takes, and the stage stays put in the
+   middle of the screen while that happens. It is pulled up so the stage starts close under the
+   "how it works:" heading instead of half a screen below it. */
+.reel[data-mode="scroll"] { margin-top: calc(34px - 13vh); }
+/* While the stage is pinned, the page's paper would slide past behind it, which reads as the
+   stage drifting. So this stretch has its own paper, the same one, fixed to the window (and faded
+   out at both ends, into the paper that scrolls). */
+.reel[data-mode="scroll"]::before {
+  /* Placed with left, not a transform: a transformed element's fixed background stops being fixed. */
+  content: ""; position: absolute; top: 0; bottom: 0; left: calc(50% - 50vw); width: 100vw; pointer-events: none;
+  background: url(/offwhitebg.webp) center top / cover fixed;
+  -webkit-mask: linear-gradient(transparent, #000 16vh, #000 calc(100% - 16vh), transparent); mask: linear-gradient(transparent, #000 16vh, #000 calc(100% - 16vh), transparent);
+}
+.reel[data-mode="scroll"] .reel-pin { z-index: 1; }
+.reel[data-mode="scroll"] .reel-pin { position: sticky; top: 0; height: 100vh; display: grid; align-items: center; }
+.reel-stage {
+  position: relative; width: min(100%, 1080px, calc(74vh * 1.6667)); margin: 0 auto; aspect-ratio: 16 / 9.6;
+  container-type: inline-size; font-family: var(--font-geist), system-ui, sans-serif; color: var(--reel-ink);
+}
+
+/* The canvas: an off-white sheet with the head on it, no outline, only its shadow. */
+.reel-canvas {
+  position: absolute; left: 7%; top: 3%; width: 55%; height: 94%; padding: 2.4cqi; border-radius: 4.6cqi; rotate: var(--reel-tilt);
+  display: flex; flex-direction: column; background: var(--reel-sheet);
+  box-shadow: 0 0.8cqi 1.8cqi rgba(92, 62, 30, 0.07), 0 5cqi 9cqi -4.4cqi rgba(92, 62, 30, 0.4);
+}
+/* The head. Each cut is a clip lying over the one before, shown from the bottom up by a
+   soft-edged mask three windows tall that slides up across it as --w goes 0 to 1 (at 0 the
+   window sees the mask's clear top third, at 1 its solid bottom third). The clips share one sand
+   backdrop, so only the head is seen to change. Only the top two cuts are drawn at all. */
+.reel-window { position: relative; flex: 1; min-height: 0; overflow: hidden; border-radius: 2.6cqi; background: var(--reel-sand); }
+/* The clips were rendered on a sand card with round corners of its own, so each corner of the
+   picture has a faint curved line in it, the card's edge, a little inside the window's own. It
+   is blurred away: a film over the window that blurs what is under it, there only at the four
+   corners (the mask) and thinning out towards the middle, so the line melts into the sand around
+   it. Blurred, not painted over in sand: a browser shows video a touch lighter than a colour. */
+.reel-window::after {
+  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  -webkit-backdrop-filter: blur(1.5cqi); backdrop-filter: blur(1.5cqi);
+  --corner: #000 0, #000 5.5cqi, transparent 10cqi;
+  -webkit-mask: radial-gradient(circle at 0 0, var(--corner)), radial-gradient(circle at 100% 0, var(--corner)), radial-gradient(circle at 0 100%, var(--corner)), radial-gradient(circle at 100% 100%, var(--corner));
+  mask: radial-gradient(circle at 0 0, var(--corner)), radial-gradient(circle at 100% 0, var(--corner)), radial-gradient(circle at 0 100%, var(--corner)), radial-gradient(circle at 100% 100%, var(--corner));
+}
+.reel-clip {
+  position: absolute; left: 50%; top: -5%; width: auto; max-width: none; height: 108%; translate: -50% 0; object-fit: cover;
+  -webkit-mask: linear-gradient(to top, #000 0, #000 60%, transparent 66.67%) 0 calc(var(--w, 0) * 100%) / 100% 300% no-repeat;
+  mask: linear-gradient(to top, #000 0, #000 60%, transparent 66.67%) 0 calc(var(--w, 0) * 100%) / 100% 300% no-repeat;
+}
+.reel-clip[data-off] { visibility: hidden; }
+/* Steady motion: a cut lands on the turning head a touch large and settles (never under its own
+   size for long: the clip must keep the window covered). */
+.reel-clip[data-pop] { transform-origin: 50% 62%; animation: reel-pop 340ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+@keyframes reel-pop { from { scale: 1.085; } 55% { scale: 0.992; } }
+@media (prefers-reduced-motion: reduce) { .reel-clip[data-pop] { animation: none; } }
+.reel-caption { display: none; }
+
+/* The finale (--fin, 0 to 1, on the stage): the rack, the rail and the box clear away, the
+   sheet straightens and lifts a little, and beside it the last cut is named as saved, with the
+   line that says what it is. The head turns slowly by itself meanwhile (the script). */
+.reel-stage[data-finale] .reel-rack,
+.reel-stage[data-finale] .reel-rail,
+.reel-stage[data-finale] .reel-boxwrap { opacity: clamp(0, calc(1 - var(--fin) * 2.2), 1); }
+.reel-stage[data-finale] .reel-canvas {
+  rotate: calc((1 - var(--fin)) * var(--reel-tilt)); scale: calc(1 + var(--fin) * 0.035);
+  box-shadow: 0 0.8cqi 1.8cqi rgba(92, 62, 30, 0.07), 0 calc(5cqi + var(--fin) * 2.4cqi) calc(9cqi + var(--fin) * 4cqi) -4.4cqi rgba(92, 62, 30, calc(0.4 + var(--fin) * 0.12));
+}
+.reel-finale {
+  position: absolute; left: 66.5%; top: 26%; width: 30.5%; display: grid; gap: 2.2cqi; justify-items: start;
+  opacity: clamp(0, calc(var(--fin, 0) * 2.4 - 1.2), 1); translate: 0 calc((1 - var(--fin, 0)) * 2.4cqi); pointer-events: none;
+}
+.reel-finale__saved {
+  display: inline-flex; align-items: center; gap: 0.7cqi; padding: 0.7cqi 1.5cqi 0.7cqi 1cqi; border-radius: 9cqi;
+  background: var(--reel-ink); color: var(--reel-sheet, #fff); font-size: 1.5cqi; font-weight: 600; letter-spacing: -0.005em; white-space: nowrap;
+}
+.reel-finale__saved svg { width: 1.7cqi; height: 1.7cqi; }
+.reel-finale__line { font-size: 4.5cqi; font-weight: 800; line-height: 1.02; letter-spacing: -0.045em; text-wrap: balance; }
+/* The sheet as a sent message: it turns Messages' blue (the thread's own, .msg--sent) and grows
+   the bubble's tail as the finale comes in, so the head is an attachment that has just been sent;
+   once it is in ([data-sent]) the bubble gives a small push and "Delivered" comes up under it. */
+.reel-canvas::before, .reel-canvas::after { content: ""; position: absolute; z-index: -1; opacity: var(--fin, 0); pointer-events: none; }
+.reel-canvas::before { inset: 0; border-radius: inherit; background: linear-gradient(#2995ff, #078fff); }
+.reel-canvas::after {
+  right: 0; bottom: -1.5cqi; width: 4.2cqi; height: 5.73cqi; background: #078fff;
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 30'><path d='M0 0H22C22 12 17 15 13 19C9 23 12 26 13.5 28C17 30 10 28 6 26L0 22Z'/></svg>") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 30'><path d='M0 0H22C22 12 17 15 13 19C9 23 12 26 13.5 28C17 30 10 28 6 26L0 22Z'/></svg>") center / 100% 100% no-repeat;
+}
+/* Sent, the way a message goes into a conversation: the bubble springs up and to the left into
+   its place, a little too far and back (one overshoot, under half a second, as a sent bubble in
+   Messages does), and stays there; "Delivered" follows under it. Scrolling back lets it down. */
+.reel-stage[data-finale] .reel-canvas { transition: translate 220ms ease; }
+.reel-stage[data-sent] .reel-canvas { translate: -1.6cqi -1.9cqi; animation: reel-sent 460ms cubic-bezier(0.3, 0.7, 0.4, 1); }
+@keyframes reel-sent {
+  from { translate: 0 0; }
+  45% { translate: -2.3cqi -2.8cqi; scale: 1.058; }
+  75% { translate: -1.4cqi -1.65cqi; scale: 1.03; }
+}
+.reel-delivered {
+  position: absolute; right: 0.6cqi; top: calc(100% + 1.9cqi); opacity: 0; translate: 0 -0.5cqi; pointer-events: none;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 1.5cqi; font-weight: 600; letter-spacing: -0.01em; line-height: 1; color: rgba(60, 60, 67, 0.62);
+}
+.reel-stage[data-sent] .reel-delivered { opacity: 1; translate: 0 0; transition: opacity 240ms ease-out 420ms, translate 320ms var(--reel-out) 420ms; }
+/* The burst beside the line: white brush strokes that shoot out from their inner ends, growing
+   along their length, only ever outward, then settle (each after its own beat, --wait), and from there creep outward as the page
+   is scrolled to the section's end (--out, 0 to 1; each by its own --far). */
+.reel-rays { position: absolute; left: 0; top: 0; width: 40cqi; height: 37cqi; overflow: visible; pointer-events: none; fill: #fff; filter: drop-shadow(0 0.12cqi 0.3cqi rgba(92, 62, 30, 0.14)); }
+.reel-ray { transform: translateX(calc(var(--out, 0) * var(--far) * 1px)); }
+.reel-ray path { transform: scaleX(0); }
+.reel-stage[data-sent] .reel-ray path { transform: none; animation: reel-ray-in 520ms cubic-bezier(0.16, 1, 0.3, 1) calc(520ms + var(--wait)) backwards; }
+@keyframes reel-ray-in { from { transform: scaleX(0); } }
+/* The streamers over the burst. A streamer's path is a hundred long (pathLength) and one dash
+   pattern on it is the whole streamer: a long piece, a gap, and a piece of no length whose round
+   ends make a dot. It only ever goes forwards, and in one movement: it comes out along the path
+   and slows to a stop, the gap opening as it goes, so the dot is its own tip coming away and
+   going on ahead. (It used to do that in four steps, each with its own start and stop, and
+   grew past its length and came back: that read as a jitter at the end.) At rest the piece
+   covers 22 to 80 and the dot sits at 88; from there
+   all of it creeps on toward the path's end, and drifts outward, with --out. One flat colour
+   each, one weight, round ends; the path's shape never changes. */
+.reel-wave { transform: translate(calc(var(--out, 0) * var(--dx) * 1px), calc(var(--out, 0) * var(--dy) * 1px)); }
+.reel-wave path {
+  fill: none; stroke: currentColor; stroke-width: 1.15; stroke-linecap: round; stroke-linejoin: round; opacity: 0;
+  stroke-dasharray: 58 8 0.01 300; stroke-dashoffset: calc(-22px - var(--out, 0) * 10px);
+}
+.reel-stage[data-sent] .reel-wave path { opacity: 1; animation: reel-wave-in 1000ms cubic-bezier(0.22, 1, 0.36, 1) calc(820ms + var(--wait)) backwards; }
+@keyframes reel-wave-in {
+  from { stroke-dasharray: 0.01 0 0.01 300; stroke-dashoffset: 0px; opacity: 0; }
+  6% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reel-stage[data-sent] .reel-wave path { animation: none; }
+  .reel-stage[data-sent] .reel-canvas, .reel-stage[data-sent] .reel-ray path { animation: none; }
+  .reel-stage[data-finale] .reel-canvas { transition: none; }
+  .reel-stage[data-sent] .reel-delivered { transition: none; }
+}
+
+/* The rack: the name of what he is wearing, large, and under it what he has worn, smaller and
+   fainter the further back (--n: how many came after). A new name drops in and the rest step
+   down, a beat behind each other. */
+.reel-rack { position: absolute; left: 66%; top: 27%; width: 30%; height: 0; }
+.reel-line {
+  --pitch: 3.4cqi; --drop: 6.4cqi;
+  position: absolute; left: 0; top: 0; transform-origin: 0 0; white-space: nowrap;
+  font-size: 4.6cqi; font-weight: 800; line-height: 1.02; letter-spacing: -0.045em;
+  transition: translate 420ms var(--reel-back), scale 420ms var(--reel-out), opacity 260ms ease; transition-delay: calc(min(var(--n), 5) * 16ms);
+}
+.reel-line[data-old] { translate: 0 calc(var(--drop) + (var(--n) - 1) * var(--pitch)); scale: 0.5; opacity: calc(0.62 - var(--n) * 0.1); }
+.reel-line__t { display: block; transform-origin: 0 50%; animation: reel-line-in 380ms var(--reel-out) backwards; }
+.reel-line__i { display: none; font-style: normal; }
+@keyframes reel-line-in { from { translate: -3cqi -7cqi; scale: 0.5; opacity: 0; filter: blur(0.3cqi); } 35% { opacity: 1; } }
+
+/* How far along: a hairline down the right with a tick where each request is finished (they
+   bunch up toward the end, as the scrolling they take shrinks) and a bead for where you are. */
+.reel-rail { position: absolute; right: 1.2%; top: 8%; bottom: 8%; width: 0.16cqi; border-radius: 1cqi; background: rgba(31, 26, 23, 0.1); }
+.reel-rail i { position: absolute; left: 50%; width: 1.1cqi; height: 0.16cqi; translate: -50% -50%; border-radius: 1cqi; background: rgba(31, 26, 23, 0.22); }
+.reel-rail i[data-done] { background: var(--reel-ink); }
+.reel-rail b { position: absolute; left: 50%; width: 0.9cqi; height: 0.9cqi; translate: -50% -50%; border-radius: 50%; background: var(--tomato); }
+
+/* The prompt box. It is laid out low on the right; --rise (0 to 1) carries it to the canvas's top
+   right corner, which it overlaps, a little askew, like a sticker. */
+.reel-boxwrap {
+  position: absolute; left: 62%; top: 80%; width: 33%; z-index: 3;
+  translate: calc(var(--rise, 0) * -10cqi) calc(var(--rise, 0) * -44.6cqi); rotate: calc(var(--rise, 0) * var(--reel-box-tilt));
+}
+.reel-box {
+  height: 6.6cqi; display: flex; align-items: center; gap: 0.8cqi; padding: 0 0.9cqi 0 2.3cqi; border-radius: 9cqi;
+  background: #fff; box-shadow: 0 0.4cqi 1cqi rgba(92, 62, 30, 0.1), 0 2.6cqi 4.6cqi -2.2cqi rgba(92, 62, 30, 0.45);
+}
+.reel-box__text { flex: 1; min-width: 0; display: flex; align-items: center; overflow: hidden; white-space: pre; font-size: 1.8cqi; font-weight: 500; line-height: 1.3; letter-spacing: -0.01em; color: #1f1a17; }
+.reel-box__hint { color: rgba(31, 26, 23, 0.4); }
+/* Each letter lands with a small rise out of a blur, the way a text animator brings letters on. */
+.reel-char { display: inline-block; white-space: pre; animation: reel-char 150ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+@keyframes reel-char { from { opacity: 0; translate: 0 0.4cqi; filter: blur(0.1cqi); } }
+.reel-box[data-fast] .reel-char { animation: none; }
+.reel-caret { flex: none; width: 0.22cqi; height: 2.3cqi; margin: 0 0.3cqi; border-radius: 1px; background: var(--tomato); }
+.reel-send {
+  flex: none; display: grid; place-items: center; width: 4.8cqi; height: 4.8cqi; border-radius: 50%;
+  background: var(--tomato); color: #fff; box-shadow: 0 0.9cqi 1.6cqi -0.8cqi rgba(217, 78, 58, 0.75); transition: scale 220ms var(--reel-back);
+}
+.reel-send svg { width: 2.2cqi; height: 2.2cqi; }
+/* Its moment as it first comes on screen: it grows from its middle, over the box, and settles back. */
+.reel-send[data-spot] { scale: 1.6; transition: scale 420ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.reel-send { z-index: 1; }
+.reel-send[data-press] { scale: 0.84; transition: scale 70ms ease-out; }
+/* Under the box until the first cut has landed. */
+.reel-cue {
+  position: absolute; left: 2.4cqi; top: calc(100% + 1.3cqi); white-space: nowrap; opacity: 0; transition: opacity 260ms ease;
+  font-family: var(--font-jetbrains), ui-monospace, monospace; font-size: 1.2cqi; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(31, 26, 23, 0.55);
+}
+.reel-cue::after { content: "↓"; display: inline-block; margin-left: 0.8cqi; animation: reel-nudge 1.4s ease-in-out infinite; }
+@keyframes reel-nudge { 50% { translate: 0 0.5cqi; } }
+.reel-cue[data-on] { opacity: 1; }
+
+/* Pressed, not scrolled (components/HowItWorksSend). The send button is a real button, and beside
+   the box, on its own, is a second one in the same style and size: a tick, teal, that keeps the cut. The
+   box and the tick share the wrap, which is a little wider for it. */
+.reel-boxwrap--press { display: flex; align-items: center; gap: 1.1cqi; width: 39.6%; }
+.reel-boxwrap--press .reel-box { flex: 1; min-width: 0; }
+button.reel-send { position: relative; padding: 0; border: 0; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button.reel-send::before { content: ""; position: absolute; inset: -1.1cqi; } /* a bigger target than it looks */
+button.reel-send:hover { scale: 1.07; }
+button.reel-send:active { scale: 0.84; transition: scale 70ms ease-out; }
+button.reel-send:focus-visible { outline: 0.32cqi solid var(--reel-ink); outline-offset: 0.4cqi; }
+/* Until the first press the send button asks for one: a slow ring. */
+.reel-send[data-ready] { animation: reel-ready 1.7s ease-in-out infinite; }
+@keyframes reel-ready { 50% { box-shadow: 0 0.9cqi 1.6cqi -0.8cqi rgba(217, 78, 58, 0.75), 0 0 0 1.1cqi rgba(217, 78, 58, 0.2); } }
+.reel-keep { background: #14a79b; box-shadow: 0 0.4cqi 1cqi rgba(15, 92, 86, 0.14), 0 1.6cqi 2.6cqi -1.2cqi rgba(15, 122, 114, 0.8); }
+.reel-keep:disabled { cursor: default; scale: 1; opacity: 0.4; filter: saturate(0.45); }
+.reel-cue--press::after { content: "↑"; }
+/* (Under the send button, not the box's left end: its arrow, the last thing in it, points up at the button's middle.) */
+.reel-cue--press { left: auto; right: 8.6cqi; }
+.reel-stage[data-finale] .reel-boxwrap--press { pointer-events: none; }
+/* In the finale, beside "Saved": back to the cuts. */
+.reel-finale__row { display: flex; align-items: center; gap: 0.9cqi; }
+.reel-again {
+  padding: 0.62cqi 1.4cqi; border: 0.14cqi solid rgba(31, 26, 23, 0.28); border-radius: 9cqi; background: transparent; color: var(--reel-ink);
+  font: inherit; font-size: 1.5cqi; font-weight: 600; letter-spacing: -0.005em; white-space: nowrap; cursor: pointer; opacity: 0; pointer-events: none;
+}
+.reel-again:hover { background: rgba(31, 26, 23, 0.06); }
+.reel-again:focus-visible { outline: 0.3cqi solid var(--reel-ink); outline-offset: 0.3cqi; }
+.reel-stage[data-sent] .reel-again { opacity: 1; pointer-events: auto; transition: opacity 320ms ease 1500ms; }
+
+.reel-pause {
+  position: absolute; right: 2.5%; bottom: 2%; z-index: 7; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85); color: rgba(31, 26, 23, 0.62); cursor: pointer; box-shadow: 0 6px 12px -6px rgba(92, 62, 30, 0.5);
+}
+.reel-pause::before { content: ""; position: absolute; inset: -6px; } /* a 46px target */
+.reel-pause svg { width: 16px; height: 16px; }
+
+/* ── The looks the stage can be dressed in (data-style, an option in components/HeroLab
+   until one is settled on). "sticker" is everything above; "studio" is the one the page ships. ── */
+/* Studio: square and calm. Nothing tilted, a white sheet, a soft warm light behind, and each name
+   on the rack numbered. */
+.reel[data-style="studio"] { --reel-tilt: 0deg; --reel-box-tilt: 0deg; --reel-sheet: #fff; }
+.reel[data-style="studio"] .reel-pin::before {
+  content: ""; position: absolute; inset: 0 auto 0 50%; width: 100vw; translate: -50% 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(60% 55% at 42% 58%, rgba(255, 207, 160, 0.42) 0%, rgba(255, 207, 160, 0) 70%), radial-gradient(40% 45% at 78% 30%, rgba(255, 226, 190, 0.5) 0%, rgba(255, 226, 190, 0) 70%);
+  -webkit-mask: linear-gradient(transparent, #000 22%, #000 78%, transparent); mask: linear-gradient(transparent, #000 22%, #000 78%, transparent);
+}
+.reel[data-style="studio"] .reel-canvas { border-radius: 3.4cqi; padding: 1.6cqi; }
+.reel[data-style="studio"] .reel-window { border-radius: 2.2cqi; }
+.reel[data-style="studio"] .reel-line__i { display: inline-block; width: 2.4em; vertical-align: 0.9em; font-family: var(--font-jetbrains), ui-monospace, monospace; font-size: 0.28em; font-weight: 500; letter-spacing: 0.08em; color: rgba(31, 26, 23, 0.5); }
+.reel[data-style="studio"] .reel-box { background: rgba(255, 255, 255, 0.78); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); box-shadow: 0 0 0 0.14cqi rgba(255, 255, 255, 0.9), 0 0.4cqi 1cqi rgba(92, 62, 30, 0.1), 0 2.6cqi 4.6cqi -2.2cqi rgba(92, 62, 30, 0.45); }
+/* Gallery: the sheet is a print with its caption underneath, and the rack is put away; the name
+   and the count sit on the sheet itself. */
+.reel[data-style="gallery"] { --reel-tilt: 0deg; --reel-box-tilt: 0deg; }
+.reel[data-style="gallery"] .reel-canvas { left: 22.5%; padding: 2.2cqi 2.2cqi 0; border-radius: 1.2cqi; }
+.reel[data-style="gallery"] .reel-window { border-radius: 0.4cqi; }
+.reel[data-style="gallery"] .reel-caption { display: flex; align-items: baseline; justify-content: space-between; gap: 2cqi; height: 6.4cqi; padding: 1.8cqi 0.4cqi 0; }
+.reel-caption__name { font-size: 2.5cqi; font-weight: 700; letter-spacing: -0.03em; white-space: nowrap; animation: reel-caption-in 260ms var(--reel-out) backwards; }
+@keyframes reel-caption-in { from { opacity: 0; translate: 0 0.6cqi; } }
+.reel-caption__tally { font-family: var(--font-jetbrains), ui-monospace, monospace; font-size: 1.2cqi; letter-spacing: 0.12em; color: rgba(31, 26, 23, 0.5); font-variant-numeric: tabular-nums; }
+.reel[data-style="gallery"] .reel-rack { display: none; }
+.reel[data-style="gallery"] .reel-boxwrap { left: 62%; translate: calc(var(--rise, 0) * 4cqi) calc(var(--rise, 0) * -44.6cqi); }
+/* Night: the pinned stretch goes dark and the sheet is lit. The heading above stays on the page's
+   own paper, so the dark starts below it. */
+.reel[data-style="night"] { --reel-ink: #f4ede4; margin-top: 30px; }
+.reel[data-style="night"]::before {
+  content: ""; position: absolute; inset: 0 auto 0 50%; width: 100vw; translate: -50% 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(70% 50% at 40% 50%, #2b211a 0%, #17120e 70%);
+}
+.reel[data-style="night"] .reel-pin { z-index: 1; }
+.reel[data-style="night"] .reel-canvas { box-shadow: 0 0 12cqi -2cqi rgba(255, 214, 170, 0.28), 0 5cqi 9cqi -4.4cqi #000; }
+.reel[data-style="night"] .reel-line { color: #f4ede4; }
+.reel[data-style="night"] .reel-rail { background: rgba(244, 237, 228, 0.16); }
+.reel[data-style="night"] .reel-rail i { background: rgba(244, 237, 228, 0.3); }
+.reel[data-style="night"] .reel-rail i[data-done] { background: #f4ede4; }
+.reel[data-style="night"] .reel-cue { color: rgba(244, 237, 228, 0.6); }
+.reel[data-style="night"] .reel-box { box-shadow: 0 2.6cqi 4.6cqi -2.2cqi #000; }
+
+
+/* A phone: the stage stands tall, the canvas on top with the box over its corner, the rack below. */
+@media (max-width: 768px) {
+  .reel-stage { width: 100%; aspect-ratio: 4 / 5; }
+  .reel-canvas { left: 4%; top: 5.5%; width: 92%; height: 73%; padding: 3cqi; border-radius: 7cqi; }
+  .reel-window { border-radius: 4.4cqi; }
+  .reel-rack { left: 7%; top: 82%; width: 80%; }
+  .reel-finale { left: 7%; top: 84%; width: 86%; gap: 3cqi; }
+  .reel-finale__saved { gap: 1.2cqi; padding: 1.2cqi 2.8cqi 1.2cqi 2cqi; font-size: 3.2cqi; }
+  .reel-finale__saved svg { width: 3.4cqi; height: 3.4cqi; }
+  .reel-finale__line { font-size: 7.2cqi; }
+  .reel-rays { display: none; }
+  .reel-canvas::after { bottom: -2.2cqi; width: 6.2cqi; height: 8.45cqi; }
+  .reel-delivered { top: calc(100% + 2.6cqi); right: 1cqi; font-size: 2.9cqi; }
+  .reel-line { --pitch: 5.6cqi; --drop: 10cqi; font-size: 8cqi; }
+  .reel-line[data-old] { opacity: calc(0.6 - var(--n) * 0.22); }
+  .reel-rail { right: 1.5%; top: 12%; bottom: 30%; width: 0.3cqi; }
+  .reel-rail i { width: 2cqi; height: 0.3cqi; }
+  .reel-rail b { width: 1.8cqi; height: 1.8cqi; }
+  .reel-boxwrap { left: 34%; top: 88%; width: 60%; translate: calc(var(--rise, 0) * 3cqi) calc(var(--rise, 0) * -107.5cqi); }
+  .reel-box { height: 11cqi; gap: 1.4cqi; padding: 0 1.5cqi 0 3.8cqi; }
+  .reel-box__text { font-size: 3.5cqi; }
+  .reel-caret { width: 0.45cqi; height: 4.4cqi; margin: 0 0.5cqi; }
+  .reel-send { width: 8cqi; height: 8cqi; }
+  .reel-send svg { width: 3.6cqi; height: 3.6cqi; }
+  .reel-boxwrap--press { left: 17%; width: 79%; gap: 2cqi; }
+  /* Thumb-sized targets that do not overlap each other; the ring on the send button is the cue. */
+  .reel-box button.reel-send::before { inset: -2.6cqi -0.9cqi -2.6cqi -2.6cqi; }
+  button.reel-keep::before { inset: -2.2cqi -2.6cqi -2.2cqi -0.9cqi; }
+  .reel-cue--press { display: none; }
+  .reel-finale__row { gap: 1.8cqi; }
+  .reel-again { padding: 1.1cqi 2.6cqi; border-width: 0.3cqi; font-size: 3.2cqi; }
+  .reel[data-style="gallery"] .reel-canvas { left: 4%; }
+  .reel[data-style="gallery"] .reel-caption { height: 11cqi; padding-top: 3cqi; }
+  .reel[data-style="gallery"] .reel-boxwrap { left: 34%; translate: calc(var(--rise, 0) * 3cqi) calc(var(--rise, 0) * -107.5cqi); }
+  .reel-caption__name { font-size: 4.6cqi; }
+  .reel-caption__tally { font-size: 2.4cqi; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reel-stage * { transition: none !important; animation: none !important; }
 }
 
 /* ── Stat card — lifts with a hint of wonk (not inside the comparison) ── */
@@ -1410,24 +2037,6 @@ html.dark .compare-label--with { color: #f0c977; }
 .step-card:hover {
   transform: translateY(-6px);
   box-shadow: 0 34px 76px -16px rgba(42,32,26,0.3), 0 8px 22px -6px rgba(42,32,26,0.12);
-}
-
-/* ── Trust strip card (dark section) ─────────────────────── */
-.trust-card {
-  background: rgba(255,248,234,0.09);
-  border: 1px solid rgba(255,248,234,0.2);
-  border-radius: 16px;
-  padding: 24px 22px;
-  height: 100%;
-  transition:
-    transform 280ms cubic-bezier(.2,.85,.2,1),
-    border-color 220ms ease,
-    background 220ms ease;
-}
-.trust-card:hover {
-  transform: translateY(-3px);
-  border-color: rgba(255,248,234,0.32);
-  background: rgba(255,248,234,0.13);
 }
 
 /* ── Typing caret (describe-phone preview bar) ───────────── */
@@ -2279,6 +2888,14 @@ html.dark .compare-label--with { color: #f0c977; }
   border: 1px solid rgba(80,150,255,0.78);
   box-shadow: 0 40px 100px -28px rgba(0,0,0,0.55), 0 0 28px 6px rgba(80,150,255,0.4), 0 0 0 1px rgba(80,150,255,0.6);
 }
+
+/* The "completely free" box: charcoal as shipped; data-ground (an option in components/HeroLab)
+   fills it with one of the pictures in public/landing_grounds, under a scrim for the words. */
+.free-box { overflow: hidden; border-radius: 36px; background: url(/dark_charcoal.webp) top left / 768px auto repeat; }
+.free-box[data-ground="denim"], .free-box[data-ground="swirl"] { --free-text: rgba(255, 248, 234, 0.94); }
+.free-box[data-ground="denim"] { background: linear-gradient(rgba(18, 40, 72, 0.3), rgba(18, 40, 72, 0.56)), url(/landing_grounds/denim.webp) center / cover; }
+.free-box[data-ground="swirl"] { background: radial-gradient(ellipse at center, rgba(24, 44, 74, 0.86) 0%, rgba(24, 44, 74, 0.6) 55%, rgba(24, 44, 74, 0.22) 100%), url(/landing_grounds/swirl.webp) center / cover; }
+.free-box[data-ground="sky"] { background: #cfe0f3 url(/landing_grounds/sky.webp) center / cover; --free-ink: #10243c; --free-text: #2a4059; }
 
 /* ── Legal page prose ─────────────────────────────────────── */
 .legal-prose h2 {
@@ -3955,12 +4572,19 @@ html.dark .signup-legal-note {
   color: rgba(240, 236, 228, 0.5) !important;
 }
 
-/* "Continue with Google" button border is dark ink at low opacity — invisible
-   on the dark widget panel, so give it a thin light-gray outline in dark mode.
-   !important overrides the inline + JS hover border color. */
-html.dark .google-signin-btn {
-  border-color: rgba(240, 236, 228, 0.28) !important;
+/* "Continue with Google/Apple": white, so the buttons stand a step brighter than the cream card
+   they sit on. In dark mode white would swallow the light label, so the fill goes back to the
+   panel tone, and the dark-ink border (invisible there) becomes a thin light-gray outline. */
+.social-signin-btn {
+  background: #fff;
+  border: 1.5px solid rgba(42, 32, 26, 0.13);
+  transition: background 150ms ease, border-color 150ms ease;
 }
+.social-signin-btn:hover { background: var(--biscuit); border-color: rgba(42, 32, 26, 0.22); }
+html.dark .social-signin-btn,
+html.dark .social-signin-btn:hover { border-color: rgba(240, 236, 228, 0.28); }
+html.dark .social-signin-btn { background: var(--cream); }
+html.dark .social-signin-btn:hover { background: var(--biscuit); }
 
 /* Auth modal heading uses var(--cream), which flips dark in dark mode even
    though it sits on a dark backdrop — force it white. */
