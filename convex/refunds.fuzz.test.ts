@@ -109,6 +109,8 @@ async function runOnce(seed: number) {
         if (res.done) break;
       }
       u.id = undefined;
+      // Their refund requests go with the account (they carry the person's email and reason).
+      for (let i = reqs.length - 1; i >= 0; i--) if (reqs[i].owner === u.name) reqs.splice(i, 1);
     }
 
     const db = await t.run(async (ctx) => ({ users: await ctx.db.query('users').collect(), reqs: await ctx.db.query('refundRequests').collect() }));

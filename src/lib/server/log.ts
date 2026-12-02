@@ -12,10 +12,14 @@ import * as Sentry from '@sentry/nextjs';
 export type LogLevel = 'info' | 'warn' | 'error';
 export type LogFields = Record<string, string | number | boolean | null | undefined>;
 
-/** The JSON line for an event; undefined fields are dropped. Pure, for tests. */
+/** The line's own keys: a field of the same name is dropped, so no caller can make a line claim
+ *  to be the worker's or Convex's (svc), or another event or time. */
+const RESERVED = new Set(['svc', 'event', 'ts']);
+
+/** The JSON line for an event; undefined fields (and fields named svc, event or ts) are dropped. Pure, for tests. */
 export function formatLogLine(event: string, fields: LogFields = {}, now: number = Date.now()): string {
   const clean: Record<string, string | number | boolean | null> = {};
-  for (const [k, v] of Object.entries(fields)) if (v !== undefined) clean[k] = v;
+  for (const [k, v] of Object.entries(fields)) if (v !== undefined && !RESERVED.has(k)) clean[k] = v;
   return JSON.stringify({ svc: 'vercel', event, ts: now, ...clean });
 }
 
@@ -29,7 +33,7 @@ export function logEvent(event: string, fields: LogFields = {}, opts: { level?: 
   // The same event as a Sentry structured log (no-op until Sentry is initialised),
   // so the route's and the worker's lines for one jobId are searchable together.
   const attributes: Record<string, string | number | boolean> = { svc: 'vercel' };
-  for (const [k, v] of Object.entries(fields)) if (v !== undefined && v !== null) attributes[k] = v;
+  for (const [k, v] of Object.entries(fields)) if (v !== undefined && v !== null && !RESERVED.has(k)) attributes[k] = v;
   if (opts.error !== undefined) attributes.error = errorMessage(opts.error);
   Sentry.logger[level](event, attributes);
 
@@ -45,5 +49,12 @@ export function logEvent(event: string, fields: LogFields = {}, opts: { level?: 
 }
 
 function errorMessage(err: unknown): string {
-  return (err instanceof Error ? err.message : String(err)).slice(0, 500);
+  let message: string;
+  try {
+    message = String(err instanceof Error ? err.message : err);
+  } catch {
+    // String() throws on an object with no prototype or a throwing toString; logging a failure must not.
+    message = 'unprintable error value';
+  }
+  return message.slice(0, 500);
 }

@@ -115,20 +115,21 @@ describe('stripe crediting fuzz', () => {
   }, 60_000);
 });
 
-// Pinned bugs found by this fuzzer. Each `test.fails` passes while the bug is there; when the
-// source is fixed it turns red, and should then become a plain `test`.
-describe('stripe crediting: known bugs (fuzz findings)', () => {
-  test.fails('a fractional credit amount is accepted, and spending it takes the balance negative', async () => {
+// Bugs this fuzzer found, fixed 2026-12-02 and kept as tests.
+describe('stripe crediting: bugs fuzzing found (fixed)', () => {
+  test('a fractional credit amount is refused (leaving no trace), so no balance can be spent below zero', async () => {
     const t = convexTest(schema, modules);
     // The webhook passes Number(session.metadata.credits) straight through.
-    await t.mutation(internal.users.addCreditsForStripeEvent, { eventId: 'evt_frac', clerkId: 'cus_x', amount: 0.5 });
+    await expect(t.mutation(internal.users.addCreditsForStripeEvent, { eventId: 'evt_frac', clerkId: 'cus_x', amount: 0.5 })).rejects.toThrow(/Invalid credit amount/);
+    // (Refused before anything is written: the event can still be credited once corrected.)
+    expect(await t.run(async (ctx) => ctx.db.query('stripeEvents').collect())).toEqual([]);
     const user = t.withIdentity({ subject: 'cus_x', tokenIdentifier: 'https://clerk.test|cus_x', email: 'x@mailinator.com' });
     await user.mutation(api.users.getOrCreate, {});
     await user.mutation(api.users.deductCredit, {}).catch(() => {});
     expect((await user.query(api.users.getMe, {}))!.credits).toBeGreaterThanOrEqual(0);
   });
 
-  test.fails('one person with two sign-in methods: a purchase that lands while their row is linked to the other method splits the account (and pays a second welcome bundle)', async () => {
+  test('one person with two sign-in methods: a purchase under the method their account has moved off still lands on that one account', async () => {
     const t = convexTest(schema, modules);
     const viaA = t.withIdentity({ subject: 'user_A', tokenIdentifier: 'https://clerk.test|user_A', email: 'h@example.com', emailVerified: true });
     const viaB = t.withIdentity({ subject: 'user_B', tokenIdentifier: 'https://clerk.test|user_B', email: 'h@example.com', emailVerified: true });

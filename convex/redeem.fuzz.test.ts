@@ -9,7 +9,6 @@
 // user redeems a code twice.
 //
 // Seeded: a failure names its seed; replay with FUZZ_SEED=<seed>, look harder with FUZZ_RUNS=<n>.
-// FUZZ_KNOWN_BUGS=1 models the rate limit as intended (failed guesses count), which goes red.
 
 import { convexTest } from 'convex-test';
 import { ConvexError } from 'convex/values';
@@ -20,7 +19,6 @@ import schema from './schema';
 import { fuzzRuns, fuzzSeed, rng, type Rng } from '../test/fuzz';
 
 const modules = import.meta.glob('./**/*.ts');
-const KNOWN_BUGS = process.env.FUZZ_KNOWN_BUGS === '1';
 const RUNS = fuzzRuns(15);
 const STEPS = 50;
 const LIMIT = 10;
@@ -112,13 +110,17 @@ async function runOnce(seed: number) {
       else want = { tokens: c.tokens };
 
       const got = await as(t, u.name).mutation(api.redeem.redeem, { code: input }).catch((e: unknown) => e);
-      if (typeof want === 'string') {
-        const msg = got instanceof ConvexError ? String(got.data) : got instanceof Error ? got.message : String(got);
-        expect(msg, where).toContain(want);
-        if (want !== 'Too many') expect(got instanceof ConvexError, `${where}: user-facing refusal is a ConvexError`).toBe(true);
-        if (KNOWN_BUGS && !limited) u.window = nextWindow;
+      if (want === 'Too many') {
+        // Over the limit: thrown, as a ConvexError the user is shown.
+        expect(got instanceof ConvexError, `${where}: the limit is a ConvexError`).toBe(true);
+        expect(String((got as ConvexError<string>).data), where).toContain(want);
+      } else if (typeof want === 'string') {
+        // A refused code is answered, not thrown, so it counts toward the limit.
+        expect(got, where).toMatchObject({ ok: false });
+        expect((got as { error: string }).error, where).toContain(want);
+        u.window = nextWindow;
       } else {
-        expect(got, where).toEqual({ tokens: want.tokens, credits: u.credits + want.tokens });
+        expect(got, where).toEqual({ ok: true, tokens: want.tokens, credits: u.credits + want.tokens });
         u.credits += want.tokens;
         u.redeemed.add(normalized);
         c!.usedCount += 1;
@@ -170,10 +172,9 @@ describe('redeem fuzz', () => {
   });
 });
 
-// Pinned bugs found by this fuzzer. Each `test.fails` passes while the bug is there; when the
-// source is fixed it turns red, and should then become a plain `test`.
-describe('redeem: known bugs (fuzz findings)', () => {
-  test.fails('wrong guesses count toward the redeem rate limit (they are rolled back with the throw)', async () => {
+// Bugs this fuzzer found, fixed 2026-12-02 and kept as tests.
+describe('redeem: bugs fuzzing found (fixed)', () => {
+  test('wrong guesses count toward the redeem rate limit (refusals are answered, not thrown, so the count is kept)', async () => {
     vi.setSystemTime(Date.UTC(2026, 3, 10));
     const t = convexTest(schema, modules);
     const guesser = as(t, 'guesser');

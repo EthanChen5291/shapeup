@@ -36,10 +36,13 @@ export function isSplatMaterial(mat: unknown): mat is RevealableMaterial {
   return !!m && typeof m.fragmentShader === 'string' && !!m.uniforms && 'centerAndScaleTexture' in m.uniforms;
 }
 
+/** Progress clamped to 0..1, NaN as 0 (not started): Math.min/max would pass NaN through to the shader. */
+const clampProgress = (t: number) => (t > 0 ? Math.min(1, t) : 0);
+
 /** Maps reveal progress (0..1, or null for "no reveal") to the uniform value. */
 export function revealUniformValue(progress: number | null): number {
   if (progress === null) return FULLY_VISIBLE;
-  return Math.min(1, Math.max(0, progress)) * REVEAL_OVERSHOOT;
+  return clampProgress(progress) * REVEAL_OVERSHOOT;
 }
 
 /** Injects the reveal uniform into the material once; later calls are no-ops. */
@@ -79,6 +82,6 @@ export function nextOutgoingSrc(prevSrc: string | null, nextSrc: string | null, 
 
 /** Ease for the reveal animation (ease-in-out cubic). */
 export function revealEase(t: number): number {
-  const x = Math.min(1, Math.max(0, t));
+  const x = clampProgress(t);
   return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 }

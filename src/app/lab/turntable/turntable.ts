@@ -26,8 +26,18 @@ export const TURNTABLE_DEFAULTS: TurntableParams = {
   hairFloor: null,
 };
 
-/** Same-origin absolute paths only: the page fetches whatever the URL names. */
-const localPath = (v: string | null, fallback: string) => (v && v.startsWith('/') && !v.startsWith('//') ? v : fallback);
+/** Same-origin absolute paths only: the page fetches whatever the URL names. Checked with the URL
+ *  parser itself, which reads `\` as `/` and drops tabs and newlines, so `/\evil.com` and
+ *  `/<TAB>/evil.com` (protocol-relative once parsed) are refused like `//evil.com`. */
+const LOCAL_ORIGIN = 'http://local.invalid';
+const localPath = (v: string | null, fallback: string) => {
+  if (!v || !v.startsWith('/')) return fallback;
+  try {
+    return new URL(v, LOCAL_ORIGIN).origin === LOCAL_ORIGIN ? v : fallback;
+  } catch {
+    return fallback;
+  }
+};
 const finite = (v: string | null, fallback: number) => {
   const n = v === null || v === '' ? NaN : Number(v);
   return Number.isFinite(n) ? n : fallback;

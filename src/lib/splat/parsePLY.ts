@@ -13,6 +13,14 @@ function findDataStart(bytes: Uint8Array): number | null {
   return null;
 }
 
+/** A strand PLY body is 24 bytes a vertex (3 × float64) and 8 an edge (2 × int32). Checked before
+ *  allocating, so a header that claims more than the file holds is an Error, not a huge array. */
+function assertBodyHolds(view: DataView, vertexCount: number, edgeCount: number, who: string): void {
+  if (vertexCount * 24 + edgeCount * 8 > view.byteLength) {
+    throw new Error(`${who}: header claims ${vertexCount} vertices and ${edgeCount} edges, but the body is only ${view.byteLength} bytes`);
+  }
+}
+
 /**
  * Parses a HairStep binary PLY file (edge-based, float64 vertices).
  * Standard THREE.PLYLoader won't work — it expects face elements and float32.
@@ -37,6 +45,7 @@ export async function parsePLY(url: string): Promise<THREE.BufferGeometry> {
   const edgeCount   = parseInt(header.match(/element edge (\d+)/)?.[1] ?? '0');
 
   const view = new DataView(buf, dataStart);
+  assertBodyHolds(view, vertexCount, edgeCount, 'parsePLY');
   let offset = 0;
 
   // Vertices: 3 × float64 (24 bytes each)
@@ -120,8 +129,12 @@ export async function parseGaussianXYZ(
   if (xOff < 0 || yOff < 0 || zOff < 0 || stride === 0) return [];
 
   const view = new DataView(buf, dataStart);
+  // A body shorter than the header says (or centres narrower than the float32 read here) is as
+  // unreadable as a missing header.
+  if (vertexCount * stride > view.byteLength || Math.max(xOff, yOff, zOff) + 4 > stride) return [];
+  const every = Math.max(1, Math.floor(step) || 1); // step ≤ 0 or NaN would never advance
   const out: { x: number; y: number; z: number }[] = [];
-  for (let i = 0; i < vertexCount; i += step) {
+  for (let i = 0; i < vertexCount; i += every) {
     const base = i * stride;
     out.push({
       x: view.getFloat32(base + xOff, true),
@@ -147,6 +160,7 @@ export async function parsePLYWithBBox(url: string): Promise<PLYResult> {
   const edgeCount   = parseInt(header.match(/element edge (\d+)/)?.[1] ?? '0');
 
   const view = new DataView(buf, dataStart);
+  assertBodyHolds(view, vertexCount, edgeCount, 'parsePLYWithBBox');
   let offset = 0;
 
   const positions = new Float32Array(vertexCount * 3);

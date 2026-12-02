@@ -66,10 +66,10 @@ describe('formatLogLine (fuzz)', () => {
     }
   });
 
-  // KNOWN GAP (reported, not fixed here): fields are spread after svc/event/ts, so a field named
-  // one of those overwrites it and the line can claim to be the worker's or Convex's.
-  it.fails('KNOWN GAP: a field named svc (or event, ts) overrides the line\'s own', () => {
-    expect(JSON.parse(formatLogLine('build.start', { svc: 'worker' }, 1)).svc).toBe('vercel');
+  // Fixed 2026-12-02: fields were spread after svc/event/ts, so a field named one of those
+  // overwrote it and the line could claim to be the worker's or Convex's. They are dropped now.
+  it('a field named svc, event or ts never overrides the line\'s own', () => {
+    expect(JSON.parse(formatLogLine('build.start', { svc: 'worker', event: 'x', ts: 9, jobId: 'j' }, 1))).toEqual({ svc: 'vercel', event: 'build.start', ts: 1, jobId: 'j' });
   });
 });
 
@@ -95,10 +95,16 @@ describe('logEvent (fuzz)', () => {
     }
   });
 
-  // KNOWN BUG (reported, not fixed here): errorMessage() is String(err) for anything that is not
-  // an Error, and String() throws on an object with no prototype (or a throwing toString), so
-  // logging such a rejection throws from inside the code that was handling the failure.
-  it.fails('KNOWN BUG: logEvent throws when the thrown value is a null-prototype object', () => {
-    expect(() => logEvent('build.failed', { jobId: 'j' }, { level: 'error', error: Object.create(null) })).not.toThrow();
+  // Fixed 2026-12-02: errorMessage() was String(err) for anything that is not an Error, and
+  // String() throws on an object with no prototype (or a throwing toString), so logging such a
+  // rejection threw from inside the code that was handling the failure.
+  it('logEvent writes its line when the thrown value is a null-prototype object or has a throwing toString', () => {
+    const throwing = { toString() { throw new Error('no'); } };
+    for (const error of [Object.create(null), throwing]) {
+      const before = lines.length;
+      expect(() => logEvent('build.failed', { jobId: 'j' }, { level: 'error', error })).not.toThrow();
+      expect(lines.length - before).toBe(1);
+      expect(JSON.parse(lines[lines.length - 1]).error).toBe('unprintable error value');
+    }
   });
 });

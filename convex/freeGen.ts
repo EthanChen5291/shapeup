@@ -47,6 +47,16 @@ export const consumeGeneration = mutation({
       .unique();
     if (!user) throw new ConvexError({ code: "account_missing", message: "Couldn't find your account. Please reload and try again." });
 
+    // A jobId is charged once: a repeat (a retried request, or someone else's id) would take a
+    // second entitlement and leave two holds on one job, which settling cannot tell apart.
+    if (jobId) {
+      const prior = await ctx.db
+        .query("creditHolds")
+        .withIndex("by_job_id", (q) => q.eq("jobId", jobId))
+        .first();
+      if (prior) throw new ConvexError({ code: "job_in_use", message: "This build was already started. Please try again." });
+    }
+
     // 1. Paid credits take precedence over the free generation.
     if (user.credits > 0) {
       await ctx.db.patch(user._id, { credits: user.credits - 1 });

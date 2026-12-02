@@ -5,6 +5,9 @@ import { internalMutation, internalQuery, type MutationCtx } from "./_generated/
 // gave up at 240 s, plus an extra buffer for the worst-case 900 s worker run.
 const DELETION_DELAY_MS = 20 * 60 * 1000;
 export const MAX_ATTEMPTS = 10;
+/** Rows the drain takes per run, and how many due rows one look may read to find them. */
+const DUE_BATCH = 500;
+const DUE_SCAN_LIMIT = 4000;
 
 export type DeletionReason =
   | "superseded_build"
@@ -64,13 +67,20 @@ export const dueRows = internalQuery({
   args: {},
   handler: async (ctx) => {
     const now = Date.now();
-    const rows = await ctx.db
+    // MAX_ATTEMPTS rows are dead weight (an operator can inspect and delete them), and they are
+    // skipped as the index is read, not after a take(500): 500 dead rows due first used to fill
+    // every batch and hide each live row from the drain for good. The scan is still bounded.
+    const live = [];
+    let scanned = 0;
+    for await (const row of ctx.db
       .query("pendingDeletions")
-      .withIndex("by_notBefore", (q) => q.lte("notBefore", now))
-      .take(500);
-    // MAX_ATTEMPTS rows are dead weight — skip them so they don't block the
-    // batch. An operator can inspect and delete them manually.
-    return rows.filter((r) => r.attempts < MAX_ATTEMPTS);
+      .withIndex("by_notBefore", (q) => q.lte("notBefore", now))) {
+      if (++scanned > DUE_SCAN_LIMIT) break;
+      if (row.attempts >= MAX_ATTEMPTS) continue;
+      live.push(row);
+      if (live.length >= DUE_BATCH) break;
+    }
+    return live;
   },
 });
 

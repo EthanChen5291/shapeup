@@ -1,5 +1,5 @@
 import { internalMutation, mutation, query } from "./_generated/server";
-import { settleHoldByJobId } from "./creditHolds";
+import { assertFaceliftKeysNotForeign, assertJobNotForeign, settleHoldByJobId } from "./creditHolds";
 import { internal } from "./_generated/api";
 import { enqueueJobArtifactDeletions } from "./pendingDeletions";
 import { v, ConvexError } from "convex/values";
@@ -116,6 +116,8 @@ export const save = mutation({
     if (!project || project.tokenIdentifier !== identity.tokenIdentifier) {
       throw new Error("Not found");
     }
+    // (A head of someone else's: refused, or deleting this account would hand their files back.)
+    await assertFaceliftKeysNotForeign(ctx, identity.tokenIdentifier, [args.splatS3Key, args.lastSplatUrl]);
     const { projectId, ...fields } = args;
     await ctx.db.patch(projectId, { ...fields, updatedAt: Date.now() });
   },
@@ -232,6 +234,8 @@ export const startBuild = mutation({
     if (!project || project.tokenIdentifier !== identity.tokenIdentifier) {
       throw new Error("Not found");
     }
+    // Someone else's job id would let this build release their hold and queue their files.
+    await assertJobNotForeign(ctx, identity.tokenIdentifier, args.jobId);
     // Superseding a build that is still running: its result will be ignored
     // by the stale-job check below, so give its entitlement back now. This is
     // what stops a double submit from costing two credits for one head.
@@ -268,10 +272,13 @@ export const completeBuild = mutation({
     if (!project || project.tokenIdentifier !== identity.tokenIdentifier) {
       throw new Error("Not found");
     }
-    // Stale-job check: a newer startBuild may have superseded this job.
-    if (project.buildJobId !== args.jobId) {
+    // Stale-job check: a newer startBuild may have superseded this job. And only a build still
+    // running can finish: one already failed (by the client calling failBuild mid-build, which
+    // gave the credit back) or finished must not be handed a head now.
+    if (project.buildJobId !== args.jobId || project.buildStatus !== "building") {
       return { applied: false };
     }
+    await assertFaceliftKeysNotForeign(ctx, identity.tokenIdentifier, [args.splatS3Key, args.metaS3Key]);
     const now = Date.now();
     await ctx.db.patch(args.projectId, {
       splatS3Key: args.splatS3Key,
@@ -322,7 +329,7 @@ export const failBuild = mutation({
     if (!project || project.tokenIdentifier !== identity.tokenIdentifier) {
       throw new Error("Not found");
     }
-    if (project.buildJobId !== args.jobId) {
+    if (project.buildJobId !== args.jobId || project.buildStatus !== "building") {
       return { applied: false };
     }
     await ctx.db.patch(args.projectId, {
@@ -358,6 +365,8 @@ export const startEditBuild = mutation({
     if (!project || project.tokenIdentifier !== identity.tokenIdentifier) {
       throw new Error("Not found");
     }
+    // (Someone else's job id: refused, as in startBuild.)
+    await assertJobNotForeign(ctx, identity.tokenIdentifier, args.jobId);
     // A newer edit supersedes a running one: its result will be ignored, so
     // give its entitlement back now.
     let supersededJobId: string | undefined;
@@ -417,7 +426,8 @@ export const completeEditBuild = mutation({
     if (!project || project.tokenIdentifier !== identity.tokenIdentifier) {
       throw new Error("Not found");
     }
-    if (project.editBuildJobId !== args.jobId) return { applied: false };
+    if (project.editBuildJobId !== args.jobId || project.editBuildStatus !== "building") return { applied: false };
+    await assertFaceliftKeysNotForeign(ctx, identity.tokenIdentifier, [args.splatS3Key, args.metaS3Key]);
     const editPrompts = args.prompt === undefined ? undefined : appendEditPrompt(project.editPrompts, args.prompt);
     await ctx.db.patch(args.projectId, {
       ...(editPrompts ? { editPrompts } : {}),
@@ -444,7 +454,7 @@ export const failEditBuild = mutation({
     if (!project || project.tokenIdentifier !== identity.tokenIdentifier) {
       throw new Error("Not found");
     }
-    if (project.editBuildJobId !== args.jobId) return { applied: false };
+    if (project.editBuildJobId !== args.jobId || project.editBuildStatus !== "building") return { applied: false };
     await ctx.db.patch(args.projectId, { editBuildStatus: "failed", editBuildError: args.error });
     await settleHoldByJobId(ctx, args.jobId, "released", "failed");
     return { applied: true };
@@ -498,6 +508,7 @@ export const setTryOnBase = mutation({
       throw new Error("Not found");
     }
     if (!TRY_ON_SPLAT_KEY.test(args.splatS3Key)) throw new ConvexError("Invalid splat key");
+    await assertFaceliftKeysNotForeign(ctx, identity.tokenIdentifier, [args.splatS3Key, args.metaS3Key]);
     if (args.metaS3Key !== undefined && !TRY_ON_META_KEY.test(args.metaS3Key)) {
       throw new ConvexError("Invalid meta key");
     }

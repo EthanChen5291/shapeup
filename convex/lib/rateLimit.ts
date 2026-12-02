@@ -1,4 +1,5 @@
 import type { MutationCtx } from "../_generated/server";
+import { ConvexError } from "convex/values";
 
 export async function enforceMutationRateLimit(
   ctx: MutationCtx,
@@ -23,7 +24,8 @@ export async function enforceMutationRateLimit(
 
   if (existing.count >= limit) {
     const retryAfterMs = Math.max(0, windowMs - (now - existing.windowStart));
-    throw new Error(`Too many changes. Try again in ${Math.ceil(retryAfterMs / 1000)} seconds.`);
+    // (A ConvexError, so the user is told: a plain Error reaches the client as "Server Error".)
+    throw new ConvexError(`Too many changes. Try again in ${Math.ceil(retryAfterMs / 1000)} seconds.`);
   }
 
   await ctx.db.patch(existing._id, { count: existing.count + 1 });

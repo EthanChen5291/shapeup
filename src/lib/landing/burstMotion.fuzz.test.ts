@@ -43,10 +43,9 @@ describe('snapOut (fuzz)', () => {
     }
   });
 
-  // KNOWN GAP (reported, not fixed here): with tau many orders above the span, 1 - exp(-ms/tau)
-  // rounds to 0 over 0 and the answer is NaN (it should approach the straight line ms/span).
-  // Math.expm1 would keep it. No call site comes near: FinaleAccents uses tau < span.
-  it.fails('KNOWN GAP: snapOut(500, 1e20, 1000) is NaN', () => {
+  // Fixed 2026-12-02: with tau many orders above the span, 1 - exp(-ms/tau) rounded to 0 over 0 and
+  // the answer was NaN. Math.expm1 keeps the straight line ms/span it tends to.
+  it('snapOut(500, 1e20, 1000) is the straight line, 0.5', () => {
     expect(snapOut(500, 1e20, 1000)).toBeCloseTo(0.5, 6);
   });
 });
@@ -81,9 +80,11 @@ describe('trimFrames / trimKeyframes (fuzz)', () => {
     }
   });
 
-  // KNOWN GAP (reported, not fixed here): a line of duration 0 divides 0 by 0 for its only
-  // keyframe and writes "NaN%" into the stylesheet. No call site uses 0.
-  it.fails('KNOWN GAP: trimKeyframes with duration 0 writes NaN% into the keyframes', () => {
-    expect(trimKeyframes('x', { duration: 0, front: () => 0, tail: () => 0, gap: () => 0 }).keyframes).not.toContain('NaN');
+  // Fixed 2026-12-02: a line of duration 0 divided 0 by 0 for its only keyframe and wrote "NaN%"
+  // into the stylesheet. Its one frame is now its end, 100%.
+  it('trimKeyframes with duration 0 writes one 100% keyframe, no NaN', () => {
+    const { keyframes } = trimKeyframes('x', { duration: 0, front: () => 0, tail: () => 0, gap: () => 0 });
+    expect(keyframes).not.toContain('NaN');
+    expect([...keyframes.matchAll(/([\d.]+)% \{/g)].map((m) => m[1])).toEqual(['100']);
   });
 });

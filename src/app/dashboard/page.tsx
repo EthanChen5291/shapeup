@@ -304,6 +304,8 @@ function ProfileMenu({ onRescan, onOpenSettings, onPick360, pulse = false, celeb
     setRedeeming(true); setRedeemErr(''); setRedeemMsg('');
     try {
       const res = await redeemMutation({ code });
+      // (A refused code is an answer, not an error: redeem counts it toward its limit.)
+      if (!res.ok) { setRedeemErr(res.error); return; }
       setRedeemMsg(`✓ ${res.tokens} tokens added`);
       setRedeemValue('');
       setConfettiKey(k => k + 1);

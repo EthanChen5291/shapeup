@@ -42,12 +42,13 @@ export function isBlankFrame(data: ArrayLike<number>, opts: BlankFrameOptions = 
   } = opts;
   const pixelCount = Math.floor(data.length / 4);
   if (pixelCount === 0) return true;
+  const step = Math.max(1, Math.floor(stride) || 1); // a stride ≤ 0 or NaN would never advance
 
   let samples = 0;
   let voids = 0;
   let minLuma = 255;
   let maxLuma = 0;
-  for (let p = 0; p < pixelCount; p += stride) {
+  for (let p = 0; p < pixelCount; p += step) {
     const i = p * 4;
     const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
     samples++;

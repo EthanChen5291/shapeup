@@ -4,7 +4,7 @@ import type { ClerkSession } from '@/lib/server/serverAuth';
 import {
   RateLimitRule,
   enforceRateLimits,
-  hashIdentifier,
+  rateLimitKeyHash,
   rateLimitResponse,
 } from '@/lib/server/rateLimit';
 
@@ -36,7 +36,7 @@ export async function enforceDurableRateLimits(
         return {
           scope: 'ip' as const,
           label: rule.label,
-          keyHash: hashIdentifier(rule.key),
+          keyHash: rateLimitKeyHash(rule.key),
           limit: rule.limit,
           windowMs: rule.windowMs,
         };

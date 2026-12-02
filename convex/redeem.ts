@@ -8,6 +8,10 @@ const REDEEM_WINDOW_MS = 60 * 60 * 1000;
 /**
  * Redeem a custom token code for the signed-in user. Validates that the code is
  * active, unexpired, under its use cap, and not already redeemed by this user.
+ *
+ * A refusal about the code itself is returned ({ ok: false, error }), not thrown: a throw rolls
+ * back everything the mutation wrote, the rate-limit count included, so wrong guesses were never
+ * counted and codes could be guessed without limit. (Signed out, or over the limit, still throws.)
  */
 export const redeem = mutation({
   args: { code: v.string() },
@@ -23,7 +27,8 @@ export const redeem = mutation({
     );
 
     const normalized = args.code.trim().toUpperCase();
-    if (!normalized) throw new ConvexError("Enter a code to redeem.");
+    const refuse = (error: string) => ({ ok: false as const, error });
+    if (!normalized) return refuse("Enter a code to redeem.");
 
     const user = await ctx.db
       .query("users")
@@ -35,17 +40,17 @@ export const redeem = mutation({
       .query("redeemCodes")
       .withIndex("by_code", (q) => q.eq("code", normalized))
       .unique();
-    if (!codeDoc || !codeDoc.active) throw new ConvexError("That code isn't valid.");
-    if (codeDoc.expiresAt && codeDoc.expiresAt < Date.now()) throw new ConvexError("That code has expired.");
+    if (!codeDoc || !codeDoc.active) return refuse("That code isn't valid.");
+    if (codeDoc.expiresAt && codeDoc.expiresAt < Date.now()) return refuse("That code has expired.");
     if (codeDoc.maxUses !== undefined && codeDoc.usedCount >= codeDoc.maxUses) {
-      throw new ConvexError("That code has been fully redeemed.");
+      return refuse("That code has been fully redeemed.");
     }
 
     const already = await ctx.db
       .query("redeemRedemptions")
       .withIndex("by_user_and_code", (q) => q.eq("userId", user._id).eq("code", normalized))
       .unique();
-    if (already) throw new ConvexError("You've already redeemed this code.");
+    if (already) return refuse("You've already redeemed this code.");
 
     await ctx.db.insert("redeemRedemptions", {
       userId: user._id,
@@ -56,7 +61,7 @@ export const redeem = mutation({
     await ctx.db.patch(codeDoc._id, { usedCount: codeDoc.usedCount + 1 });
     await ctx.db.patch(user._id, { credits: user.credits + codeDoc.tokens });
 
-    return { tokens: codeDoc.tokens, credits: user.credits + codeDoc.tokens };
+    return { ok: true as const, tokens: codeDoc.tokens, credits: user.credits + codeDoc.tokens };
   },
 });
 

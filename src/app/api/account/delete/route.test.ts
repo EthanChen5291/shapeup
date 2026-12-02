@@ -58,6 +58,34 @@ describe('/api/account/delete', () => {
     ]);
   });
 
+  test('also deletes files the rows pointed at when they were deleted that the batch had not listed (a build that finished in between)', async () => {
+    const { ConvexHttpClient } = await import('convex/browser');
+    vi.mocked(ConvexHttpClient).mockImplementation(function ConvexHttpClient() {
+      return {
+        setAuth: vi.fn(),
+        query: vi.fn(async () => { log.push('query'); return batches.shift() ?? empty; }),
+        mutation: vi.fn(async (fn: string, args: { s3Keys?: string[] }) => {
+          log.push(`mutation:${fn}${fn === 'rows' ? `(${(args.s3Keys ?? []).join(',')})` : ''}`);
+          if (fn === 'rows') return { s3Keys: ['pictures/a/scan.png', 'facelifts/late/output.splat'] };
+          return fn === 'final' ? { done: true, clerkId: 'user_1', s3Keys: [] } : null;
+        }),
+      } as never;
+    } as never);
+    const { POST } = await import('./route');
+    expect((await POST()).status).toBe(200);
+    expect(log).toEqual([
+      'query',
+      's3:pictures/a/scan.png,edit-images/a.png',
+      // It tells the row delete what it already removed, and removes only what is new.
+      'mutation:rows(pictures/a/scan.png,edit-images/a.png)',
+      's3:facelifts/late/output.splat',
+      'query',
+      's3:thumbnails/d.webp',
+      'mutation:final',
+      'clerk',
+    ]);
+  });
+
   test('stops with the rows intact when S3 deletion fails', async () => {
     deleteManyFromS3.mockRejectedValueOnce(new Error('AccessDenied'));
     const { POST } = await import('./route');

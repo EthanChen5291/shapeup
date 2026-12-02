@@ -45,15 +45,16 @@ describe('parseTurntableParams (fuzz)', () => {
     }
   });
 
-  // KNOWN GAP (reported, not fixed here; the page is dev-only, notFound() in production): the
-  // same-origin check is a string test (starts with '/', not '//'), but the URL parser reads a
-  // backslash as a slash and drops tabs and newlines, so `/\evil.com` and `/<TAB>/evil.com` load
-  // from another origin.
-  it.fails('KNOWN GAP: base=/\\evil.com resolves to another origin', () => {
+  // Fixed 2026-12-02 (the page is dev-only, notFound() in production): the same-origin check was a
+  // string test (starts with '/', not '//'), but the URL parser reads a backslash as a slash and
+  // drops tabs and newlines, so `/\evil.com` and `/<TAB>/evil.com` loaded from another origin. The
+  // check now asks the URL parser.
+  it('base=/\\evil.com falls back to the default (same origin)', () => {
     const p = parseTurntableParams(new URLSearchParams({ base: '/\\evil.com/head.splat' }));
     expect(new URL(p.base, ORIGIN).origin).toBe(ORIGIN);
+    expect(p.base).toBe(TURNTABLE_DEFAULTS.base);
   });
-  it.fails('KNOWN GAP: base=/<tab>/evil.com resolves to another origin', () => {
+  it('base=/<tab>/evil.com falls back to the default (same origin)', () => {
     const p = parseTurntableParams(new URLSearchParams({ base: '/\t/evil.com/head.splat' }));
     expect(new URL(p.base, ORIGIN).origin).toBe(ORIGIN);
   });

@@ -150,10 +150,9 @@ describe('pendingDeletions fuzz', () => {
   });
 });
 
-// Pinned bugs found by this fuzzer. Each `test.fails` passes while the bug is there; when the
-// source is fixed it turns red, and should then become a plain `test`.
-describe('pendingDeletions: known bugs (fuzz findings)', () => {
-  test.fails('500 exhausted rows due first hide every live row from dueRows (take(500) runs before the attempts filter)', async () => {
+// Bugs this fuzzer found, fixed 2026-12-02 and kept as tests.
+describe('pendingDeletions: bugs fuzzing found (fixed)', () => {
+  test('500 exhausted rows due first no longer hide the live rows behind them from dueRows', async () => {
     vi.setSystemTime(Date.UTC(2026, 2, 3));
     const t = convexTest(schema, modules);
     await t.run(async (ctx) => {

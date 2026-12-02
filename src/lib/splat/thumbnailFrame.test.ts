@@ -72,6 +72,15 @@ describe('isBlankFrame', () => {
     const data = frame(64, 64, (x, y) => (x === 3 && y === 3 ? [255, 255, 255, 255] : [0, 0, 0, 0]));
     expect(isBlankFrame(data, { stride: 1 })).toBe(true);
   });
+
+  it('treats a stride of 0, below 0 or NaN as 1 (it used to loop forever)', () => {
+    const head = frame(64, 64, (x, y) => ((x - 32) ** 2 + (y - 32) ** 2 < 16 * 16 ? [180 + x, 140 + y, 110, 255] : [0, 0, 0, 0]));
+    const blank = frame(64, 64, () => [0, 0, 0, 0]);
+    for (const stride of [0, -3, NaN]) {
+      expect(isBlankFrame(head, { stride })).toBe(isBlankFrame(head, { stride: 1 }));
+      expect(isBlankFrame(blank, { stride })).toBe(true);
+    }
+  });
 });
 
 describe('shouldAttemptCapture', () => {

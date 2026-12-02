@@ -10,8 +10,8 @@
 // sessions / facelifts / projects rows left and every file their rows ever named was handed back.
 //
 // Seeded: a failure names its seed; replay with FUZZ_SEED=<seed>, look harder with FUZZ_RUNS=<n>.
-// FUZZ_KNOWN_BUGS=1 also lets a build finish on a project between the batch listing and the row
-// delete (see the test.fails case below).
+// It also lets a build finish on a project between the batch listing and the row delete: the files
+// that build named are handed back by the row delete itself (fixed 2026-12-02).
 
 import { convexTest } from 'convex-test';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -21,7 +21,6 @@ import schema from './schema';
 import { fuzzRuns, fuzzSeed, rng, type Rng } from '../test/fuzz';
 
 const modules = import.meta.glob('./**/*.ts');
-const KNOWN_BUGS = process.env.FUZZ_KNOWN_BUGS === '1';
 const RUNS = fuzzRuns(10);
 const STEPS = 40;
 
@@ -126,7 +125,8 @@ async function runOnce(seedNo: number) {
         }
       } else {
         trace.push('deleteRows');
-        await me.mutation(api.users.deleteAccountRows, batch);
+        // (What it hands back, files its rows named after the batch was listed, the route deletes too.)
+        (await me.mutation(api.users.deleteAccountRows, batch))?.s3Keys.forEach((k) => handedBack.add(k));
         oldBatches.push(batch);
         batch = null;
       }
@@ -140,12 +140,18 @@ async function runOnce(seedNo: number) {
         trace.push('newProject');
         await me.mutation(api.projects.create, { name: 'late' }).catch(() => {}); // the 5-project cap may refuse
       }
-    } else if (roll < 0.68 && KNOWN_BUGS && batch?.projectIds.length) {
+    } else if (roll < 0.68 && batch?.projectIds.length) {
       // A build lands on a listed project before its row is deleted.
       const pid = r.pick(batch.projectIds);
       const j = own(leaving).job;
       trace.push(`buildLands(${j})`);
-      await t.run(async (ctx) => { if (await ctx.db.get(pid)) await ctx.db.patch(pid, { splatS3Key: `${j}/output.splat` }); });
+      // (As the route does it: the job's facelift row first (recordResult), then the project. A later
+      // build on the same project replaces its key; the earlier head is still named by its own row.)
+      await t.run(async (ctx) => {
+        if (!(await ctx.db.get(pid))) return;
+        await ctx.db.insert('facelifts', { userId: token(leaving), jobId: j.replace(/^facelifts\//, ''), splatS3Key: `${j}/output.splat` });
+        await ctx.db.patch(pid, { splatS3Key: `${j}/output.splat` });
+      });
     } else if (roll < 0.8) {
       // Someone else replays ids into deleteAccountRows (this user's, or their own leftovers).
       actor = r.pick(others);
@@ -162,7 +168,7 @@ async function runOnce(seedNo: number) {
       // A stale batch is replayed by the user (a retried request): a no-op for rows already gone.
       if (!oldBatches.length) continue;
       trace.push('replayOld');
-      await me.mutation(api.users.deleteAccountRows, r.pick(oldBatches));
+      (await me.mutation(api.users.deleteAccountRows, r.pick(oldBatches)))?.s3Keys.forEach((k) => handedBack.add(k));
     }
 
     const now = await snapshot(t);
@@ -184,7 +190,7 @@ async function runOnce(seedNo: number) {
     const listed = await me.query(api.users.accountDeletionBatch, {});
     listed.s3Keys.forEach((k) => handedBack.add(k));
     if (listed.sessionIds.length + listed.faceliftIds.length + listed.projectIds.length) {
-      await me.mutation(api.users.deleteAccountRows, { sessionIds: listed.sessionIds, faceliftIds: listed.faceliftIds, projectIds: listed.projectIds });
+      (await me.mutation(api.users.deleteAccountRows, { sessionIds: listed.sessionIds, faceliftIds: listed.faceliftIds, projectIds: listed.projectIds }))?.s3Keys.forEach((k) => handedBack.add(k));
     } else {
       const res = await me.mutation(api.users.deleteCurrentUserData, {});
       res.s3Keys.forEach((k) => handedBack.add(k));
@@ -194,7 +200,7 @@ async function runOnce(seedNo: number) {
   const end = await snapshot(t);
   expect(done, `${tag}: deletion finished`).toBe(true);
   expect(rowsOf(end, leaving), `${tag}: ${leaving} left rows behind`).toEqual([]);
-  for (const k of everNamed) expect(handedBack.has(k), `${tag}: ${k} was never handed back for deletion`).toBe(true);
+  for (const k of everNamed) expect(handedBack.has(k), `${tag}: ${k} was never handed back for deletion [${trace.join(' | ')}]`).toBe(true);
   for (const k of handedBack) expect(ownedBy(k, leaving), `${tag}: handed back ${k}, not ${leaving}'s`).toBe(true);
   await expect(me.mutation(api.users.deleteCurrentUserData, {}), tag).rejects.toThrow(/User not found/);
   expect(await me.query(api.users.accountDeletionBatch, {}), tag).toEqual({ s3Keys: [], sessionIds: [], faceliftIds: [], projectIds: [] });
@@ -220,10 +226,35 @@ describe('account deletion fuzz', () => {
   });
 });
 
-// Pinned bugs found by this fuzzer. Each `test.fails` passes while the bug is there; when the
-// source is fixed it turns red, and should then become a plain `test`.
-describe('account deletion: known bugs (fuzz findings)', () => {
-  test.fails('a build that lands between the batch listing and the row delete leaves its file in S3 with nothing pointing at it', async () => {
+// Bugs this fuzzer found, fixed 2026-12-02 and kept as tests.
+describe('account deletion: bugs fuzzing found (fixed)', () => {
+  test('deleting the account deletes the records tied to the person, and leaves everyone else\'s', async () => {
+    const t = convexTest(schema, modules);
+    const ids: Record<string, Id<'users'>> = {};
+    for (const who of ['ua', 'ub']) ids[who] = await as(t, who).mutation(api.users.getOrCreate, {});
+    await t.run(async (ctx) => {
+      for (const who of ['ua', 'ub']) {
+        await ctx.db.insert('refundRequests', { tokenIdentifier: token(who), email: `${who}@example.com`, reason: 'it was wrong', status: 'pending', createdAt: 1 });
+        await ctx.db.insert('feedback', { tokenIdentifier: token(who), rating: 4, comment: 'hi', email: `${who}@example.com`, createdAt: 1 });
+        await ctx.db.insert('redeemRedemptions', { userId: ids[who], code: 'X', tokens: 1, redeemedAt: 1 });
+        await ctx.db.insert('creditHolds', { userId: ids[who], jobId: `${who}-j`, path: 'paid', status: 'committed', createdAt: 1 });
+      }
+      await ctx.db.insert('referrals', { referrerUserId: ids.ua, referredUserId: ids.ub, referrerCode: 'UA', status: 'rewarded', createdAt: 1 });
+      await ctx.db.insert('referrals', { referrerUserId: ids.ub, referredUserId: ids.ua, referrerCode: 'UB', status: 'pending', createdAt: 1 });
+    });
+    const res = await as(t, 'ua').mutation(api.users.deleteCurrentUserData, {});
+    expect(res.done).toBe(true);
+    const left = await t.run(async (ctx) => ({
+      refunds: (await ctx.db.query('refundRequests').collect()).map((r) => r.tokenIdentifier),
+      feedback: (await ctx.db.query('feedback').collect()).map((r) => r.tokenIdentifier),
+      redemptions: (await ctx.db.query('redeemRedemptions').collect()).map((r) => r.userId),
+      holds: (await ctx.db.query('creditHolds').collect()).map((r) => r.userId),
+      referrals: (await ctx.db.query('referrals').collect()).length,
+    }));
+    expect(left).toEqual({ refunds: [token('ub')], feedback: [token('ub')], redemptions: [ids.ub], holds: [ids.ub], referrals: 0 });
+  });
+
+  test('a build that lands between the batch listing and the row delete still has its file handed back', async () => {
     const t = convexTest(schema, modules);
     await seed(t, rng(2), 'ua', false);
     const me = as(t, 'ua');
@@ -232,8 +263,8 @@ describe('account deletion: known bugs (fuzz findings)', () => {
     const listed = await me.query(api.users.accountDeletionBatch, {});
     // The worker reports back while the route is deleting the listed files from S3.
     await me.mutation(api.projects.completeBuild, { projectId: pid, jobId: 'ua-late', splatS3Key: 'facelifts/ua-late/output.splat' });
-    await me.mutation(api.users.deleteAccountRows, { sessionIds: listed.sessionIds, faceliftIds: listed.faceliftIds, projectIds: listed.projectIds });
     const handed = new Set(listed.s3Keys);
+    (await me.mutation(api.users.deleteAccountRows, { sessionIds: listed.sessionIds, faceliftIds: listed.faceliftIds, projectIds: listed.projectIds, s3Keys: listed.s3Keys })).s3Keys.forEach((k) => handed.add(k));
     for (let i = 0; i < 10; i++) {
       const res = await me.mutation(api.users.deleteCurrentUserData, {});
       res.s3Keys.forEach((k) => handed.add(k));
@@ -242,14 +273,16 @@ describe('account deletion: known bugs (fuzz findings)', () => {
     expect(handed.has('facelifts/ua-late/output.splat')).toBe(true);
   });
 
-  test.fails("pointing your default scan at another user's facelift job makes account deletion hand back their files", async () => {
+  test("pointing your default scan at another user's facelift job is refused, and deletion never hands back their files", async () => {
     const t = convexTest(schema, modules);
     await seed(t, rng(3), 'victim', false);
     await t.run(async (ctx) => ctx.db.insert('facelifts', { userId: token('victim'), jobId: 'victim-job', splatS3Key: 'facelifts/victim-job/output.splat' }));
     const mallory = as(t, 'mallory');
     await mallory.mutation(api.users.getOrCreate, {});
     // Public mutations that take any key (completeBuild on an own project does the same).
-    await mallory.mutation(api.users.setDefaultScan, { splatS3Key: 'facelifts/victim-job/output.splat' });
+    await expect(mallory.mutation(api.users.setDefaultScan, { splatS3Key: 'facelifts/victim-job/output.splat' })).rejects.toThrow(/another user/);
+    // (Rows written before that check existed: deletion still leaves their files alone.)
+    await t.run(async (ctx) => { const u = (await ctx.db.query('users').collect()).find((x) => x.tokenIdentifier === token('mallory'))!; await ctx.db.patch(u._id, { defaultScan: { splatS3Key: 'facelifts/victim-job/output.splat', updatedAt: 0 } }); });
     expect(await mallory.query(api.users.ownsSplatKey, { key: 'facelifts/victim-job/output.splat' })).toBe(false);
     const res = await mallory.mutation(api.users.deleteCurrentUserData, {});
     expect(res.s3Keys.filter((k) => k.startsWith('facelifts/victim-job/'))).toEqual([]);

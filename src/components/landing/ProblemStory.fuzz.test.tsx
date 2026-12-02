@@ -124,7 +124,7 @@ describe('ProblemStory under random scrolling (fuzz)', () => {
       expect(band.hasAttribute('data-wave-held'), label).toBe(false);
       cleanup();
     }
-  });
+  }, 120_000); // (room for FUZZ_RUNS in the hundreds; the default runs take well under a second)
 
   it('ends up the same wherever it came from: a random path to a place, and a fresh page opened at that place, agree', () => {
     const seed = fuzzSeed();
@@ -144,5 +144,5 @@ describe('ProblemStory under random scrolling (fuzz)', () => {
       expect(there, `${label}: ${steps.length} steps, ending at top ${end}`).toEqual(snapshot(fresh.band, fresh.story));
       cleanup();
     }
-  });
+  }, 120_000); // (room for FUZZ_RUNS in the hundreds; the default runs take well under a second)
 });

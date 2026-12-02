@@ -10,8 +10,7 @@
 // only changes through that user's own calls).
 //
 // Seeded: a failure names its seed; replay it with FUZZ_SEED=<seed>, look harder with
-// FUZZ_RUNS=<n> (test/fuzz.ts). FUZZ_KNOWN_BUGS=1 also drives the client-side moves that hit the
-// bugs pinned by the `test.fails` cases at the bottom (those runs are expected to go red).
+// FUZZ_RUNS=<n> (test/fuzz.ts). The bugs it found (fixed 2026-12-02) are tests at the bottom.
 
 import { convexTest } from 'convex-test';
 import { ConvexError } from 'convex/values';
@@ -24,7 +23,6 @@ import schema from './schema';
 import { fuzzRuns, fuzzSeed, rng } from '../test/fuzz';
 
 const modules = import.meta.glob('./**/*.ts');
-const KNOWN_BUGS = process.env.FUZZ_KNOWN_BUGS === '1';
 const RUNS = fuzzRuns(12);
 const STEPS = 45;
 
@@ -56,9 +54,8 @@ class Model {
       const u = this.users.get(hold.owner)!;
       if (hold.path === 'paid') u.credits += 1;
       else {
-        // As written: back into the current month bucket if it has any use. With KNOWN_BUGS the
-        // model follows the comment in creditHolds.ts instead (only into the month it came from).
-        const sameMonth = KNOWN_BUGS ? currentMonthKey(hold.createdAt) === u.monthKey : true;
+        // Only back into the month it was taken from, and only while that is still the current month.
+        const sameMonth = currentMonthKey(hold.createdAt) === currentMonthKey();
         if (u.monthKey === currentMonthKey() && u.used > 0 && sameMonth) u.used -= 1;
       }
     }
@@ -227,12 +224,6 @@ async function runOnce(seed: number) {
       const jobId = r.chance(0.6) ? started[started.length - 1] : r.pick(started);
       const b = edit ? p.edit : p.build;
       const kind = r.pick(['complete', 'fail', 'complete', 'fail', 'markImage'] as const);
-      if (KNOWN_BUGS ? false : b.jobId === jobId && b.status !== 'building' && kind !== 'markImage') {
-        // A report for a job that already finished or was reaped: the route reports each job
-        // once and inside the reaper's cutoff, so only a hand-made client call gets here
-        // (see the test.fails cases below).
-        continue;
-      }
       trace.push(`${me}.${kind}${edit ? 'Edit' : ''}(${jobId})`);
       let res: unknown;
       if (kind === 'markImage') {
@@ -251,7 +242,9 @@ async function runOnce(seed: number) {
           : complete
             ? await caller.mutation(api.projects.completeBuild, { ...args, splatS3Key: `facelifts/${jobId}/output.splat` })
             : await caller.mutation(api.projects.failBuild, { ...args, error: 'busy' });
-        const ok = b.jobId === jobId;
+        // Only a build still running can finish: a report for one already finished, failed or
+        // reaped (a retry, or a hand-made client call) changes nothing.
+        const ok = b.jobId === jobId && b.status === 'building';
         expect(res, where()).toEqual({ applied: ok });
         if (ok) {
           b.status = complete ? 'ready' : 'failed';
@@ -295,14 +288,14 @@ async function runOnce(seed: number) {
         }[move];
         await expect(call(), where()).rejects.toThrow(/Not found/);
       }
-    } else if (roll < 0.83 && KNOWN_BUGS) {
-      // Hand-made client calls the routes never make (see the test.fails cases).
+    } else if (roll < 0.83) {
+      // Hand-made client calls the routes never make: releasing a hold its build is still running.
+      // Refused: only the build itself settles it (completeBuild commits, failBuild releases).
       const p = ownProject(me);
-      const b = p.build;
+      const b = r.chance(0.5) ? p.build : p.edit;
       if (b.status === 'building' && b.jobId) {
         trace.push(`${me}.release(${b.jobId}) mid-build`);
-        await caller.mutation(api.creditHolds.release, { jobId: b.jobId });
-        m.settle(b.jobId, 'released', 'failed');
+        expect(await caller.mutation(api.creditHolds.release, { jobId: b.jobId }), where()).toEqual({ applied: false });
       }
     } else if (roll < 0.93) {
       // Time passes: seconds to minutes, past the reaper's cutoff, or into another month.
@@ -383,9 +376,8 @@ describe('creditHolds fuzz: charges, holds and the build lifecycle', () => {
   });
 });
 
-// Pinned bugs found by this fuzzer. Each `test.fails` passes while the bug is there; when the
-// source is fixed it turns red, and should then become a plain `test`.
-describe('creditHolds: known bugs (fuzz findings)', () => {
+// Bugs this fuzzer found, fixed 2026-12-02 and kept as tests.
+describe('creditHolds: bugs fuzzing found (fixed)', () => {
   async function setup() {
     vi.setSystemTime(Date.UTC(2026, 3, 10, 12));
     const t = convexTest(schema, modules);
@@ -395,20 +387,21 @@ describe('creditHolds: known bugs (fuzz findings)', () => {
     return { t, alice, projectId };
   }
 
-  test.fails('a client that releases its own hold mid-build still gets the head (a free generation)', async () => {
+  test('a client that releases its own hold mid-build is refused, so a head is never free', async () => {
     const { alice, projectId } = await setup();
     const before = (await alice.query(api.users.getMe, {}))!.credits;
     await alice.mutation(api.freeGen.consumeGeneration, { ipHash: 'ip', jobId: 'j1' });
     await alice.mutation(api.projects.startBuild, { projectId, jobId: 'j1' });
-    // From the browser console: the job id is on the project doc (projects.get).
-    await alice.mutation(api.creditHolds.release, { jobId: 'j1' });
+    // From the browser console: the job id is on the project doc (projects.get). Refused: the
+    // build is running, and only the build itself settles its hold.
+    expect(await alice.mutation(api.creditHolds.release, { jobId: 'j1' })).toEqual({ applied: false });
     // The worker finishes and the route reports it.
     expect(await alice.mutation(api.projects.completeBuild, { projectId, jobId: 'j1', splatS3Key: 'facelifts/j1/output.splat' })).toEqual({ applied: true });
     // Head delivered, so the charge should stand.
     expect((await alice.query(api.users.getMe, {}))!.credits).toBe(before - 1);
   });
 
-  test.fails('a retried consumeGeneration with the same jobId charges twice and wedges the build settle', async () => {
+  test('a retried consumeGeneration with the same jobId is refused, so it charges once and the build settles', async () => {
     const { alice, projectId } = await setup();
     const before = (await alice.query(api.users.getMe, {}))!.credits;
     await alice.mutation(api.freeGen.consumeGeneration, { ipHash: 'ip', jobId: 'dup' });
@@ -419,7 +412,7 @@ describe('creditHolds: known bugs (fuzz findings)', () => {
     expect((await alice.query(api.users.getMe, {}))!.credits).toBe(before - 1);
   });
 
-  test.fails("one user's duplicate-jobId hold makes the cron reaper throw, so nobody's stuck build is reaped", async () => {
+  test("one user's repeated jobId cannot make the cron reaper throw: everybody's stuck builds are reaped", async () => {
     const { t, alice } = await setup();
     const bob = as(t, 'bob');
     await bob.mutation(api.users.getOrCreate, {});
@@ -428,14 +421,16 @@ describe('creditHolds: known bugs (fuzz findings)', () => {
     await bob.mutation(api.projects.startBuild, { projectId: bobs, jobId: 'bob-job' });
     const ap = await alice.mutation(api.projects.create, { name: 'a2' });
     await alice.mutation(api.freeGen.consumeGeneration, { ipHash: 'ip', jobId: 'dup' });
-    await alice.mutation(api.freeGen.consumeGeneration, { ipHash: 'ip', jobId: 'dup' });
+    await expect(alice.mutation(api.freeGen.consumeGeneration, { ipHash: 'ip', jobId: 'dup' })).rejects.toThrow();
+    // (And holds already doubled up before that refusal existed are settled, not thrown on.)
+    await t.run(async (ctx) => { const u = (await ctx.db.query('users').collect()).find((x) => x.tokenIdentifier.endsWith('|alice'))!; await ctx.db.insert('creditHolds', { userId: u._id, jobId: 'dup', path: 'paid', status: 'held', createdAt: Date.now() }); });
     await alice.mutation(api.projects.startBuild, { projectId: ap, jobId: 'dup' });
     vi.setSystemTime(Date.now() + BUILD_STALE_AFTER_MS + 60_000);
     await t.mutation(internal.projects.reapStaleBuilds, {}).catch(() => {});
     expect((await bob.query(api.projects.get, { projectId: bobs }))?.buildStatus).toBe('failed');
   });
 
-  test.fails("starting a build with another user's job id lets you release their hold and queue their files for deletion", async () => {
+  test("starting a build with another user's job id is refused: their hold and files are untouched", async () => {
     const { t, alice } = await setup();
     const mallory = as(t, 'mallory');
     await mallory.mutation(api.users.getOrCreate, {});
@@ -444,14 +439,14 @@ describe('creditHolds: known bugs (fuzz findings)', () => {
     await alice.mutation(api.freeGen.consumeGeneration, { ipHash: 'ip', jobId: 'alice-job' });
     await alice.mutation(api.projects.startBuild, { projectId: ap, jobId: 'alice-job' });
     // Mallory knows the id (e.g. from a facelifts/<jobId>/ key she has seen).
-    await mallory.mutation(api.projects.startBuild, { projectId: mp, jobId: 'alice-job' });
+    await expect(mallory.mutation(api.projects.startBuild, { projectId: mp, jobId: 'alice-job' })).rejects.toThrow(/another user/);
     await mallory.mutation(api.projects.startBuild, { projectId: mp, jobId: 'mallory-job' });
     const after = await snapshot(t);
     expect(after.holds.find((h) => h.jobId === 'alice-job')?.status).toBe('held');
     expect(await t.run(async (ctx) => (await ctx.db.query('pendingDeletions').collect()).length)).toBe(0);
   });
 
-  test.fails('a free generation taken last month and released this month refunds into this month', async () => {
+  test('a free generation taken last month and released this month does not refund into this month', async () => {
     vi.setSystemTime(Date.UTC(2026, 0, 31, 23, 58));
     const t = convexTest(schema, modules);
     const alice = as(t, 'alice');

@@ -80,7 +80,8 @@ async function runOnce(seed: number) {
     let want = { limited: false, label: null as string | null, retryAfterSeconds: 0 };
     const keys: string[] = [];
     for (const rule of rules) {
-      const key = `${rule.label}:${rule.scope === 'user' ? token(who) : rule.keyHash}`;
+      // (The window is part of the key: rateLimits.ts.)
+      const key = `${rule.label}:${rule.windowMs}:${rule.scope === 'user' ? token(who) : rule.keyHash}`;
       keys.push(key);
       windowOf.set(key, rule.windowMs);
       limitOf.set(key, rule.limit);
@@ -158,29 +159,23 @@ describe('rateLimits fuzz', () => {
   });
 });
 
-// Pinned bugs found by this fuzzer. Each `test.fails` passes while the bug is there; when the
-// source is fixed it turns red, and should then become a plain `test`.
-describe('rateLimits: known bugs (fuzz findings)', () => {
+// Bugs this fuzzer found, fixed 2026-12-02 and kept as tests.
+describe('rateLimits: bugs fuzzing found (fixed)', () => {
   const FACELIFT_USER = { scope: 'user', label: 'facelift:user', limit: 5, windowMs: 10 * 60_000 } as const;
 
-  test.fails('a client can reset its own limit by calling consume with a 1 s window', async () => {
+  test('a client cannot reset its own limit by calling consume with a window of its own (the window is part of the key)', async () => {
     vi.setSystemTime(Date.UTC(2026, 6, 1));
     const t = convexTest(schema, modules);
     const me = as(t, 'me');
     for (let i = 0; i < 5; i++) await me.mutation(api.rateLimits.consume, { rules: [FACELIFT_USER] });
     expect(await me.mutation(api.rateLimits.consume, { rules: [FACELIFT_USER] })).toMatchObject({ limited: true });
-    // From the browser: the same label, a window of its own choosing (the key ignores the window).
+    // From the browser: the same label, a window of its own choosing (counted under its own key).
     vi.setSystemTime(Date.now() + 1000);
     await me.mutation(api.rateLimits.consume, { rules: [{ ...FACELIFT_USER, limit: 10_000, windowMs: 1000 }] });
     expect(await me.mutation(api.rateLimits.consume, { rules: [FACELIFT_USER] })).toMatchObject({ limited: true });
   });
 
-  test.fails("any signed-in user can use up another network's ip limit (the key hash is public)", async () => {
-    vi.setSystemTime(Date.UTC(2026, 6, 1));
-    const t = convexTest(schema, modules);
-    const victimIp = 'a1b2c3d4e5f6'; // sha256(ip).slice(0, 12): anyone can compute it
-    const rule = { scope: 'ip', label: 'facelift:ip', keyHash: victimIp, limit: 20, windowMs: 10 * 60_000 } as const;
-    for (let i = 0; i < 20; i++) await as(t, 'mallory').mutation(api.rateLimits.consume, { rules: [rule] });
-    expect(await as(t, 'victim').mutation(api.rateLimits.consume, { rules: [rule] })).toMatchObject({ limited: false });
-  });
+  // (Another network's ip limit: Convex keeps an ip rule under the key the server sends, so the
+  // protection is that nobody but the server can work that key out. It is an HMAC of the IP with a
+  // server secret: src/lib/server/rateLimit.test.ts, rateLimitKeyHash.)
 });

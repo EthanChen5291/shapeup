@@ -244,6 +244,16 @@ export default defineSchema({
   // Keys are facelifts/<jobId>/… and are only enqueued for jobs that lost;
   // keys still referenced by an active project are never enqueued.
   // See convex/pendingDeletions.ts and convex/s3Drain.ts.
+  // A Clerk sign-in id an account has moved off: getOrCreate links a second sign-in method to
+  // the account with the same verified email and moves the row onto it; a purchase made under the
+  // old id (Stripe keys it by that id) is credited to the account it points to.
+  clerkAliases: defineTable({
+    clerkId: v.string(),
+    userId: v.id("users"),
+  })
+    .index("by_clerk_id", ["clerkId"])
+    .index("by_user_id", ["userId"]),
+
   pendingDeletions: defineTable({
     s3Key: v.string(),
     reason: v.union(

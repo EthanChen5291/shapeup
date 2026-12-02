@@ -9,6 +9,8 @@ import { hairParamsValidator, lastProfileValidator } from "./validators";
 import { freeGenRemainingForUser } from "./lib/freeGen";
 import { isDisposableEmailDomain } from "./lib/disposableEmail";
 import { requireConvexAdmin } from "./lib/adminAuth";
+import { assertFaceliftKeysNotForeign, faceliftJobOf, isJobForeign } from "./creditHolds";
+import type { QueryCtx } from "./_generated/server";
 import { BIOMETRIC_CONSENT_VERSION, coversIdentityCheck } from "./lib/biometricConsent";
 
 // Plan ranking — higher index = more premium. Drives the displayed plan tier.
@@ -132,6 +134,17 @@ export const getOrCreate = mutation({
         .withIndex("by_email", (q) => q.eq("email", email))
         .first();
       if (byEmail) {
+        // The sign-in id it is moving from stays an alias of this account, so a purchase made
+        // under it (a checkout started before the switch, or Stripe retrying one) still lands
+        // here, not in a second, pending account (see addCreditsForStripeEvent).
+        if (byEmail.clerkId && byEmail.clerkId !== identity.subject) {
+          const known = await ctx.db
+            .query("clerkAliases")
+            .withIndex("by_clerk_id", (q) => q.eq("clerkId", byEmail.clerkId!))
+            .first();
+          if (!known) await ctx.db.insert("clerkAliases", { clerkId: byEmail.clerkId, userId: byEmail._id });
+          else if (known.userId !== byEmail._id) await ctx.db.patch(known._id, { userId: byEmail._id });
+        }
         await ctx.db.patch(byEmail._id, {
           tokenIdentifier: identity.tokenIdentifier,
           clerkId: identity.subject,
@@ -277,6 +290,8 @@ export const ownsSplatKey = query({
 
     const jobId = /^facelifts\/([^/]+)\/[^/]+$/.exec(key)?.[1];
     if (!jobId) return false;
+    // Someone else's job is never yours, whatever one of your rows points at.
+    if (await isJobForeign(ctx, token, jobId)) return false;
     const rows = await ctx.db
       .query("facelifts")
       .withIndex("by_job_id", (q) => q.eq("jobId", jobId))
@@ -535,6 +550,22 @@ function defaultScanKeys(keys: Set<string>, ds: Row | undefined) {
   pushFaceliftKey(keys, ds.lastSplatUrl);
 }
 
+/** The keys, less any inside another user's facelift job folder: rows hold whatever keys
+    their writes were given, and deleting this account must never hand back someone else's files. */
+async function withoutForeignJobs(ctx: Pick<QueryCtx, "db">, token: string, keys: Set<string>): Promise<string[]> {
+  const foreign = new Map<string, boolean>();
+  const out: string[] = [];
+  for (const key of keys) {
+    const job = faceliftJobOf(key);
+    if (job !== undefined) {
+      if (!foreign.has(job)) foreign.set(job, await isJobForeign(ctx, token, job));
+      if (foreign.get(job)) continue;
+    }
+    out.push(key);
+  }
+  return out;
+}
+
 /** Rows handled per account-deletion round; the API route loops until none are left. */
 export const ACCOUNT_DELETION_BATCH = 100;
 
@@ -575,7 +606,7 @@ export const accountDeletionBatch = query({
     defaultScanKeys(s3Keys, user?.defaultScan);
 
     return {
-      s3Keys: [...s3Keys],
+      s3Keys: await withoutForeignJobs(ctx, token, s3Keys),
       sessionIds: sessions.map((s) => s._id),
       faceliftIds: facelifts.map((f) => f._id),
       projectIds: projects.map((p) => p._id),
@@ -588,6 +619,8 @@ export const deleteAccountRows = mutation({
     sessionIds: v.array(v.id("sessions")),
     faceliftIds: v.array(v.id("facelifts")),
     projectIds: v.array(v.id("projects")),
+    /** The keys the caller has already deleted from S3 (the batch's). */
+    s3Keys: v.optional(v.array(v.string())),
   },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
@@ -596,21 +629,31 @@ export const deleteAccountRows = mutation({
     const total = args.sessionIds.length + args.faceliftIds.length + args.projectIds.length;
     if (total > 3 * ACCOUNT_DELETION_BATCH) throw new Error("Too many rows in one deletion batch");
 
-    // Only the caller's own rows; anything else (or already gone) is skipped.
+    // Only the caller's own rows; anything else (or already gone) is skipped. The rows are read
+    // as they are now: one that changed after the batch was listed (a build that finished in
+    // between) points at files the caller has not deleted, and those are handed back too.
+    const keys = new Set<string>();
     for (const id of args.sessionIds) {
       const row = await ctx.db.get(id);
-      if (row?.userId === token) await ctx.db.delete(id);
+      if (row?.userId !== token) continue;
+      sessionKeys(keys, row);
+      await ctx.db.delete(id);
     }
     for (const id of args.faceliftIds) {
       const row = await ctx.db.get(id);
-      if (row?.userId === token) await ctx.db.delete(id);
+      if (row?.userId !== token) continue;
+      faceliftKeys(keys, row);
+      await ctx.db.delete(id);
     }
     for (const id of args.projectIds) {
       const row = await ctx.db.get(id);
       if (row?.tokenIdentifier !== token) continue;
+      projectKeys(keys, row);
       if (row.thumbnailStorageId) await ctx.storage.delete(row.thumbnailStorageId).catch(() => {});
       await ctx.db.delete(id);
     }
+    const done = new Set(args.s3Keys ?? []);
+    return { s3Keys: (await withoutForeignJobs(ctx, token, keys)).filter((key) => !done.has(key)) };
   },
 });
 
@@ -651,7 +694,7 @@ export const deleteCurrentUserData = mutation({
       await ctx.db.delete(p._id);
     }
     if (sessions.length + facelifts.length + projects.length > 0) {
-      return { done: false, clerkId: user.clerkId, s3Keys: [...s3Keys] };
+      return { done: false, clerkId: user.clerkId, s3Keys: await withoutForeignJobs(ctx, token, s3Keys) };
     }
 
     defaultScanKeys(s3Keys, user.defaultScan);
@@ -660,12 +703,33 @@ export const deleteCurrentUserData = mutation({
       requestedAt: Date.now(),
       status: "processing",
     });
+    // The rest of what is tied to the person, so deleting the account deletes their records (as
+    // the privacy notice says): refund requests and feedback (each carries their email, username
+    // and what they wrote), code redemptions, credit holds, and referral links either way.
+    // freeGenGrants are kept: they hold only hashed device and network signals, and are what
+    // stops an account being deleted and made again to take the free generations again.
+    const personal = [
+      ...(await ctx.db.query("refundRequests").withIndex("by_token", (q) => q.eq("tokenIdentifier", token)).take(500)),
+      ...(await ctx.db.query("feedback").withIndex("by_token", (q) => q.eq("tokenIdentifier", token)).take(500)),
+      ...(await ctx.db.query("redeemRedemptions").withIndex("by_user_and_code", (q) => q.eq("userId", user._id)).take(500)),
+      ...(await ctx.db.query("creditHolds").withIndex("by_user_id_and_status", (q) => q.eq("userId", user._id)).take(500)),
+      ...(await ctx.db.query("referrals").withIndex("by_referred", (q) => q.eq("referredUserId", user._id)).take(500)),
+      ...(await ctx.db.query("referrals").withIndex("by_referrer", (q) => q.eq("referrerUserId", user._id)).take(500)),
+    ];
+    for (const row of personal) await ctx.db.delete(row._id);
+    // (And the old sign-in ids that pointed at this account: see clerkAliases.)
+    const aliases = await ctx.db
+      .query("clerkAliases")
+      .withIndex("by_user_id", (q) => q.eq("userId", user._id))
+      .take(100);
+    for (const alias of aliases) await ctx.db.delete(alias._id);
+    const owned = await withoutForeignJobs(ctx, token, s3Keys);
     await ctx.db.delete(user._id);
 
     return {
       done: true,
       clerkId: user.clerkId,
-      s3Keys: [...s3Keys],
+      s3Keys: owned,
       warning: "Legacy session rows without userId cannot be safely attributed for automatic deletion.",
     };
   },
@@ -716,6 +780,8 @@ export const setDefaultScan = mutation({
       .withIndex("by_token", (q) => q.eq("tokenIdentifier", identity.tokenIdentifier))
       .unique();
     if (!user) throw new Error("User not found");
+    // (A head of someone else's: refused, or deleting this account would hand their files back.)
+    await assertFaceliftKeysNotForeign(ctx, identity.tokenIdentifier, [args.splatS3Key, args.lastSplatUrl]);
     await ctx.db.patch(user._id, {
       defaultScan: { ...args, updatedAt: Date.now() },
     });
@@ -799,7 +865,9 @@ export const addCreditsForStripeEvent = internalMutation({
     plan: v.optional(v.union(v.literal("starter"), v.literal("popular"), v.literal("pro"))),
   },
   handler: async (ctx, args) => {
-    if (!Number.isFinite(args.amount) || args.amount <= 0) {
+    // Whole credits only: a fractional amount (Number(metadata.credits) of a bad value) let a
+    // balance be spent below zero.
+    if (!Number.isSafeInteger(args.amount) || args.amount <= 0) {
       throw new Error("Invalid credit amount");
     }
 
@@ -814,10 +882,18 @@ export const addCreditsForStripeEvent = internalMutation({
       createdAt: Date.now(),
     });
 
-    const user = await ctx.db
+    let user = await ctx.db
       .query("users")
       .withIndex("by_clerk_id", (q) => q.eq("clerkId", args.clerkId))
       .unique();
+    // A sign-in id the account has since moved off (getOrCreate's cross-method linking).
+    if (!user) {
+      const alias = await ctx.db
+        .query("clerkAliases")
+        .withIndex("by_clerk_id", (q) => q.eq("clerkId", args.clerkId))
+        .first();
+      if (alias) user = await ctx.db.get(alias.userId);
+    }
 
     if (user) {
       await ctx.db.patch(user._id, {

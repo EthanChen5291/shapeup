@@ -22,7 +22,7 @@ describe('startCheckout (fuzz)', () => {
   it('one request with what it was given; redirects to a returned URL, else null and no redirect', async () => {
     const seed = fuzzSeed();
     const bodies = ['{"url":"https://checkout.stripe.com/c/pay/cs_1"}', '{"url":""}', '{}', '{"error":"Unauthorized"}', '<html>502</html>', '', '[]', '"https://x"', '42',
-      '{"url":null}', '{"url":"/pricing?canceled=1"}'];
+      '{"url":null}', '{"url":"/pricing?canceled=1"}', 'null'];
     for (let run = 0; run < fuzzRuns(200); run++) {
       const r = rng(seed + run);
       const label = `FUZZ_SEED=${seed + run}`;
@@ -50,10 +50,9 @@ describe('startCheckout (fuzz)', () => {
     vi.unstubAllGlobals();
   });
 
-  // KNOWN BUG (reported, not fixed here): `const { url } = await res.json().catch(() => ({}))`
-  // destructures null when the body is the JSON literal null, which throws a TypeError out of
-  // startCheckout instead of returning null like every other body without a URL.
-  it.fails('KNOWN BUG: a response body of `null` throws instead of returning null', async () => {
+  // Fixed 2026-12-02: `const { url } = await res.json().catch(() => ({}))` destructured null when
+  // the body was the JSON literal null, which threw a TypeError out of startCheckout.
+  it('a response body of `null` returns null like every other body without a URL', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('null')));
     await expect(startCheckout({ source: 'x' })).resolves.toBeNull();
     vi.unstubAllGlobals();

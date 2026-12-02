@@ -92,22 +92,29 @@ describe('head measurements on random clouds (fuzz)', () => {
     }
   });
 
-  // KNOWN BUG (reported, not fixed here). A NaN coordinate passes every `<`/`>=` range test (they
-  // are all false for NaN), so the row is binned at index NaN: crownZ and hairlineZ then call
-  // .push on undefined and throw a TypeError, and the temple measurements sort the NaN in and can
-  // answer NaN (axisFitScale passes NaN on, so every hair row's x would be NaN). A FaceLift head
-  // with one NaN Gaussian would fail the whole try-on base load (QuickTryOns calls these unguarded).
+  // Fixed 2026-12-02: a NaN coordinate used to pass every `<`/`>=` "outside" test (all false for
+  // NaN), so the row was binned at index NaN (crownZ and hairlineZ threw a TypeError) or sorted
+  // into the temple percentiles (headWidthX/headCenterX answered NaN, and axisFitScale passed it
+  // on). A FaceLift head with one NaN Gaussian would have failed the whole try-on base load.
+  // Non-finite rows are now left out, like rows outside the measured band.
   const nanRow = (over: Partial<Row>): Row => ({ x: 0, y: 0.15, z: 0.4, a: 200, ...over });
-  it.fails('KNOWN BUG: crownZ throws on a row whose x is NaN (minimal input: one row, x NaN)', () => {
+  it('crownZ leaves out a row whose x is NaN (minimal input: one row, x NaN)', () => {
     expect(crownZ(pack([nanRow({ x: NaN })]))).toBeNull();
   });
-  it.fails('KNOWN BUG: hairlineZ throws on a row whose z is NaN in front of the face (minimal input: one row x -0.1, y -0.2, z NaN)', () => {
+  it('hairlineZ leaves out a row whose z is NaN in front of the face (minimal input: one row x -0.1, y -0.2, z NaN)', () => {
     expect(hairlineZ(pack([nanRow({ x: -0.1, y: -0.2, z: NaN })]))).toBeNull();
   });
-  it.fails('KNOWN BUG: headWidthX answers NaN, not null or a width, when over 2% of the temple-band rows have x NaN (10 of 120)', () => {
+  it('headWidthX and headCenterX answer finite numbers when over 2% of the temple-band rows have x NaN (10 of 120)', () => {
     const rows = Array.from({ length: 120 }, (_, i) => nanRow({ x: i < 10 ? NaN : -0.08 + (i % 17) * 0.01, y: 0, z: 0.25 }));
-    const w = headWidthX(pack(rows));
+    const w = headWidthX(pack(rows)), c = headCenterX(pack(rows));
     expect(w === null || Number.isFinite(w)).toBe(true);
+    expect(c === null || Number.isFinite(c)).toBe(true);
+    // The NaN rows are simply not there: the same answers as the 110 finite rows alone.
+    expect(w).toBe(headWidthX(pack(rows.slice(10))));
+    expect(c).toBe(headCenterX(pack(rows.slice(10))));
+  });
+  it('axisFitScale is 1 for a non-finite wearer measurement', () => {
+    for (const wearer of [NaN, Infinity, -Infinity]) expect(axisFitScale(wearer, 0.3)).toBe(1);
   });
 });
 

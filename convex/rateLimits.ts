@@ -38,7 +38,9 @@ export const consume = mutation({
       assertReasonableRule(rule.label, rule.limit, rule.windowMs);
       const subject = rule.scope === "user" ? identity.tokenIdentifier : rule.keyHash;
       if (rule.scope === "ip" && !/^[a-f0-9]{12,64}$/.test(subject)) throw new Error("Invalid rate limit key");
-      const key = `${rule.label}:${subject}`;
+      // The window is part of the key: a call that names its own window (from a browser, with a
+      // window of a second) counts in a bucket of its own, and cannot reset the server's.
+      const key = `${rule.label}:${rule.windowMs}:${subject}`;
 
       const existing = await ctx.db
         .query("rateLimits")

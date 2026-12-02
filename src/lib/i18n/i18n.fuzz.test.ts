@@ -59,20 +59,22 @@ describe('fallback for strings not in the dictionary (fuzz)', () => {
     }
   });
 
-  // KNOWN BUG (reported, not fixed here): the dictionary is an object literal, so a source string
-  // that names an Object.prototype member resolves through the prototype: translate returns a
-  // function (or Object.prototype) instead of a string, and with vars it throws (no replaceAll).
-  it.fails('KNOWN BUG: translate("es", "constructor") is the Object function, not the string "constructor"', () => {
+  // Fixed 2026-12-02: the dictionary is an object literal, and a source string that named an
+  // Object.prototype member used to resolve through the prototype (a function instead of a
+  // string; with vars it threw). Lookups now read own keys only, of the language map too.
+  it('translate("es", "constructor") is the string "constructor"', () => {
     expect(translate('es', 'constructor')).toBe('constructor');
+    expect(translate('constructor', 'Settings')).toBe('Settings');
   });
-  it.fails('KNOWN BUG: translate("es", "toString", vars) throws a TypeError', () => {
-    expect(() => translate('es', 'toString', { n: 1 })).not.toThrow();
+  it('translate("es", "toString", vars) is "toString", no throw', () => {
+    expect(translate('es', 'toString', { n: 1 })).toBe('toString');
   });
 
-  // KNOWN GAP (reported, not fixed here): placeholders are replaced one variable at a time, so a
-  // value that itself contains a later variable's placeholder is filled in too (a user-chosen name
-  // like "{n}" turns into a number).
-  it.fails('KNOWN GAP: a value containing another placeholder is expanded as well', () => {
+  // Fixed 2026-12-02: placeholders were replaced one variable at a time, so a value that itself
+  // contained a later variable's placeholder was filled in too (a user-chosen name like "{n}"
+  // turned into a number). Interpolation is now one pass over the template.
+  it('a value containing another placeholder is left as written', () => {
     expect(translate('en', 'Hi {name}, {n} left', { name: '{n}', n: 3 })).toBe('Hi {n}, 3 left');
+    expect(translate('en', 'Hi {name}', { name: '{constructor}' })).toBe('Hi {constructor}');
   });
 });

@@ -33,12 +33,11 @@ describe('reveal progress → uniform and ease (fuzz)', () => {
     expect(revealEase(1)).toBe(1);
   });
 
-  // KNOWN GAP (reported, not fixed): NaN progress is not clamped (Math.min/max pass NaN through),
-  // so the shader gets a NaN uniform and smoothstep's result is undefined. Nothing in the app is
-  // known to pass NaN; pinned so a fix shows up.
-  it.fails('KNOWN GAP: revealUniformValue(NaN) and revealEase(NaN) are NaN, not a value in range', () => {
-    expect(Number.isFinite(revealUniformValue(NaN))).toBe(true);
-    expect(Number.isFinite(revealEase(NaN))).toBe(true);
+  // Fixed 2026-12-02: NaN progress was not clamped (Math.min/max pass NaN through), so the shader
+  // got a NaN uniform and smoothstep's result was undefined. NaN now reads as 0, not started.
+  it('revealUniformValue(NaN) and revealEase(NaN) are 0, the start of the reveal', () => {
+    expect(revealUniformValue(NaN)).toBe(0);
+    expect(revealEase(NaN)).toBe(0);
   });
 });
 

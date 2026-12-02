@@ -150,29 +150,45 @@ describe('parseGaussianXYZ (fuzz)', () => {
 
   it('on corrupt and truncated files: [] or centres, never a throw (its documented answer to a file it cannot read)', async () => {
     const seed = fuzzSeed();
-    const failures: string[] = [];
     for (let run = 0; run < fuzzRuns(120); run++) {
       const r = rng(seed + run);
       const points = Array.from({ length: r.int(1, 30) }, () => [r.range(-1, 1), r.range(-1, 1), r.range(-1, 1)]);
       served = corrupt(r, gaussianPly(r, points));
-      try {
-        const got = await parseGaussianXYZ('/head.ply', r.int(1, 5));
-        expect(Array.isArray(got), `FUZZ_SEED=${seed + run}`).toBe(true);
-      } catch (err) {
-        expect(err, `FUZZ_SEED=${seed + run}`).toBeInstanceOf(Error);
-        failures.push(`FUZZ_SEED=${seed + run}: ${(err as Error).message}`);
-      }
+      const got = await parseGaussianXYZ('/head.ply', r.int(1, 5));
+      expect(Array.isArray(got), `FUZZ_SEED=${seed + run}`).toBe(true);
     }
-    // KNOWN GAP (reported, not fixed here): a body shorter than the header's vertex count makes
-    // DataView.getFloat32 throw a RangeError instead of returning []. Its one known input is
-    // pinned in the it.fails below; here a throw only has to be an Error.
-    expect(failures.every((f) => /offset|bounds|range/i.test(f)), failures.join('\n')).toBe(true);
   });
 
-  it.fails('KNOWN BUG: a truncated body rejects (RangeError) instead of returning [] like every other unreadable file', async () => {
+  // Fixed 2026-12-02: a body shorter than the header's vertex count used to make DataView.getFloat32
+  // throw a RangeError; the body length is now checked against the header first.
+  it('a truncated body resolves to [] like every other unreadable file', async () => {
     const r = rng(1);
     const good = new Uint8Array(gaussianPly(r, [[0, 0, 0], [1, 1, 1], [2, 2, 2]]));
     served = good.slice(0, good.length - 4).buffer;
     await expect(parseGaussianXYZ('/head.ply', 1)).resolves.toEqual([]);
+  });
+
+  it('a step of 0, below 0 or NaN reads every centre (it used to loop forever); a fractional one rounds down', async () => {
+    const points = [[0, 0, 0], [1, 1, 1], [2, 2, 2]];
+    served = gaussianPly(rng(2), points);
+    const all = points.map(([x, y, z]) => ({ x, y, z }));
+    for (const step of [0, -2, NaN]) await expect(parseGaussianXYZ('/head.ply', step)).resolves.toEqual(all);
+    await expect(parseGaussianXYZ('/head.ply', 2.7)).resolves.toEqual([all[0], all[2]]);
+  });
+});
+
+describe('a header that claims more vertices than the body holds', () => {
+  it('is an Error before anything is allocated, for parsePLY and parsePLYWithBBox; [] for parseGaussianXYZ', async () => {
+    const head = (n: number) => text(['ply', 'format binary_little_endian 1.0', `element vertex ${n}`, 'property double x', 'property double y', 'property double z', 'end_header', ''].join('\n'));
+    const ArrayCtor = Float32Array;
+    const made = vi.fn();
+    vi.stubGlobal('Float32Array', new Proxy(ArrayCtor, { construct(t, args) { made(args[0]); return new t(...(args as [number])); } }));
+    for (const n of [2, 1e9, 99999999999999]) {
+      served = join(head(n), new Uint8Array(24)); // room for one vertex
+      await expect(parsePLY('/x.ply')).rejects.toThrow(/body is only 24 bytes/);
+      await expect(parsePLYWithBBox('/x.ply')).rejects.toThrow(/body is only 24 bytes/);
+      await expect(parseGaussianXYZ('/x.ply', 1)).resolves.toEqual([]);
+    }
+    expect(made).not.toHaveBeenCalled();
   });
 });

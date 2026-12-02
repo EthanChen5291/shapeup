@@ -35,11 +35,17 @@ export async function POST() {
       batch.s3Keys.forEach((k) => deleted.add(k));
 
       if (batch.sessionIds.length + batch.faceliftIds.length + batch.projectIds.length > 0) {
-        await convex.mutation(api.users.deleteAccountRows, {
+        const rows = await convex.mutation(api.users.deleteAccountRows, {
           sessionIds: batch.sessionIds,
           faceliftIds: batch.faceliftIds,
           projectIds: batch.projectIds,
+          s3Keys: batch.s3Keys,
         });
+        // Files the rows pointed at by the time they were deleted, which the batch had not listed
+        // (a build that finished in between).
+        const late = (rows?.s3Keys ?? []).filter((k) => !deleted.has(k));
+        if (late.length) await deleteManyFromS3(late);
+        late.forEach((k) => deleted.add(k));
         continue;
       }
 
@@ -47,7 +53,7 @@ export async function POST() {
       // created mid-deletion and hands back their keys.
       const final = await convex.mutation(api.users.deleteCurrentUserData, {});
       const stragglers = final.s3Keys.filter((k) => !deleted.has(k));
-      await deleteManyFromS3(stragglers);
+      if (stragglers.length) await deleteManyFromS3(stragglers);
       stragglers.forEach((k) => deleted.add(k));
       finished = final.done;
       warning = final.warning;

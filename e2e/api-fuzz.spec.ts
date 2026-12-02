@@ -173,7 +173,9 @@ for (let run = 0; run < RUNS; run++) {
       }
       // (Climbing out of the prebake folder: never served, and never sent on to another host, which is how this route hands out signed storage links.)
       const away = s.location !== '' && !/^\/|^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(s.location);
-      if (s.climbs && (s.status < 300 || away)) problems.push(`${what}: served a path that climbs out of its folder${away ? `, sent on to ${s.location.slice(0, 80)}` : ''}`);
+      // (An OPTIONS preflight is Next's own empty 204 for any path: it serves nothing.)
+      const served = s.status < 300 && !(s.method === 'OPTIONS' && s.status === 204 && s.text === '');
+      if (s.climbs && (served || away)) problems.push(`${what}: served a path that climbs out of its folder${away ? `, sent on to ${s.location.slice(0, 80)}` : ''}`);
       if (s.ms > 15_000) problems.push(`${what}: took ${s.ms} ms`);
       if (problems.length >= 8) break;
     }

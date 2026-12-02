@@ -47,7 +47,8 @@ export function crownZ(bytes: ArrayBuffer | Uint8Array): number | null {
   for (let r = 0; r < n; r++) {
     const off = r * SPLAT_ROW;
     const x = dv.getFloat32(off, true), y = dv.getFloat32(off + 4, true), z = dv.getFloat32(off + 8, true);
-    if (x < X_EDGES[0] || x >= X_EDGES[nx] || y < Y_EDGES[0] || y >= Y_EDGES[ny]) continue;
+    // Written as "inside" tests so a NaN coordinate (every comparison false) is left out, not binned at NaN.
+    if (!(x >= X_EDGES[0] && x < X_EDGES[nx] && y >= Y_EDGES[0] && y < Y_EDGES[ny] && Number.isFinite(z))) continue;
     const ix = Math.floor((x - X_EDGES[0]) / CELL), iy = Math.floor((y - Y_EDGES[0]) / CELL);
     cells[Math.min(ix, nx - 1) * ny + Math.min(iy, ny - 1)].push([z, u8[off + 27] / 255]);
   }
@@ -135,7 +136,7 @@ function hairlineAtColumn(u8: Uint8Array, dv: DataView, n: number, xc: number): 
     const a = u8[off + 27] / 255;
     if (a < HAIR_MIN_ALPHA) continue;
     const x = dv.getFloat32(off, true), y = dv.getFloat32(off + 4, true), z = dv.getFloat32(off + 8, true);
-    if (Math.abs(x - xc) >= HAIR_HALF_WIDTH || y >= 0 || z < HAIR_Z_LO || z >= HAIR_Z_HI) continue;
+    if (!(Math.abs(x - xc) < HAIR_HALF_WIDTH && y < 0 && z >= HAIR_Z_LO && z < HAIR_Z_HI)) continue; // (NaN fails every test: left out)
     bins[Math.floor((z - HAIR_Z_LO) / HAIR_Z_STEP)].push([y, u8[off + 24] / 255, u8[off + 25] / 255, u8[off + 26] / 255]);
   }
   // Representative colour per bin: per-channel median of the front-most rows (null when the bin is too thin).
@@ -272,13 +273,11 @@ function templeSorted(bytes: ArrayBuffer | Uint8Array, axis: 'x' | 'y'): Float32
     const off = r * SPLAT_ROW;
     if (u8[off + 27] / 255 < TEMPLE_MIN_ALPHA) continue;
     const y = dv.getFloat32(off + 4, true), z = dv.getFloat32(off + 8, true);
-    if (z < TEMPLE_Z[0] || z >= TEMPLE_Z[1]) continue;
-    if (axis === 'x') {
-      if (y >= TEMPLE_FRONT_Y) continue;
-      vs.push(dv.getFloat32(off, true));
-    } else {
-      vs.push(y);
-    }
+    if (!(z >= TEMPLE_Z[0] && z < TEMPLE_Z[1])) continue;
+    // A NaN would sort to the end and become the 98th percentile: leave non-finite rows out.
+    const v = axis === 'x' ? dv.getFloat32(off, true) : y;
+    if ((axis === 'x' && !(y < TEMPLE_FRONT_Y)) || !Number.isFinite(v)) continue;
+    vs.push(v);
   }
   if (vs.length < TEMPLE_MIN_ROWS) return null;
   return Float32Array.from(vs).sort();
@@ -305,6 +304,6 @@ export function headCenterX(bytes: ArrayBuffer | Uint8Array): number | null {
 }
 /** Per-axis scale that sizes a cut fitted on the reference head to this one (clamped; 1 when unknown). */
 export function axisFitScale(wearer: number | null, ref: number | undefined): number {
-  if (wearer === null || ref === undefined || !(ref > 0)) return 1;
+  if (wearer === null || !Number.isFinite(wearer) || ref === undefined || !(ref > 0)) return 1;
   return Math.min(AXIS_SCALE_RANGE[1], Math.max(AXIS_SCALE_RANGE[0], wearer / ref));
 }

@@ -84,7 +84,7 @@ describe('settle reasons and the alert path', () => {
   test('every way a build ends records why its hold settled', async () => {
     const t = convexTest(schema, modules);
     const { user, projectId } = await userWithProject(t, 'bh_a');
-    for (const jobId of ['j_done', 'j_fail', 'j_super', 'j_new', 'j_stuck']) {
+    for (const jobId of ['j_done', 'j_fail', 'j_super', 'j_new', 'j_stuck', 'j_sync']) {
       await user.mutation(api.freeGen.consumeGeneration, { ipHash: 'ip', jobId });
     }
     await user.mutation(api.projects.startBuild, { projectId, jobId: 'j_done' });
@@ -93,12 +93,16 @@ describe('settle reasons and the alert path', () => {
     await user.mutation(api.projects.failBuild, { projectId, jobId: 'j_fail', error: 'busy' });
     await user.mutation(api.projects.startBuild, { projectId, jobId: 'j_super' });
     await user.mutation(api.projects.startBuild, { projectId, jobId: 'j_new' });
-    await user.mutation(api.creditHolds.release, { jobId: 'j_new' });
+    // A build still running settles only through itself: a release from the client is refused.
+    expect(await user.mutation(api.creditHolds.release, { jobId: 'j_new' })).toEqual({ applied: false });
+    // The sync path (no project build) releases a job that produced nothing.
+    await user.mutation(api.creditHolds.release, { jobId: 'j_sync' });
 
     expect((await holdFor(t, 'j_done'))!.settleReason).toBe('completed');
     expect((await holdFor(t, 'j_fail'))!.settleReason).toBe('failed');
     expect((await holdFor(t, 'j_super'))!.settleReason).toBe('superseded');
-    expect((await holdFor(t, 'j_new'))!.settleReason).toBe('failed');
+    expect((await holdFor(t, 'j_new'))!.status).toBe('held');
+    expect((await holdFor(t, 'j_sync'))!.settleReason).toBe('failed');
   });
 
   test('the reaper records stale holds and schedules an alert', async () => {

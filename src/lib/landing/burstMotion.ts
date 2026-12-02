@@ -12,11 +12,13 @@
 // they slow to a stop with no bounce back.
 
 /** From 0 to 1 over `span` ms, at full speed at once and slowing to a stop: an exponential decay
-    of speed with time constant `tau` ms, cut off at `span` and scaled to end at exactly 1. */
+    of speed with time constant `tau` ms, cut off at `span` and scaled to end at exactly 1.
+    (expm1, not 1 - exp: with tau far above the span 1 - exp rounds to 0 over 0; expm1 keeps the
+    straight line ms/span it tends to.) */
 export function snapOut(ms: number, tau: number, span: number): number {
   if (ms <= 0) return 0;
   if (ms >= span) return 1;
-  return (1 - Math.exp(-ms / tau)) / (1 - Math.exp(-span / tau));
+  return Math.expm1(-ms / tau) / Math.expm1(-span / tau);
 }
 
 /** A line's trim over time: where its piece's front and tail are, and how far its dot has gone on
@@ -59,6 +61,8 @@ export function trimKeyframes(name: string, c: Curves, creep = 0): { keyframes: 
   // (Round caps draw a dash of no length as a dot: hidden while there is nothing out yet, and once
   // a line has gone (its tail caught up with its front), unless the line is meant to be a dot.)
   const seen = (f: { tail: number; front: number; dot: number }) => (f.front < 0.05 ? 0 : c.dot || f.dot - f.tail > 0.05 ? 1 : 0);
-  const steps = frames.map((f) => `${fixed((f.ms / c.duration) * 100)}% { stroke-dasharray: ${pattern(f)}; stroke-dashoffset: ${offset(f)}; opacity: ${seen(f)}; }`).join(' ');
+  // (A line of no duration is at its end from the start: its one frame is 100%, not 0 / 0.)
+  const percent = (ms: number) => (c.duration > 0 ? (ms / c.duration) * 100 : 100);
+  const steps = frames.map((f) => `${fixed(percent(f.ms))}% { stroke-dasharray: ${pattern(f)}; stroke-dashoffset: ${offset(f)}; opacity: ${seen(f)}; }`).join(' ');
   return { keyframes: `@keyframes ${name} { ${steps} }`, rest: `stroke-dasharray: ${pattern(last)}; stroke-dashoffset: ${offset(last)}; opacity: ${seen(last)};` };
 }

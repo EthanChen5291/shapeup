@@ -34,7 +34,9 @@ export async function startCheckout({ plan, returnUrl, source }: CheckoutOptions
       : {}),
   });
 
-  const { url } = (await res.json().catch(() => ({}))) as { url?: string };
+  // (Any JSON can come back, `null` included: read the url off it without destructuring.)
+  const body = (await res.json().catch(() => null)) as { url?: string } | null;
+  const url = body?.url;
   if (url) {
     window.location.href = url;
     return url;

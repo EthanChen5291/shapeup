@@ -23,11 +23,11 @@ const PARAM_RANGES: Record<keyof HairParams, { min: number; max: number }> = {
 const REQUIRED_MODEL_PARAMS: Array<keyof HairParams> = ['topLength', 'sideLength', 'backLength', 'messiness', 'taper'];
 const OPTIONAL_MODEL_PARAMS: Array<keyof HairParams> = ['pc1', 'pc2', 'pc3', 'pc4', 'pc5', 'pc6'];
 
+/** The delimiter tags in any case and spacing (`</USER_INSTRUCTION >`): a model reads those as the tag too. */
+const DELIMITER_TAG = /<\s*\/?\s*user_instruction\s*>/gi;
+
 export function sanitizeUserInstruction(input: string): string {
-  return input
-    .replaceAll(USER_INSTRUCTION_OPEN, '[removed delimiter]')
-    .replaceAll(USER_INSTRUCTION_CLOSE, '[removed delimiter]')
-    .trim();
+  return input.replace(DELIMITER_TAG, '[removed delimiter]').trim();
 }
 
 export function buildDelimitedEditMessage(instruction: string, currentProfilePayload: unknown): string {
