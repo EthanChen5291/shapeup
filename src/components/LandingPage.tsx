@@ -1350,6 +1350,18 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
   // Which of the tried options the page shows: the shipped ones, always, in production. In
   // development a choice stored in the browser can swap one in (see useHeroLabChoice).
   const lab = heroLabView(useHeroLabChoice(process.env.NODE_ENV === 'development'));
+  // The dashboard is for the signed in, and the landing page is only shown to those who are not
+  // (the middleware sends the others on). So its two ways there, the nav's button and the
+  // closing "Try It", bring the sign-in card into view and put the cursor in its email box. (With
+  // no card on the page, as in waitlist mode, they go to the dashboard as they did.)
+  const toSignIn = () => {
+    const email = document.querySelector<HTMLInputElement>('.signup-card input[type="email"]');
+    const card = email?.closest<HTMLElement>('.signup-card');
+    if (!email || !card) { window.location.href = '/dashboard'; return; }
+    const calm = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    card.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+    email.focus({ preventScroll: true });
+  };
   const [logoHover, setLogoHover] = useState(false);
 
   if (checkoutPending) {
@@ -1375,7 +1387,12 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
   return (
     <main className="landing relative min-h-screen overflow-x-clip">
       {/* ─── Light section ─── */}
-      <div style={{ backgroundImage: 'url(/offwhitebg.webp)', backgroundSize: 'cover', backgroundPosition: 'center top', position: 'relative' }}>
+      {/* The paper is drawn at the section's width and repeated down it, not stretched to cover it:
+          the section is many windows tall (the pinned story), and `cover` blew the 1536x1024
+          picture up about nine times to reach, so its faint mottling became grey smudges
+          behind the hero, and their size changed whenever the section's height did. Never
+          narrower than 1100px, so on a phone it is not a tiny tile. */}
+      <div className="lp-paper" style={{ backgroundImage: 'url(/offwhitebg.webp)', backgroundSize: 'max(100%, 1100px) auto', backgroundPosition: 'center top', position: 'relative' }}>
       {/* Gradient blobs */}
       <div
         className="pointer-events-none absolute inset-0"
@@ -1437,7 +1454,7 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
             </Link>
           </div>
           <BouncyButton
-            onClick={() => { window.location.href = '/dashboard'; }}
+            onClick={toSignIn}
             className="btn-tomato btn-lift-half nav-geist"
             style={{ padding: '11px 22px', fontSize: 15, borderRadius: 10 }}
           >
@@ -1525,7 +1542,7 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
           {/* What we do about it, on the blue rug. */}
           <Reveal delay={120}>
             <p className="problem-bridge">
-              {t('We show you how any hairstyle looks on your face. Then, we give your barber the steps to make it happen.')}
+              {t('we show you how any hairstyle looks on your face. then, we give your barber the steps to make it happen.')}
             </p>
           </Reveal>
         </div>
@@ -1694,10 +1711,10 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
         <div style={{ textAlign: 'center', padding: '72px 0 16px' }}>
           {/* (Not on a phone: .lp-cta-line, globals.css.) */}
           <p className="landing-sub lp-cta-line" style={{ fontSize: 17, color: 'var(--char)', opacity: 0.75, margin: '0 0 20px' }}>
-            {t('Get a glimpse of the limitless possibilities.')}
+            {t('Explore the limitless possibilities.')}
           </p>
           <TraceBorderCta
-            onClick={() => { window.location.href = '/dashboard'; }}
+            onClick={toSignIn}
             variant="tomato"
             style={{
               padding: '18px 44px',

@@ -305,7 +305,7 @@ export const es: Record<string, string> = {
   '6 week recovery': '6 semanas para recuperarte',
   '$56 a visit': '$56 por visita',
   '1 in 3 unsatisfied': '1 de cada 3 insatisfechos',
-  'We show you how any hairstyle looks on your face. Then, we give your barber the steps to make it happen.':
+  'we show you how any hairstyle looks on your face. then, we give your barber the steps to make it happen.':
     'Te mostramos cómo se ve cualquier peinado en tu rostro. Luego le damos a tu barbero los pasos para lograrlo.',
   '60-sec edit': 'Edición en 60 s',
   'Typically': 'Normalmente',
@@ -318,7 +318,7 @@ export const es: Record<string, string> = {
   'text it like a friend': 'escríbelo como a un amigo',
   'Show your barber': 'Muéstrale a tu barbero',
   'your 3D preview, live': 'tu vista 3D, en vivo',
-  'Get a glimpse of the limitless possibilities.': 'Asómate a las posibilidades sin límites.',
+  'Explore the limitless possibilities.': 'Explora las posibilidades sin límites.',
   "Try It (It's Free)": 'Pruébalo (es gratis)',
   'could be.': 'podrías ser.',
   'clean & sharp': 'limpio y definido',

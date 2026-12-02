@@ -2,6 +2,8 @@
 // turn. scripts/turntable-gif.mjs drives the page frame by frame to make the README GIF and
 // the landing hero video.
 
+import { SPLAT_ROW } from '@/lib/splatMerge';
+
 export interface TurntableParams {
   base: string;   // buzz-cut try-on base .splat (same-origin)
   meta: string;   // its meta.json sidecar (viewer transform); '' = the default transform
@@ -10,6 +12,7 @@ export interface TurntableParams {
   y: number;      // world height the camera orbits and looks at
   bg: string;     // background colour (#rrggbb), or 'transparent' for a canvas with alpha
   hairAlpha: number; // extra opacity gain on the hair rows, on top of the cut's own (1 = as the studio draws it)
+  hairFloor: number | null; // hair rows below this object z are left out (stray strands on the back); null = none
 }
 
 export const TURNTABLE_DEFAULTS: TurntableParams = {
@@ -20,6 +23,7 @@ export const TURNTABLE_DEFAULTS: TurntableParams = {
   y: -0.2,
   bg: '#f6ecd8', // --biscuit: dark hair reads against it from every side
   hairAlpha: 1,
+  hairFloor: null,
 };
 
 /** Same-origin absolute paths only: the page fetches whatever the URL names. */
@@ -40,7 +44,24 @@ export function parseTurntableParams(q: URLSearchParams): TurntableParams {
     y: finite(q.get('y'), d.y),
     bg: bg === 'transparent' || (bg && /^#[0-9a-fA-F]{6}$/.test(bg)) ? bg : d.bg,
     hairAlpha: Math.min(16, Math.max(0.1, finite(q.get('alpha'), d.hairAlpha))),
+    hairFloor: ((v) => (Number.isFinite(v) ? v : d.hairFloor))(finite(q.get('floor'), NaN)),
   };
+}
+
+/**
+ * A merged try-on (the head's `headRows` rows, then the hair's: lib/splatMerge) without the hair
+ * rows whose object z is below `floor` (z is up). For a cut whose lowest strands came out lying on
+ * the wearer's back: the slicked-back cut left a clump on his shirt below the nape.
+ */
+export function dropHairBelow(merged: Uint8Array<ArrayBuffer>, headRows: number, floor: number): Uint8Array<ArrayBuffer> {
+  const n = Math.floor(merged.length / SPLAT_ROW);
+  const z = new DataView(merged.buffer, merged.byteOffset, merged.byteLength);
+  const keep: number[] = [];
+  for (let r = 0; r < n; r++) if (r < headRows || z.getFloat32(r * SPLAT_ROW + 8, true) >= floor) keep.push(r);
+  if (keep.length === n) return merged;
+  const out = new Uint8Array(keep.length * SPLAT_ROW);
+  keep.forEach((r, i) => out.set(merged.subarray(r * SPLAT_ROW, (r + 1) * SPLAT_ROW), i * SPLAT_ROW));
+  return out;
 }
 
 export interface TurntableFrame { angle: number; look: number }

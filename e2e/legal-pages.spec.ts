@@ -23,7 +23,7 @@ for (const { path, title, link } of PAGES) {
     await page.setViewportSize({ width: 1280, height: 800 });
     await open(page, path);
     await expect(page.locator('h1')).toHaveText(title);
-    // (The app's dark palette may be on, as stored: the page names its own light inks, checked below.)
+    await expect(page.locator('html')).not.toHaveClass(/dark/); // a light-only route (lib/theme), and its own inks are light too:
     const seen = await page.evaluate(() => {
       const css = (sel: string) => getComputedStyle(document.querySelector(sel)!);
       const lum = (rgb: string) => { const [r, g, b] = rgb.match(/[\d.]+/g)!.map(Number); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
@@ -80,4 +80,26 @@ test('the links at the foot go from one page to the next, and the brand goes hom
   await expect(page.getByRole('button', { name: 'Delete my account and data' })).toBeDisabled();
   await page.getByRole('link', { name: 'ShapeUp home' }).click();
   await expect(page).toHaveURL(/\/$/);
+});
+
+test('signed out, the delete box has the sign-in card in it: light buttons whatever the theme, inside the box, and the page does not jump to it', async ({ page }) => {
+  await open(page, '/delete-my-data');
+  const box = page.locator('.legal-delete');
+  const google = box.getByRole('button', { name: /Continue with Google/ });
+  await expect(google).toBeVisible({ timeout: 25_000 });
+  await expect(box.getByText('Sign in first so ShapeUp can identify which account to delete.')).toBeVisible();
+  await expect(box.getByPlaceholder(/email/i)).toBeVisible();
+  // The card has no paper, edge or shadow of its own in the box, and its buttons are the light ones.
+  const card = box.locator('.signup-card');
+  expect(await card.evaluate((el) => { const s = getComputedStyle(el); return [s.backgroundColor, s.borderTopWidth, s.boxShadow, s.paddingTop]; })).toEqual(['rgba(0, 0, 0, 0)', '0px', 'none', '0px']);
+  await expect(google).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  // It is inside the box, no wider than it.
+  const [outer, inner] = await Promise.all([box.boundingBox(), card.boundingBox()]);
+  expect(inner!.x).toBeGreaterThanOrEqual(outer!.x);
+  expect(inner!.x + inner!.width).toBeLessThanOrEqual(outer!.x + outer!.width + 0.5);
+  // Its email box did not take the focus, so the page is still at its top.
+  expect(await page.evaluate(() => [scrollY, document.activeElement?.tagName])).toEqual([0, 'BODY']);
+  // The rest of the box is as it was: the field is there and the button cannot be pressed.
+  await expect(page.getByLabel('Type DELETE to confirm')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Delete my account and data' })).toBeDisabled();
 });

@@ -23,6 +23,9 @@ describe('resolveDark', () => {
   it('keeps the contact page light regardless of preference', () => {
     expect(resolveDark('dark', '/contact', true)).toBe(false);
   });
+  it('keeps the legal pages light regardless of preference', () => {
+    for (const path of ['/privacy', '/terms', '/biometric-notice', '/delete-my-data']) expect(resolveDark('dark', path, true), path).toBe(false);
+  });
 });
 
 /** Run the pre-paint script against a fake browser and return whether it added `.dark`. */

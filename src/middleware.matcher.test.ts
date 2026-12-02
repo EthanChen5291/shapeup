@@ -39,3 +39,33 @@ describe('landing redirect', () => {
     expect(await run('/pricing', 'user_1')).toBeUndefined();
   });
 });
+
+describe('the dashboard is for the signed in', () => {
+  const run = async (path: string, userId: string | null) => {
+    const { NextRequest } = await import('next/server');
+    const mw = (await import('./middleware')).default as unknown as (auth: () => Promise<{ userId: string | null }>, req: InstanceType<typeof NextRequest>) => Promise<Response | undefined>;
+    return mw(async () => ({ userId }), new NextRequest(`https://shapeup.test${path}`));
+  };
+
+  it('sends a signed-out visitor who asks for it to the landing page, keeping the query', async () => {
+    for (const [asked, sent] of [['/dashboard', '/'], ['/dashboard?ref=abc', '/?ref=abc'], ['/dashboard/anything', '/']]) {
+      const res = await run(asked, null);
+      expect(res?.status, asked).toBe(307);
+      expect(res?.headers.get('location'), asked).toBe(`https://shapeup.test${sent}`);
+    }
+  });
+
+  it('lets the signed in through, and is about the dashboard only', async () => {
+    expect(await run('/dashboard', 'user_1')).toBeUndefined();
+    expect(await run('/dashboard?ref=abc', 'user_1')).toBeUndefined();
+    // (Other pages are open as before, signed in or not; a path that only begins like it is not it.)
+    for (const path of ['/pricing', '/contact', '/delete-my-data', '/studio/abc', '/dashboards']) expect(await run(path, null), path).toBeUndefined();
+  });
+
+  it('with the landing\'s own redirect it cannot go round in a ring: each visitor is sent one way at most', async () => {
+    for (const userId of ['user_1', null]) {
+      const first = await run('/', userId), second = await run('/dashboard', userId);
+      expect([first, second].filter(Boolean)).toHaveLength(1);
+    }
+  });
+});

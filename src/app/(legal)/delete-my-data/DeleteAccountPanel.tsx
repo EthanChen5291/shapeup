@@ -2,6 +2,7 @@
 
 import { useUser } from '@clerk/nextjs';
 import { useState } from 'react';
+import SignUpWidget from '@/components/SignUpWidget';
 
 export function DeleteAccountPanel() {
   const { isSignedIn } = useUser();
@@ -33,10 +34,15 @@ export function DeleteAccountPanel() {
         This attempts to delete your Convex account records, owned project/session metadata, S3 scan images and derived
         PLY/SPLAT assets, then your Clerk account. Type DELETE to confirm.
       </p>
-      {!isSignedIn && (
-        <p className="legal-delete__note">
-          Sign in first so ShapeUp can identify which account to delete.
-        </p>
+      {/* Signed out (and known to be: not while it is still being found out), the way in is here,
+          in the box: signing in comes back to this page, and the rest of the box wakes up. */}
+      {isSignedIn === false && (
+        <div className="legal-delete__signin">
+          <p className="legal-delete__note">
+            Sign in first so ShapeUp can identify which account to delete.
+          </p>
+          <SignUpWidget large onEnter={() => {}} redirectUrlComplete="/delete-my-data" focusEmail={false} />
+        </div>
       )}
       <label className="legal-delete__field">
         <span className="legal-delete__label">Type DELETE to confirm</span>

@@ -2,8 +2,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-const auth = vi.hoisted(() => ({ isSignedIn: true }));
+const auth = vi.hoisted(() => ({ isSignedIn: true as boolean | undefined }));
 vi.mock('@clerk/nextjs', () => ({ useUser: () => auth }));
+// (The sign-in card is its own component, with its own tests: here, only that it is put in the box, and how.)
+vi.mock('@/components/SignUpWidget', () => ({
+  default: (props: { large?: boolean; redirectUrlComplete?: string; focusEmail?: boolean }) => (
+    <div data-testid="sign-in-card" data-large={String(props.large)} data-back={props.redirectUrlComplete} data-focus={String(props.focusEmail)} />
+  ),
+}));
 
 import { DeleteAccountPanel } from './DeleteAccountPanel';
 
@@ -24,16 +30,31 @@ describe('DeleteAccountPanel', () => {
     expect(button().disabled).toBe(false);
   });
 
-  it('signed out, it says to sign in first and cannot be pressed even with the word typed', () => {
+  it('signed out, it says to sign in first, has the sign-in card in the box, and cannot be pressed even with the word typed', () => {
     auth.isSignedIn = false;
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
-    render(<DeleteAccountPanel />);
+    const { container } = render(<DeleteAccountPanel />);
     expect(screen.getByText('Sign in first so ShapeUp can identify which account to delete.')).toBeTruthy();
+    // The card is inside the box, after the line that says why; signing in comes back to this page, and it does not take the focus.
+    const card = screen.getByTestId('sign-in-card');
+    expect(container.querySelector('.legal-delete .legal-delete__signin')!.contains(card)).toBe(true);
+    expect(card.previousElementSibling!.className).toBe('legal-delete__note');
+    expect([card.dataset.large, card.dataset.back, card.dataset.focus]).toEqual(['true', '/delete-my-data', 'false']);
     fireEvent.change(field(), { target: { value: 'DELETE' } });
     expect(button().disabled).toBe(true);
     fireEvent.click(button());
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('signed in, or while that is still being found out, there is no sign-in card and no line about signing in', () => {
+    for (const state of [true, undefined]) {
+      auth.isSignedIn = state;
+      const { unmount } = render(<DeleteAccountPanel />);
+      expect(screen.queryByTestId('sign-in-card'), String(state)).toBeNull();
+      expect(screen.queryByText(/Sign in first/)).toBeNull();
+      unmount();
+    }
   });
 
   it('pressed, it asks the server once and says what happened', async () => {

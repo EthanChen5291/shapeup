@@ -19,6 +19,18 @@ export default clerkMiddleware(async (auth, req) => {
     }
   }
 
+  // The dashboard is for people who are signed in. Anyone else who asks for it is sent to the
+  // landing page, where the sign-in card is (query kept: a ?ref= code is still captured once
+  // they are in). Decided here, on the server, so the dashboard never renders for them.
+  if (req.nextUrl.pathname === '/dashboard' || req.nextUrl.pathname.startsWith('/dashboard/')) {
+    const { userId } = await auth();
+    if (!userId) {
+      const dest = req.nextUrl.clone();
+      dest.pathname = '/';
+      return NextResponse.redirect(dest);
+    }
+  }
+
   if (isAdminRoute(req)) {
     const { userId } = await auth();
     console.log('[admin-mw]', req.nextUrl.pathname, 'userId=', userId, 'isAdmin=', isAdminUserId(userId));

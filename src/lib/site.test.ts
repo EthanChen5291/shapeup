@@ -109,7 +109,7 @@ describe('the heavy display serif is fetched early only where a page opens on it
     expect(preload).toContain('preload: true');
   });
 
-  it.each(['dashboard/layout.tsx', 'studio/layout.tsx', 'barber/layout.tsx', 'pricing/layout.tsx', '(legal)/layout.tsx', 'for-barbers/page.tsx'])('%s imports it', (file) => {
+  it.each(['dashboard/layout.tsx', 'studio/layout.tsx', 'barber/layout.tsx', 'pricing/layout.tsx', 'for-barbers/page.tsx'])('%s imports it', (file) => {
     expect(read(`src/app/${file}`)).toContain("import '@/lib/preloadFraunces';");
   });
 

@@ -8,6 +8,7 @@ vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: str
 
 import { LEGAL_LINKS, LegalShell, longDate } from './LegalShell';
 import { legalPages, legalSlugs } from './legalPages';
+import { LIGHT_ONLY_ROUTES, resolveDark } from '@/lib/theme';
 
 afterEach(cleanup);
 
@@ -57,6 +58,13 @@ describe('the legal pages\' look', () => {
     for (const ink of ['--ink: #2a201a', '--char: #4a3a2e', '--cream: #fff8ea', '--biscuit: #f6ecd8', '--tomato: #d94e3a']) expect(page).toContain(ink);
     expect(page).toContain('color-scheme: light');
     expect(css.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/\.dark/); // no dark rules of its own
+  });
+
+  it('and every one of them is a light-only route, so the page behind the paper is light as well', () => {
+    for (const path of [...legalSlugs.map((slug) => `/${slug}`), '/delete-my-data']) {
+      expect(LIGHT_ONLY_ROUTES.has(path), path).toBe(true);
+      expect(resolveDark('dark', path, true), path).toBe(false);
+    }
   });
 
   it('the title is the landing\'s heavy Geist and the text Montserrat in a column narrow enough to read; no serif, no italics, no capitals', () => {

@@ -34,7 +34,8 @@
 // --front 0.85 (the half of the turn that faces the visitor at this share of the curve's speed; 1 = the
 // curve as it is, and what --slow 0 gets unless told otherwise)
 // --size 788 (clip height; the frames are rendered at the clip's own size)  --page "fov=44&y=0.05" (framing, see turntable.ts)
-// --alpha 1.5 (hair opacity gain; 1 = as the studio draws it)  --crf 24  --url http://localhost:3000
+// --alpha 1.5 (hair opacity gain; 1 = as the studio draws it; a clip's own `alpha` in CLIPS wins over it;
+// a clip's `floor` leaves out its hair below that object z)  --crf 24  --url http://localhost:3000
 // --keep dir (keep the PNG frames there; a rerun with the same --turn, --slow, --round, --front and --size resumes from them)
 
 import { execFileSync } from 'node:child_process';
@@ -56,7 +57,9 @@ const CLIPS = [
   { file: 'face1a', base: BUZZ, look: 'm-middlepart_darkbrown' },
   { file: 'face1b', base: BUZZ, look: 'm-messytextured_platinum' },
   { file: 'face1c', base: BUZZ, look: 'm-curlymop_lightbrown' },
-  { file: 'face1d', base: BUZZ, look: 'm-slickedback_silver' },
+  // Denser than the others (at 1.5 the scalp showed through the grey), and without the clump of its
+  // lowest strands that lay on his back below the nape (hair below object z -0.63; the nape ends at -0.62).
+  { file: 'face1d', base: BUZZ, look: 'm-slickedback_silver', alpha: 2, floor: -0.63 },
   { file: 'face1e', base: BUZZ, look: 'm-mullet_jetblack' },
   { file: 'face1f', base: BUZZ, look: 'm-longcurls_darkbrown' },
   { file: 'face1g', base: BUZZ, look: 'm-manbun_jetblack' },
@@ -137,7 +140,9 @@ const keepDir = opt('keep', null);
 const only = (opt('only', '') || '').split(',').filter(Boolean);
 const clips = CLIPS.filter((c) => !only.length || only.includes(c.file));
 if (!clips.length) throw new Error(`--only is any of: ${CLIPS.map((c) => c.file).join(', ')}`);
-const pageQuery = [`alpha=${opt('alpha', '1.5')}`, 'bg=transparent', opt('page', 'fov=44&y=0.05')].join('&');
+const pageQuery = ['bg=transparent', opt('page', 'fov=44&y=0.05')].join('&');
+/** The stage's hair settings for a clip, as query parameters. */
+const hairOf = (clip) => `alpha=${clip.alpha ?? opt('alpha', '1.5')}${clip.floor === undefined ? '' : `&floor=${clip.floor}`}`;
 
 const work = keepDir ? resolve(keepDir) : mkdtempSync(join(tmpdir(), 'step-clips-'));
 mkdirSync(work, { recursive: true });
@@ -159,16 +164,16 @@ try {
   let blank = '';
   let openBase = '';
   /** Load the stage with one head and learn what an empty canvas looks like. Also how a capture recovers when the dev server reloads the page under it. */
-  const open = async (base) => {
+  const open = async (base, hair) => {
     openBase = '';
-    await page.goto(`${origin}/lab/turntable?size=${size}&base=${base}&meta=&${pageQuery}`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${origin}/lab/turntable?size=${size}&base=${base}&meta=&${hair}&${pageQuery}`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => !!window.__turntable || /^failed/.test(document.querySelector('[data-testid="turntable-status"]')?.textContent ?? ''), null, { timeout: 180_000 });
     const status = await page.textContent('[data-testid="turntable-status"]');
     if (status?.startsWith('failed')) throw new Error(status);
     await page.waitForFunction(() => window.__turntable.png().length > 100);
     await page.waitForTimeout(300);
     blank = await page.evaluate(() => window.__turntable.png());
-    openBase = base;
+    openBase = `${base}|${hair}`;
   };
   /** Pose the head, then wait until the picture has stopped changing (splat loaded and re-sorted). */
   const settle = async (look, angle) => {
@@ -188,7 +193,7 @@ try {
   const shoot = async (clip, angle) => {
     for (let attempt = 1; ; attempt++) {
       try {
-        if (openBase !== clip.base) await open(clip.base);
+        if (openBase !== `${clip.base}|${hairOf(clip)}`) await open(clip.base, hairOf(clip));
         return await settle(clip.look, angle);
       } catch (err) {
         if (attempt >= 4) throw err;

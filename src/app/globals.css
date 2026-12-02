@@ -2960,60 +2960,6 @@ button.reel-send:hover svg.reel-ring { scale: 0.89; }
   box-shadow: 0 40px 100px -28px rgba(0,0,0,0.55), 0 0 28px 6px rgba(80,150,255,0.4), 0 0 0 1px rgba(80,150,255,0.6);
 }
 
-/* ── Legal page prose ─────────────────────────────────────── */
-.legal-prose h2 {
-  font-family: var(--font-fraunces), Georgia, serif;
-  font-variation-settings: 'SOFT' 40, 'WONK' 1, 'opsz' 72;
-  font-style: italic;
-  font-size: 1.375rem;
-  line-height: 1.3;
-  color: var(--ink);
-  margin-top: 2.25rem;
-  margin-bottom: 0.625rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid rgba(42, 32, 26, 0.12);
-}
-.legal-prose h2:first-child {
-  margin-top: 0.25rem;
-}
-.legal-prose p {
-  margin-bottom: 1rem;
-  line-height: 1.75;
-}
-.legal-prose p:last-child {
-  margin-bottom: 0;
-}
-.legal-prose ul {
-  list-style: none;
-  padding: 0;
-  margin-bottom: 1.25rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-.legal-prose ul:last-child {
-  margin-bottom: 0;
-}
-.legal-prose li {
-  display: flex;
-  gap: 0.625rem;
-  line-height: 1.65;
-}
-.legal-prose li::before {
-  content: '—';
-  flex-shrink: 0;
-  color: var(--smoke);
-  margin-top: 0.05em;
-}
-.legal-prose a {
-  color: var(--ink);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-}
-.legal-prose a:hover {
-  opacity: 0.6;
-}
 /* ════════════════════════════════════════════════════════════════
    SHAPE UP — dashboard + live selfie revamp (append to globals.css)
    ════════════════════════════════════════════════════════════════ */

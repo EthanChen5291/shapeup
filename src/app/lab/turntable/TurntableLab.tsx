@@ -13,7 +13,7 @@ import { resolvePrebakeTransform } from '@/data/prebakeTransforms';
 import { createMergeCore } from '@/lib/prebakeMergeCore';
 import { axisFitScale, crownZ, hairlineFit, hairlineZ, headCenterX, headDepthY, headWidthX } from '@/lib/splatFit';
 import { parseSplatMeta, viewerTransform, type ViewerTransform } from '@/lib/splatMeta';
-import { parseTurntableParams, type TurntableParams } from './turntable';
+import { dropHairBelow, parseTurntableParams, type TurntableParams } from './turntable';
 
 /** The studio camera's distance from the orbit target (HairScene DEFAULT_CAMERA_POS). */
 const CAMERA_DISTANCE = 7.8;
@@ -93,7 +93,9 @@ function Stage({ params }: { params: TurntableParams }) {
           opts: { k: tf.scale / vt.scale, kx, ky, centerX, dx: tf.dx * kx, dy: tf.dy * ky, dz: tf.dz, zFit, alpha: tf.alpha * params.hairAlpha, headAlpha: tf.headAlpha },
         });
         if (res.type === 'error') throw new Error(res.message);
-        return URL.createObjectURL(new Blob([res.bytes], { type: 'application/octet-stream' }));
+        // ?floor=: hair below it left out (a capture's fix for strands lying on the back; the studio keeps them).
+        const kept = params.hairFloor === null ? res.bytes : dropHairBelow(new Uint8Array(res.bytes), bytes.byteLength / 32, params.hairFloor);
+        return URL.createObjectURL(new Blob([kept], { type: 'application/octet-stream' }));
       };
 
       window.__turntable = {

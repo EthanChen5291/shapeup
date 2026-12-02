@@ -11,9 +11,9 @@ test('the trust strip is gone from the page\'s foot: no cards, and none of its t
   await expect(page.getByText(/no risk/i)).toHaveCount(0);
 });
 
-test('the line over the mid-page button invites a glimpse of the possibilities', async ({ page }) => {
+test('the line over the mid-page button invites exploring the possibilities', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  const line = page.getByText('Get a glimpse of the limitless possibilities.', { exact: true });
+  const line = page.getByText('Explore the limitless possibilities.', { exact: true });
   await line.scrollIntoViewIfNeeded();
   await expect(line).toBeVisible();
   await expect(page.getByText('Ready to see your next cut?')).toHaveCount(0);

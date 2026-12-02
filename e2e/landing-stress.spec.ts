@@ -168,9 +168,9 @@ test.describe('on a phone', () => {
   test('the line over the mid-page button is not shown (the button is enough), though a laptop has it', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await ready(page);
-    await expect(page.getByText('Get a glimpse of the limitless possibilities.')).toBeHidden();
+    await expect(page.getByText('Explore the limitless possibilities.')).toBeHidden();
     await page.setViewportSize({ width: 1280, height: 900 });
-    await expect(page.getByText('Get a glimpse of the limitless possibilities.')).toBeVisible();
+    await expect(page.getByText('Explore the limitless possibilities.')).toBeVisible();
   });
 
   test('the demo\'s last words stand centred under the sent bubble', async ({ page }) => {
@@ -259,3 +259,29 @@ test('the wave into the dark foot has no seam: its dark fades out over the dark 
     expect(seen.sideways).toBeLessThanOrEqual(0);
   }
 });
+
+// The paper behind the light section (the hero and all under it) is a 1536x1024 picture with a
+// faint mottling. Stretched to cover the whole section (many windows tall, the pinned story in
+// it) it was drawn about nine times its size, and the mottling showed as grey smudges behind
+// the hero. It is drawn at the section's width and repeated instead.
+for (const [name, width, height] of [['a laptop', 1440, 820], ['a phone', 390, 844]] as const) {
+  test(`on ${name} the paper behind the hero is drawn near its own size, not blown up to the section's height`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const paper = page.locator('.lp-paper');
+    await expect(paper).toBeAttached({ timeout: 25_000 });
+    const seen = await paper.evaluate((el) => {
+      const style = getComputedStyle(el), box = el.getBoundingClientRect();
+      return { size: style.backgroundSize, image: style.backgroundImage, wide: box.width, tall: box.height };
+    });
+    expect(seen.image).toContain('offwhitebg.webp');
+    expect(seen.size).not.toBe('cover');
+    expect(seen.size).toMatch(/^max\(100%, 1100px\)( auto)?$/); // (browsers differ on writing the `auto` out)
+    // How much the picture is enlarged: by its width alone, whatever the section's height.
+    const drawn = Math.max(seen.wide, 1100);
+    expect(drawn / 1536).toBeLessThan(1.5);
+    // (Covering the section would have needed this much, which is what made the smudges.)
+    expect(seen.tall / 1024).toBeGreaterThan(4);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  });
+}

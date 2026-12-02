@@ -12,6 +12,9 @@ export interface SignUpWidgetProps {
   large?: boolean;
   onBeforeGoogleRedirect?: () => void;
   redirectUrlComplete?: string;
+  /** Whether the email box takes the focus as the card comes (the large card; default yes). Not
+      where the card is part of a longer page: taking the focus would scroll the page to it. */
+  focusEmail?: boolean;
 }
 
 // Apple sign-in is not enabled in the production Clerk instance yet, so the button
@@ -21,7 +24,7 @@ export function appleSignInShown(): boolean {
   return process.env.NEXT_PUBLIC_APPLE_SIGN_IN === 'on' || process.env.NODE_ENV === 'development';
 }
 
-export default function SignUpWidget({ onEnter, large = false, onBeforeGoogleRedirect, redirectUrlComplete = '/' }: SignUpWidgetProps) {
+export default function SignUpWidget({ onEnter, large = false, onBeforeGoogleRedirect, redirectUrlComplete = '/', focusEmail = true }: SignUpWidgetProps) {
   const t = useT();
   const { signUp, setActive } = useSignUp();
   const { signIn } = useSignIn();
@@ -427,7 +430,7 @@ export default function SignUpWidget({ onEnter, large = false, onBeforeGoogleRed
           {large ? (
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: s.formGap }}>
               <input
-                autoFocus type="email" autoComplete="email"
+                autoFocus={focusEmail} type="email" autoComplete="email"
                 value={email}
                 onChange={e => { setEmail(e.target.value); setError(''); }}
                 placeholder={t('Enter your email')}

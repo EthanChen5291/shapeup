@@ -8,7 +8,12 @@ export const SETTINGS_STORAGE_KEY = 'shapeup_settings';
 // Public marketing surfaces always render in the warm light palette — dark mode
 // is an in-app preference and must never bleed onto the landing page (a returning
 // signed-out user can still have `theme: 'dark'` persisted in localStorage).
-export const LIGHT_ONLY_ROUTES: ReadonlySet<string> = new Set(['/', '/contact']);
+// The legal pages are reached from the landing's footer and wear its look, so they stay light too:
+// every slug in app/(legal)/legalPages, and Delete my data (app/(legal)/LegalShell.test holds the list to them).
+export const LIGHT_ONLY_ROUTES: ReadonlySet<string> = new Set([
+  '/', '/contact',
+  '/privacy', '/terms', '/accessibility', '/acceptable-use', '/cookies', '/biometric-notice', '/delete-my-data',
+]);
 
 /** Decide whether `<html>` should carry the `dark` class. Pure; shared by the
  * React effect and the pre-paint script (keep `THEME_INIT_SCRIPT` in sync). */

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { TURNTABLE_DEFAULTS, parseTurntableParams, turntableFrame } from './turntable';
+import { TURNTABLE_DEFAULTS, dropHairBelow, parseTurntableParams, turntableFrame } from './turntable';
 
 describe('parseTurntableParams', () => {
   test('falls back to the defaults', () => {
@@ -9,6 +9,12 @@ describe('parseTurntableParams', () => {
   test('reads a framing from the URL and ignores garbage', () => {
     const p = parseTurntableParams(new URLSearchParams('size=480&fov=abc&y=0.3&bg=%23ffffff&base=/lab/other.splat&meta=&alpha=3'));
     expect(p).toEqual({ ...TURNTABLE_DEFAULTS, size: 480, y: 0.3, bg: '#ffffff', base: '/lab/other.splat', meta: '', hairAlpha: 3 });
+  });
+
+  test('takes a hair floor, and none for garbage', () => {
+    expect(parseTurntableParams(new URLSearchParams('floor=-0.63')).hairFloor).toBe(-0.63);
+    expect(parseTurntableParams(new URLSearchParams('floor=low')).hairFloor).toBeNull();
+    expect(TURNTABLE_DEFAULTS.hairFloor).toBeNull();
   });
 
   test('takes a transparent background', () => {
@@ -47,5 +53,26 @@ describe('turntableFrame', () => {
     const looks = Array.from({ length: 100 }, (_, i) => turntableFrame(i, 100, 7).look);
     expect(Math.max(...looks)).toBe(6);
     expect(new Set(looks).size).toBe(7);
+  });
+});
+
+describe('dropHairBelow', () => {
+  /** A merged cloud: rows with these z values (the first `head` of them the head's), each tagged by its alpha byte. */
+  const cloud = (zs: number[]) => {
+    const out = new Uint8Array(zs.length * 32);
+    const view = new DataView(out.buffer);
+    zs.forEach((z, i) => { view.setFloat32(i * 32 + 8, z, true); out[i * 32 + 27] = i; });
+    return out;
+  };
+  const tags = (bytes: Uint8Array) => Array.from({ length: bytes.length / 32 }, (_, i) => bytes[i * 32 + 27]);
+
+  test('leaves out only the hair rows below the floor; the head keeps every row, however low', () => {
+    const merged = cloud([-0.9, 0.2, -0.8, 0.1, -0.6, -0.7]); // head: rows 0-1; hair: rows 2-5
+    expect(tags(dropHairBelow(merged, 2, -0.63))).toEqual([0, 1, 3, 4]);
+  });
+
+  test('hands back the same bytes when nothing is below it', () => {
+    const merged = cloud([-0.9, 0.2, 0.1]);
+    expect(dropHairBelow(merged, 1, -0.63)).toBe(merged);
   });
 });
