@@ -22,6 +22,7 @@
     "typecheck": "tsc --noEmit --incremental false",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:fuzz": "playwright test e2e/landing-scroll-fuzz.spec.ts e2e/api-fuzz.spec.ts e2e/ui-monkey.spec.ts --workers=1",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "prebake:upload": "node scripts/upload-prebakes.mjs",

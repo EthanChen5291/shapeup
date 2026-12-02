@@ -28,6 +28,12 @@ abstractions or dependencies a feature doesn't need.
   before calling work complete. Report failures with output; don't claim green
   unverified.
 - Don't deploy or push unless asked.
+- **Fuzz tests:** `*.fuzz.test.ts(x)` run in `npm test` (seeded via `test/fuzz.ts`: a
+  fixed seed on CI, a fresh one locally; every failure names `FUZZ_SEED=…` to replay it,
+  `FUZZ_RUNS=…` looks harder). The browser fuzzers (landing scroll, API routes, a monkey on
+  every public page; all writes blocked) need a dev server: `PLAYWRIGHT_PORT=3000 npm run
+  test:fuzz`. A `test.fails` in a fuzz file pins a known source bug: when you fix the bug,
+  make it a plain `test`.
 
 <!-- BEGIN @agent-native/skills -->
 ## Efficient Fable
