@@ -19,7 +19,7 @@
 //
 // With motion reduced nothing plays or types itself: each press shows the next cut's still.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { CLIP_NAMES, REEL_LOOKS, ReelBurst, stillOf, useClipBlobs, useOnScreen, type ReelStyle } from '@/components/HowItWorksReel';
 import { clipAngleAt, clipTimeAt } from '@/lib/demoScript';
 import { useT } from '@/lib/i18n';
@@ -50,6 +50,17 @@ const RACK = 7;
 const URLS = CLIP_NAMES.map((name) => `/landing_face1/${name}.mp4`);
 const ease = (t: number) => t * t * (3 - 2 * t);
 
+/** The send button's ring: a gradient of five stops (bottom left to top right), one set after
+    another, the next on every press (the first is Instagram's own). */
+export const RING_GRADIENTS: string[][] = [
+  ['#feda75', '#fa7e1e', '#d62976', '#962fbf', '#4f5bd5'], // Instagram
+  ['#7ee8fa', '#45b3f5', '#4f7cf7', '#7a5af5', '#b154f0'], // ocean
+  ['#d4fc79', '#7ed957', '#2fb8a0', '#2a8fd8', '#3f5bd8'], // lime to sea
+  ['#ffd36e', '#ff9a5a', '#ff6b6b', '#e8487f', '#b23a8f'], // sunset
+  ['#ffc2e2', '#ff7eb6', '#e0479e', '#9d3fd1', '#5b3cc4'], // berry
+  ['#fff07c', '#ffc93c', '#ff8f3c', '#f25c2a', '#c7362a'], // ember
+];
+
 /** How long the send button's "this works, try it" moment lasts (ms): long enough to grow, be seen, and no longer. */
 export const SEND_SPOTLIGHT_MS = 950;
 
@@ -68,10 +79,33 @@ export default function HowItWorksSend({ variant = 'studio' }: { variant?: ReelS
   const [sent, setSent] = useState<number[]>([]);
   const [typed, setTyped] = useState(0);
   const [pressing, setPressing] = useState(false);
+  // "Saved" comes in alone, in the middle of where it and "Try another" will stand: the row gets
+  // how far that is from Saved's own place (--again-shift: half of Try another and the gap),
+  // measured here, as both are sized in cqi and change with the stage's width.
+  const rowRef = useRef<HTMLSpanElement>(null);
+  const ringId = `reel-ring-${useId().replace(/:/g, '')}`;
+  useEffect(() => {
+    const row = rowRef.current;
+    if (!row) return;
+    const measure = () => {
+      const again = row.querySelector<HTMLElement>('.reel-again');
+      if (!again) return;
+      const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+      row.style.setProperty('--again-shift', `${((again.offsetWidth + gap) / 2).toFixed(1)}px`);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(measure);
+    watch.observe(row);
+    return () => watch.disconnect();
+  }, []);
+
   // The first time the send button is all on screen (the visitor has scrolled down to it) it
   // grows, holds and settles back, to show it is live: what the send button of the old demo did.
   const sendRef = useRef<HTMLButtonElement>(null);
   const [spot, setSpot] = useState(false);
+  // (Its ring is drawn in with that moment, and stays from then until the first press.)
+  const [spotted, setSpotted] = useState(false);
   useEffect(() => {
     const button = sendRef.current;
     if (reduced || !button || typeof IntersectionObserver === 'undefined') return;
@@ -80,6 +114,7 @@ export default function HowItWorksSend({ variant = 'studio' }: { variant?: ReelS
       if (!entry.isIntersecting) return;
       io.disconnect();
       setSpot(true);
+      setSpotted(true);
       timer = setTimeout(() => setSpot(false), SEND_SPOTLIGHT_MS);
     }, { threshold: 0.9 });
     io.observe(button);
@@ -119,15 +154,32 @@ export default function HowItWorksSend({ variant = 'studio' }: { variant?: ReelS
     return () => window.clearTimeout(timer);
   }, [seen, reduced, message]);
 
+  // What the clock below reads: kept up to date after every render, read on every frame.
+  // (`refused`: the browser would not start a clip by itself, so the stills stand in; `shy`: it
+  // has refused once, so it is a browser that starts a clip only in the visitor's own press.)
+  const live = useRef({ top: 0, next: [] as number[], held: false, phase: 0, drawn: 0, leaving: false, refused: false, shy: false });
+
   const send = useCallback(() => {
     if (kept) return;
+    // Low Power Mode (Safari) refuses any start of a clip that is not the visitor's own doing,
+    // and the clock's starts are not: the demo then stood on its stills for good. A press is his
+    // doing, so the clips are started here, in the press itself: the one on show, the one called
+    // for and the ones the next presses will call for (a clip started so may be stopped and
+    // started again freely). Every press does it, since each brings clips not yet started.
+    const st = live.current;
+    if (st.shy) {
+      st.refused = false;
+      const wanted = new Set([st.drawn, ...Array.from({ length: AHEAD + 1 }, (_, k) => ((sent.length + k) % count) + 1)]);
+      for (const i of wanted) {
+        const video = clips.current[i];
+        if (video && video.currentSrc && video.paused) void video.play()?.catch((error: { name?: string }) => { if (error?.name === 'NotAllowedError') st.refused = true; });
+      }
+    }
     setPressing(true);
     window.setTimeout(() => setPressing(false), PRESS_MS);
     setSent((was) => [...was, was.length % count]);
-  }, [kept, count]);
+  }, [kept, count, sent.length]);
 
-  // What the clock below reads: kept up to date after every render, read on every frame.
-  const live = useRef({ top: 0, next: [] as number[], held: false, phase: 0, drawn: 0, leaving: false, refused: false });
   useEffect(() => {
     live.current.top = top;
     live.current.next = Array.from({ length: AHEAD }, (_, k) => ((sent.length + k) % count) + 1);
@@ -156,12 +208,12 @@ export default function HowItWorksSend({ variant = 'studio' }: { variant?: ReelS
       entry.id = video.requestVideoFrameCallback(seen);
       watched.push(entry);
     });
-    const start = (video: HTMLVideoElement, i: number, phase: number, st: { refused: boolean }) => {
+    const start = (video: HTMLVideoElement, i: number, phase: number, st: { refused: boolean; shy: boolean }) => {
       onScreen[i].since = onScreen[i].frames;
       video.currentTime = phase * video.duration;
       video.playbackRate = video.duration / TURN;
-      // Refused (Low Power Mode): the stills stand in from here on.
-      void video.play()?.catch(() => { st.refused = true; });
+      // Refused (Low Power Mode): the stills stand in, until a press starts the clips (see send).
+      void video.play()?.catch(() => { st.refused = true; st.shy = true; });
     };
     let frameId = 0;
     let last = performance.now();
@@ -252,7 +304,17 @@ export default function HowItWorksSend({ variant = 'studio' }: { variant?: ReelS
     else if (slow && inView && presenting && kept && slow.paused) void slow.play()?.catch(() => {});
   }, [inView, presenting, kept]);
 
-  const keep = useCallback(() => { if (sent.length) setKept(true); }, [sent.length]);
+  const keep = useCallback(() => {
+    if (!sent.length) return;
+    // (Where a clip starts only in a press, the slow one is started in this one: see send. It has
+    // no source until the cut is kept, so it is given it here.)
+    const slow = slowRef.current;
+    if (live.current.shy && slow) {
+      if (!slow.getAttribute('src')) slow.src = `/landing_reel/${CLIP_NAMES[top]}.mp4`;
+      void slow.play()?.catch(() => {});
+    }
+    setKept(true);
+  }, [sent.length, top]);
   const again = useCallback(() => {
     // The quick clips pick the turn up where the slow one has got to.
     const slow = slowRef.current;
@@ -320,6 +382,8 @@ export default function HowItWorksSend({ variant = 'studio' }: { variant?: ReelS
           data-finale={finale > 0 ? '' : undefined}
           // Sent: the finale is in, so what follows it on a clock (Delivered, the burst) may start.
           data-sent={isSent ? '' : undefined}
+          // Leaving: "Try another" was pressed and the finale is going out; what it shows goes with it, as it is.
+          data-leaving={!kept && finale > 0 ? '' : undefined}
           style={{ '--fin': finale } as React.CSSProperties}
         >
           <div className="reel-canvas">
@@ -392,10 +456,23 @@ export default function HowItWorksSend({ variant = 'studio' }: { variant?: ReelS
                 data-spot={spot ? '' : undefined}
                 data-press={pressing ? '' : undefined}
                 data-ready={whole && sent.length === 0 && seen ? '' : undefined}
+                data-ring={spotted || (reduced && seen) ? '' : undefined}
                 tabIndex={kept ? -1 : undefined}
                 onClick={send}
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                {/* Its ring (globals.css: .reel-ring): one stroke, from the top round to the left and back,
+                    so it draws in anticlockwise; round at its ends. Each press gives it the next gradient. */}
+                <svg className="reel-ring" viewBox="0 0 100 100" aria-hidden="true">
+                  <defs>
+                    <linearGradient id={ringId} x1="0" y1="1" x2="1" y2="0">
+                      {RING_GRADIENTS[sent.length % RING_GRADIENTS.length].map((colour, i, all) => (
+                        <stop key={i} offset={i / (all.length - 1)} style={{ stopColor: colour }} />
+                      ))}
+                    </linearGradient>
+                  </defs>
+                  <path d="M50 3.8A46.2 46.2 0 0 0 50 96.2A46.2 46.2 0 0 0 50 3.8" pathLength={100} stroke={`url(#${ringId})`} />
+                </svg>
               </button>
             </div>
             <button type="button" className="reel-send reel-keep" aria-label={t('Keep this cut')} disabled={sent.length === 0} tabIndex={kept ? -1 : undefined} onClick={keep}>
@@ -406,7 +483,7 @@ export default function HowItWorksSend({ variant = 'studio' }: { variant?: ReelS
 
           {/* The finale: the cut kept, and what it is. */}
           <div className="reel-finale" aria-hidden={kept ? undefined : true}>
-            <span className="reel-finale__row">
+            <span className="reel-finale__row" ref={rowRef}>
               <span className="reel-finale__saved">
                 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.6 10.6l3.6 3.6 7.2-7.6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 {t('Saved')}

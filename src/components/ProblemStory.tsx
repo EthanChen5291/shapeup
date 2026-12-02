@@ -15,7 +15,7 @@ import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import MessageThread from '@/components/MessageThread';
 import StatLane, { type LaneLine, type StatText } from '@/components/StatLane';
-import { RISE_AT, RISE_SPEED, SETTLE_STEP, STORY_BEATS, STORY_SCREENS, cursorAt, dragAt, handComing, snipped, stepAside, storyStage, storyTime, thoughtGone, walkStep, type StoryCursor } from '@/lib/doodleStory';
+import { GLOOM_WAIT_MS, RISE_AT, RISE_SPEED, SETTLE_STEP, STORY_BEATS, STORY_SCREENS, THUMB_AT, cursorAt, dragAt, gloomy, handComing, shining, snipped, stepAside, storyStage, storyTime, thoughtFloat, thoughtGone, walkStep, type StoryCursor } from '@/lib/doodleStory';
 
 /** How long the story stays pinned, in window heights of scroll. */
 export const STORY_SCROLL = STORY_SCREENS;
@@ -30,6 +30,9 @@ function scrollerOf(el: HTMLElement): HTMLElement | Window {
   }
   return window;
 }
+
+/** On a touch screen, how long the page must have stood still before the story is let go (ms). */
+export const REST_MS = 180;
 
 /** Set (for the tab) when the page is left with the story played out and above the window. */
 const PAST_KEY = 'shapeup.story.past';
@@ -61,7 +64,7 @@ export default function ProblemStory({ sent, received, doodles = true, statText,
   const [ready, setReady] = useState(false);
   /** Whether this load found the visitor past a story already played out (read once). */
   const past = useRef<boolean | null>(null);
-  const [beat, setBeat] = useState({ stage: STORY_BEATS.length, cursor: 'none' as StoryCursor, thoughtGone: false, cut: false, walk: WALKED });
+  const [beat, setBeat] = useState({ stage: STORY_BEATS.length, cursor: 'none' as StoryCursor, thoughtGone: false, shine: false, gloom: false, cut: false, walk: WALKED });
 
   useEffect(() => {
     const story = ref.current, pin = pinRef.current;
@@ -89,15 +92,30 @@ export default function ProblemStory({ sent, received, doodles = true, statText,
     }
     if (past.current) {
       over = true;
-      setBeat({ stage: STORY_BEATS.length, cursor: 'none', thoughtGone: false, cut: true, walk: SETTLE_STEP });
+      setBeat({ stage: STORY_BEATS.length, cursor: 'none', thoughtGone: false, shine: false, gloom: true, cut: true, walk: SETTLE_STEP });
       setMode('settled');
       setReady(true);
       return () => window.removeEventListener('pagehide', leave);
     }
     const queue = () => { if (!frame && !over) frame = requestAnimationFrame(read); };
+    // On a touch screen the page is thrown, and goes on by itself after the finger lifts. A
+    // phone carries that on from where it thinks the page is: if the story gave its scroll back
+    // in the middle of it, the throw would land thousands of pixels on, at the foot of the
+    // page. So there the story is only let go once the page has come to rest (no finger down,
+    // no scroll for REST_MS); until then it simply plays on.
+    let touched = false, fingers = 0, scrolledAt = 0, rest: ReturnType<typeof setTimeout> | undefined;
+    let gloomTimer: ReturnType<typeof setTimeout> | undefined, waited = false;
+    const scrolled = () => { scrolledAt = performance.now(); queue(); };
+    const down = (e: TouchEvent) => { touched = true; fingers = e.touches.length; };
+    const up = (e: TouchEvent) => { fingers = e.touches.length; if (!fingers) { scrolledAt = performance.now(); queue(); } };
     const stop = () => {
-      window.removeEventListener('scroll', queue, { capture: true });
+      window.removeEventListener('scroll', scrolled, { capture: true });
       window.removeEventListener('resize', queue);
+      window.removeEventListener('touchstart', down, { capture: true });
+      window.removeEventListener('touchend', up, { capture: true });
+      window.removeEventListener('touchcancel', up, { capture: true });
+      clearTimeout(rest);
+      clearTimeout(gloomTimer);
       cancelAnimationFrame(frame);
     };
     const read = () => {
@@ -131,13 +149,24 @@ export default function ProblemStory({ sent, received, doodles = true, statText,
       story.style.setProperty('--hand-o', hand.off.toFixed(4));
       story.style.setProperty('--drag-a', drag.along.toFixed(4));
       story.style.setProperty('--drag-o', drag.off.toFixed(4));
+      // His thought comes after him by its own way (lib/doodleStory's thoughtFloat).
+      const float = thoughtFloat(t);
+      story.style.setProperty('--float-a', float.along.toFixed(4));
+      story.style.setProperty('--float-o', float.off.toFixed(4));
       story.style.setProperty('--drag-tilt', drag.tilt.toFixed(2));
       const aside = stepAside(t);
       story.style.setProperty('--aside-a', aside.along.toFixed(4));
       story.style.setProperty('--aside-o', aside.off.toFixed(4));
       // The walking counts the scroll from where the lane came to the middle of the window.
-      const next = { stage: storyStage(t), cursor: cursorAt(t), thoughtGone: thoughtGone(t), cut: snipped(t), walk: walkStep((sinceRise - rise / RISE_SPEED) / viewport) };
-      if (next.walk >= SETTLE_STEP && !first) {
+      // The blue comes over his face a little after the thumbs-up: by the scroll, or, with the
+      // page left standing at the thumbs-up, by itself after GLOOM_WAIT_MS (and scrolled back
+      // before the thumbs-up, that is forgotten).
+      if (t < THUMB_AT) { clearTimeout(gloomTimer); gloomTimer = undefined; waited = false; }
+      else if (!waited && gloomTimer === undefined && !gloomy(t)) gloomTimer = setTimeout(() => { waited = true; queue(); }, GLOOM_WAIT_MS);
+      const next = { stage: storyStage(t), cursor: cursorAt(t), thoughtGone: thoughtGone(t), shine: shining(t), gloom: gloomy(t) || waited, cut: snipped(t), walk: walkStep((sinceRise - rise / RISE_SPEED) / viewport) };
+      const moving = touched && (fingers > 0 || performance.now() - scrolledAt < REST_MS);
+      if (next.walk >= SETTLE_STEP && !first && moving) { clearTimeout(rest); rest = setTimeout(queue, REST_MS); }
+      if (next.walk >= SETTLE_STEP && !first && !moving) {
         // The third group has gone over the words: the story is over. It is unpinned and its
         // extra scroll taken away, for good, and the thread is left as a picture of the whole
         // of it: everything drawn, the client back where he began (beside what he sent, his
@@ -147,13 +176,13 @@ export default function ProblemStory({ sent, received, doodles = true, statText,
         stop();
         const ground = pin.querySelector('.statlane__ground') ?? lane;
         const before = ground ? ground.getBoundingClientRect().top : 0;
-        for (const name of ['--drag-a', '--drag-o', '--drag-tilt']) story.style.setProperty(name, '0');
-        flushSync(() => { setBeat({ stage: STORY_BEATS.length, cursor: 'none', thoughtGone: false, cut: true, walk: SETTLE_STEP }); setMode('settled'); });
+        for (const name of ['--drag-a', '--drag-o', '--drag-tilt', '--float-a', '--float-o']) story.style.setProperty(name, '0');
+        flushSync(() => { setBeat({ stage: STORY_BEATS.length, cursor: 'none', thoughtGone: false, shine: false, gloom: true, cut: true, walk: SETTLE_STEP }); setMode('settled'); });
         const moved = ground ? ground.getBoundingClientRect().top - before : 0;
         if (moved) scrollerOf(story).scrollBy(0, moved);
         return;
       }
-      setBeat((now) => (now.stage === next.stage && now.cursor === next.cursor && now.thoughtGone === next.thoughtGone && now.cut === next.cut && now.walk === next.walk ? now : next));
+      setBeat((now) => (now.stage === next.stage && now.cursor === next.cursor && now.thoughtGone === next.thoughtGone && now.shine === next.shine && now.gloom === next.gloom && now.cut === next.cut && now.walk === next.walk ? now : next));
       // (The first reading is taken inside the effect, where nothing can be flushed: a page
       // loaded already past the story settles on the next frame.)
       if (first) { first = false; if (next.walk >= SETTLE_STEP) queue(); }
@@ -161,8 +190,11 @@ export default function ProblemStory({ sent, received, doodles = true, statText,
     read();
     setReady(true);
     // Captured: on a phone the page scrolls inside an element, and that scroll does not bubble.
-    window.addEventListener('scroll', queue, { passive: true, capture: true });
+    window.addEventListener('scroll', scrolled, { passive: true, capture: true });
     window.addEventListener('resize', queue);
+    window.addEventListener('touchstart', down, { passive: true, capture: true });
+    window.addEventListener('touchend', up, { passive: true, capture: true });
+    window.addEventListener('touchcancel', up, { passive: true, capture: true });
     return () => { stop(); window.removeEventListener('pagehide', leave); };
   }, []);
 
@@ -171,7 +203,7 @@ export default function ProblemStory({ sent, received, doodles = true, statText,
       <div ref={pinRef} className="story__pin">
         {/* The headline is a two-text thread: what you send, and the reply that comes back wrong. */}
         <h2 className="type-chonk story__headline">
-          <MessageThread sent={sent} received={received} doodles={doodles} stage={mode === 'still' ? undefined : beat.stage} cursor={mode === 'still' ? 'none' : beat.cursor} thoughtGone={mode !== 'still' && beat.thoughtGone} cut={mode !== 'still' && beat.cut} />
+          <MessageThread sent={sent} received={received} doodles={doodles} stage={mode === 'still' ? undefined : beat.stage} cursor={mode === 'still' ? 'none' : beat.cursor} thoughtGone={mode !== 'still' && beat.thoughtGone} shine={mode !== 'still' && beat.shine} gloom={mode !== 'still' && beat.gloom} cut={mode !== 'still' && beat.cut} live={ready} />
         </h2>
         <StatLane still={mode === 'still'} walk={beat.walk} auto={mode === 'settled'} text={statText} line={laneLine} />
       </div>

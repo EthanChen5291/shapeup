@@ -24,9 +24,27 @@ test('the line over the mid-page button invites a glimpse of the possibilities',
   expect(below!.y - (above!.y + above!.height)).toBeLessThan(80);
 });
 
-test('neither of the two big buttons has a "takes about 60 seconds" line under it', async ({ page }) => {
+test('the big button has no "takes about 60 seconds" line under it', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('button', { name: /Try It \(It's Free\)/ }).first()).toBeAttached({ timeout: 25_000 });
-  await expect(page.getByRole('button', { name: /Pick your style/ }).first()).toBeAttached({ timeout: 25_000 });
   await expect(page.getByText(/60 seconds/i)).toHaveCount(0);
+});
+
+// While everything is free there is no pricing: the dark section under the wave is only the footer.
+test('the "completely free" box and the "Pick your style" button are gone; the footer follows the wave', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const footer = page.getByRole('link', { name: '@tryshapeup' });
+  await expect(footer).toBeAttached({ timeout: 25_000 });
+  await expect(page.getByText(/completely free/i)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Pick your style/ })).toHaveCount(0);
+  await expect(page.locator('#pricing')).toHaveCount(0);
+  await footer.scrollIntoViewIfNeeded();
+  const gap = await page.evaluate(() => {
+    const wave = document.querySelector('img[src="/transition.webp"]')!.getBoundingClientRect();
+    const link = [...document.querySelectorAll('a')].find((a) => a.textContent?.includes('@tryshapeup'))!.getBoundingClientRect();
+    return link.top - wave.bottom;
+  });
+  expect(gap).toBeGreaterThanOrEqual(20);
+  expect(gap).toBeLessThan(80);
 });

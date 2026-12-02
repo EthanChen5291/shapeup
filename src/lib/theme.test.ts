@@ -20,6 +20,9 @@ describe('resolveDark', () => {
     expect(resolveDark('dark', '/', true)).toBe(false);
     expect(resolveDark('system', '/', true)).toBe(false);
   });
+  it('keeps the contact page light regardless of preference', () => {
+    expect(resolveDark('dark', '/contact', true)).toBe(false);
+  });
 });
 
 /** Run the pre-paint script against a fake browser and return whether it added `.dark`. */

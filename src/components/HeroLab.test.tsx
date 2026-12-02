@@ -5,8 +5,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import {
-  FREE_BOXES, GROUNDS, HEADLINES, STORIES, HEAD_FONTS, HERO_LAB_DEFAULT, HERO_LAB_FONTS_CSS, DEMO_MOTIONS, DEMO_STYLES, HOW_IT_WORKS, SUBTITLES, SUB_FONTS, heroLabView, useHeroLabChoice, type HeroLabChoice,
-  LANE_LINES, RULE_LINES, STAT_TEXTS, HeroLabSwitch,
+  GROUNDS, HEADLINES, STORIES, HEAD_FONTS, HERO_LAB_DEFAULT, HERO_LAB_FONTS_CSS, DEMO_MOTIONS, DEMO_STYLES, HOW_IT_WORKS, SUBTITLES, SUB_FONTS, heroLabView, useHeroLabChoice, type HeroLabChoice,
+  LANE_LINES, RULE_LINES, SIGNUP_FONTS, STAT_TEXTS, HeroLabSwitch,
 } from './HeroLab';
 
 let latest: HeroLabChoice;
@@ -69,7 +69,7 @@ describe('the option lists', () => {
 
 describe('heroLabView', () => {
   it('is all null (or the shipped sky and doodles) for the default, so the shipped page renders exactly as before', () => {
-    expect(heroLabView(HERO_LAB_DEFAULT)).toEqual({ headline: null, headFont: null, sub: null, subFont: null, stepCards: false, demo: undefined, freeBox: undefined, ground: 'sky', doodles: true });
+    expect(heroLabView(HERO_LAB_DEFAULT)).toEqual({ headline: null, headFont: null, sub: null, subFont: null, stepCards: false, demo: undefined, ground: 'sky', doodles: true });
   });
 
   it('gives the page the picked words and fonts', () => {
@@ -123,23 +123,17 @@ describe('heroLabView', () => {
     expect(heroLabView({ ...HERO_LAB_DEFAULT, demo: 'gone' }).demo).toBeUndefined();
   });
 
-  it('offers grounds for the problem section (sky shipped, paper first in the list) and fills for the free box', () => {
+  it('offers grounds for the problem section (sky shipped, paper first in the list)', () => {
     expect(GROUNDS.map((o) => o.id)).toEqual(['paper', 'sky', 'tapestry']);
-    expect(FREE_BOXES.map((o) => o.id)).toEqual(['charcoal', 'denim', 'swirl', 'sky']);
     expect(GROUNDS[0].label).toBe('Paper: no picture');
     expect(GROUNDS.find((g) => g.id === 'sky')!.label).toBe('Sky: clouds across the whole section (current)');
-    expect(FREE_BOXES[0].label).toMatch(/current/);
     expect(HERO_LAB_DEFAULT.ground).toBe('sky');
-    expect(HERO_LAB_DEFAULT.freeBox).toBe('charcoal');
     // the ground is always a valid id: the section is dressed whatever was remembered
     expect(heroLabView(HERO_LAB_DEFAULT).ground).toBe('sky');
     expect(heroLabView({ ...HERO_LAB_DEFAULT, ground: 'paper' }).ground).toBe('paper');
     expect(heroLabView({ ...HERO_LAB_DEFAULT, ground: 'tapestry' }).ground).toBe('tapestry');
     expect(heroLabView({ ...HERO_LAB_DEFAULT, ground: 'denim' }).ground).toBe('sky'); // a removed ground falls back to the shipped one
     expect(heroLabView({ ...HERO_LAB_DEFAULT, ground: 'gone' }).ground).toBe('sky');
-    expect(heroLabView(HERO_LAB_DEFAULT).freeBox).toBeUndefined();
-    expect(heroLabView({ ...HERO_LAB_DEFAULT, freeBox: 'denim' }).freeBox).toBe('denim');
-    expect(heroLabView({ ...HERO_LAB_DEFAULT, freeBox: 'gone' }).freeBox).toBeUndefined();
   });
 
   it('offers the problem story as doodles (shipped) or plain', () => {
@@ -194,7 +188,9 @@ describe('heroLabView', () => {
     const said = vi.spyOn(console, 'info').mockImplementation(() => {});
     window.localStorage.setItem('shapeup.heroLab.v3', JSON.stringify({ statText: 'card' }));
     const { container } = render(<><Harness /><HeroLabSwitch row="laneLine" label="Ground line" /></>);
-    const group = container.querySelector('.lab-switch')!;
+    // It is put straight into <body>, not where the page renders it (the sections there would lie over it).
+    expect(container.querySelector('.lab-switch')).toBeNull();
+    const group = document.body.querySelector(':scope > .lab-switch')!;
     expect(group.getAttribute('role')).toBe('group');
     expect(group.getAttribute('aria-label')).toBe('Ground line');
     const options = [...group.querySelectorAll<HTMLButtonElement>('button.lab-switch__option')];
@@ -213,8 +209,8 @@ describe('heroLabView', () => {
 
   it('a switch remembers what was picked before the page was loaded', () => {
     window.localStorage.setItem('shapeup.heroLab.v3', JSON.stringify({ laneLine: 'thin' }));
-    const { container } = render(<HeroLabSwitch row="laneLine" label="Ground line" />);
-    expect([...container.querySelectorAll('.lab-switch__option')].map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false']);
+    render(<HeroLabSwitch row="laneLine" label="Ground line" />);
+    expect([...document.body.querySelectorAll('.lab-switch__option')].map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false']);
   });
 
   it('no longer offers ways for the lane\'s lines to come in (the ground line is simply there): a `lines` pick remembered from when there were is passed over', () => {
@@ -231,6 +227,31 @@ describe('heroLabView', () => {
     expect(latest).toEqual({ ...HERO_LAB_DEFAULT, statText: 'card' });
     expect(said.mock.calls[0][0]).not.toContain('lines='); // and it is not named among the picks in force
     said.mockRestore();
+  });
+
+  it('offers fonts for the hero\'s sign-up card, Hanken Grotesk shipped, every one of them at 400 (the card is not bold) and loaded', () => {
+    expect(SIGNUP_FONTS[0]).toMatchObject({ id: 'hanken', weight: 400, family: 'var(--font-hanken), system-ui, sans-serif' });
+    expect(SIGNUP_FONTS[0].label).toMatch(/current/);
+    expect(SIGNUP_FONTS.length).toBeGreaterThanOrEqual(6);
+    expect(new Set(SIGNUP_FONTS.map((f) => f.id)).size).toBe(SIGNUP_FONTS.length);
+    expect(SIGNUP_FONTS.map((f) => f.id)).toEqual(expect.arrayContaining(['dm-sans', 'geist', 'system', 'inter', 'montserrat']));
+    for (const f of SIGNUP_FONTS) expect(f.weight, f.id).toBe(400);
+    // The faces that are not the app's own are on the lab's font sheet, at 400.
+    for (const name of ['Inter', 'Hanken Grotesk', 'Instrument Sans', 'Onest']) expect(HERO_LAB_FONTS_CSS).toMatch(new RegExp(`family=${name.replace(/ /g, '\\+')}:wght@[^&]*400`));
+    // The shipped card is Hanken Grotesk, the card's own face: nothing to change. A pick is its font-family.
+    expect(HERO_LAB_DEFAULT.signupFont).toBe('hanken');
+    expect(heroLabView({ ...HERO_LAB_DEFAULT, signupFont: 'dm-sans' }).signupFont).toContain('--font-dmsans-real');
+    expect(heroLabView(HERO_LAB_DEFAULT).signupFont).toBeUndefined();
+    expect(heroLabView({ ...HERO_LAB_DEFAULT, signupFont: 'geist' }).signupFont).toContain('--font-geist');
+    expect(heroLabView({ ...HERO_LAB_DEFAULT, signupFont: 'gone' }).signupFont).toBeUndefined();
+  });
+
+  it('a second switch sits under the first (slot), not on top of it', () => {
+    render(<><HeroLabSwitch row="laneLine" label="Ground line" /><HeroLabSwitch row="signupFont" label="Sign-up font" slot={1} /></>);
+    const [first, second] = [...document.body.querySelectorAll<HTMLElement>(':scope > .lab-switch')];
+    expect(first.style.top).toBe('');
+    expect(second.style.top).toBe('52px');
+    expect(second.querySelectorAll('.lab-switch__option')).toHaveLength(SIGNUP_FONTS.length);
   });
 
   it('shows the reel unless the old cards are picked', () => {

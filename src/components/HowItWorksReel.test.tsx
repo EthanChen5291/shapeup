@@ -109,7 +109,9 @@ describe('HowItWorksReel', () => {
     expect(REEL_LOOKS[23]).toMatchObject({ clip: 'face1r', label: 'Curly middle part', message: 'Actually, a curly middle part' });
     expect(REEL_LOOKS.map((l) => l.label)).toContain('Bro flow');
     expect(REEL_LOOKS.map((l) => l.label)).not.toContain('Mullet');
-    expect(REEL_LOOKS.find((l) => l.label === 'Bro flow')!.message).toBe('Bro flow, swept back');
+    expect(REEL_LOOKS.find((l) => l.label === 'Bro flow')!.message).toBe('Swept back bro flow');
+    // No request has a comma after the hairstyle: what describes it comes first ("Swept back bro flow").
+    for (const look of REEL_LOOKS) if (look.label !== 'Curly middle part') expect(look.message, look.label).not.toContain(',');
     for (const key of ['clip', 'label', 'message'] as const) expect(new Set(REEL_LOOKS.map((l) => l[key])).size).toBe(24);
     expect(REEL_LOOKS.map((l) => l.clip)).not.toContain('face1e');
   });

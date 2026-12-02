@@ -26,5 +26,9 @@ export const LANDING_RUNNERS: LandingRunner[] = [
 /** Who walks across the lane, group after group, round and round: each entry is a group, of the
     walkers above by their place in the list, in the order they set out (the first in front, the
     rest a little behind him, overlapping). The client walks alone and first. No walker is in two
-    groups that are out at once. */
+    groups that are out at once while the page is scrolled. Left to itself the lane has its groups
+    closer (lib/doodleStory's PASSIVE_GROUP_GAP), and then two of them (1 and 4) are for a moment
+    out twice, one just leaving on the right as the other comes in on the left: with five bad cuts
+    no round of these groups avoids it (it needs a sixth; lib/doodleStory's test holds it to the
+    lane's two ends). */
 export const LANE_GROUPS: number[][] = [[0], [1, 2], [3], [4, 5, 1], [2], [3, 4]];

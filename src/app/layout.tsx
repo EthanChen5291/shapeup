@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { ClerkProvider } from '@clerk/nextjs';
-import { Fraunces, DM_Sans, Geist, JetBrains_Mono, Montserrat } from 'next/font/google';
+import { Fraunces, DM_Sans, Geist, Hanken_Grotesk, JetBrains_Mono, Montserrat } from 'next/font/google';
 import { ConvexClerkProvider } from '@/components/ConvexClerkProvider';
 import { PostHogProvider } from '@/components/PostHogProvider';
 import { GhostHandoffProvider } from '@/components/GhostHandoff';
@@ -18,10 +18,12 @@ const fraunces = Fraunces({
   display: 'swap',
 });
 
+// Variable font (no fixed weights), like the faces below: one file for every weight the app uses
+// (400 to 700). (Asked for as four fixed weights, the dev server's font download kept failing and
+// it fell back to Arial; production was not affected.)
 const dmSans = DM_Sans({
   subsets: ['latin'],
   variable: '--font-dmsans',
-  weight: ['400', '500', '600', '700'],
   display: 'swap',
 });
 
@@ -44,6 +46,13 @@ const montserrat = Montserrat({
 const geist = Geist({
   subsets: ['latin'],
   variable: '--font-geist',
+  display: 'swap',
+});
+
+// The sign-in card's face (components/SignUpWidget), wherever the card appears. Variable font.
+const hanken = Hanken_Grotesk({
+  subsets: ['latin'],
+  variable: '--font-hanken',
   display: 'swap',
 });
 
@@ -86,7 +95,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       signInFallbackRedirectUrl="/dashboard"
       signUpFallbackRedirectUrl="/dashboard"
     >
-      <html lang="en" className={`${fraunces.variable} ${dmSans.variable} ${jetbrains.variable} ${montserrat.variable} ${geist.variable}`} suppressHydrationWarning>
+      <html lang="en" className={`${fraunces.variable} ${dmSans.variable} ${jetbrains.variable} ${montserrat.variable} ${geist.variable} ${hanken.variable}`} suppressHydrationWarning>
         <head>
           {/* Apply the stored (or default dark) theme before first paint so app routes never flash light. */}
           <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />

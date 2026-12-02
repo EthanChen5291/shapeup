@@ -175,6 +175,7 @@ html { --font-fraunces-real: var(--font-fraunces); }
   .lp-nav-links { gap: 12px; }
   .lp-nav-link { font-size: 15px; }
   .lp-nav-desk { display: none; }
+  .lp-cta-line { display: none; } /* the line over the mid-page button: the button is enough on a phone */
   .lp-hero { grid-template-columns: 1fr; gap: 24px; margin-top: 24px; }
   .lp-hero-h1.type-chonk { font-size: clamp(2.5rem, 11vw, 3.4rem); margin: 26px 0 0; line-height: 1.06; }
   .lp-hero-sub { font-size: 17px; }
@@ -1242,13 +1243,20 @@ html.dark .pill-tomato {
    a small circle, a second, and the cut he is thinking of; the reply and the barber; his two
    circles and what he pictured; the cut; then the story goes up the window to the lane, and the lane plays. Sizes are in em of the thread so the drawings scale with
    the headline. */
-.boil { display: block; width: 100%; height: 100%; background: var(--strip) 0 0 / 300% 100% no-repeat; animation: boil 1.35s steps(3) var(--boil-delay, 0s) infinite; }
+/* The strip's picture is set on the element itself (style="background-image: …", by the
+   components). --strip names it too, and is only what a .boil without one falls back to: in
+   Safari a picture that comes through a variable in a rule many elements share is asked for
+   again each time one of them is restyled (the story restyles them all on every frame of
+   scroll), and while the server's answer is on its way the element is drawn empty, so all the
+   drawings blinked out together, a few frames at a time. (The other parts of the background
+   are written out one by one so that no variable is in them.) */
+.boil { display: block; width: 100%; height: 100%; background-image: var(--strip); background-position: 0 0; background-size: 300% 100%; background-repeat: no-repeat; animation: boil 1.35s steps(3) var(--boil-delay, 0s) infinite; }
 @keyframes boil { to { background-position-x: 150%; } }
 
 /* Pinned while its extra scroll runs out (both set by the script); with reduced motion, not. */
 /* (A spacer after the pin, not padding: a pinned box can only travel inside its parent's
    content.) */
-.story[data-mode="scroll"]::after { content: ""; display: block; height: var(--story-extra, 845vh); }
+.story[data-mode="scroll"]::after { content: ""; display: block; height: var(--story-extra, 917vh); }
 .story[data-mode="scroll"] .story__pin { position: sticky; top: var(--pin-top, 12px); }
 /* (While the thread plays the lane is out of sight below the window: the script opens a gap
    above it, at the foot of the headline (not a margin on the lane: that would fold into the headline's own). And when the story is over, `settled`, it is unpinned for good and the script
@@ -1295,7 +1303,7 @@ html.dark .pill-tomato {
 /* A switch for one of the tried options (components/HeroLab's HeroLabSwitch): development only.
    Plain on purpose: a tool, fixed to the window's top left corner, out of the page's way. */
 .lab-switch {
-  position: fixed; left: 10px; top: 10px; z-index: 90; display: flex; align-items: center; gap: 4px; padding: 5px 6px 5px 10px; border-radius: 999px;
+  position: fixed; left: 10px; top: 10px; z-index: 2147483000; max-width: calc(100vw - 20px); overflow-x: auto; scrollbar-width: none; display: flex; align-items: center; gap: 4px; padding: 5px 6px 5px 10px; border-radius: 999px;
   background: rgba(31, 26, 23, 0.9); color: #fbf6ee; font: 600 12px/1 system-ui, sans-serif; box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.6);
 }
 .lab-switch__label { margin-right: 4px; opacity: 0.7; white-space: nowrap; }
@@ -1303,6 +1311,11 @@ html.dark .pill-tomato {
 .lab-switch__option:hover { background: rgba(255, 255, 255, 0.14); }
 .lab-switch__option[aria-pressed="true"] { background: #fbf6ee; color: #1f1a17; }
 .lab-switch__option:focus-visible { outline: 2px solid #fbf6ee; outline-offset: 2px; }
+/* The hero's sign-up card (LandingPage's .lp-signup): its words are not bold. (!important: the
+   card's buttons set their weight inline. The "or" and the note were never bold.) And the DM Sans
+   face itself, for a picked font that is DM Sans: the card re-points --font-dmsans to its own face. */
+.lp-signup .social-signin-btn, .lp-signup button[type="submit"] { font-weight: 400 !important; }
+html { --font-dmsans-real: var(--font-dmsans); }
 .story__pin { padding-top: 40px; }
 /* (Room under the thread for the client to be put down in before the lane.) */
 .story__headline { margin: 0 0 clamp(170px, 27vh, 250px); font-size: clamp(1.9rem, 3.2vw, 2.8rem); line-height: 1.05; text-align: center; color: var(--ink); }
@@ -1318,9 +1331,26 @@ html.dark .pill-tomato {
 .msg-thread.msg-thread--staged .msg-row[data-on="true"] { animation: msg-pop-sent 420ms cubic-bezier(0.18, 0.78, 0.24, 1) both; }
 .msg-thread.msg-thread--staged .msg-row--received[data-on="true"] { animation-name: msg-pop-received; }
 .msg-thread--doodles .doodle__item[data-on="true"] { animation: doodle-pop 260ms steps(3, jump-none) both; }
+/* Scrolled back up before the story is done, a piece that goes does not blink out: it leaves
+   the way it came, quicker (data-left: it was there, and now is not; a piece that has simply not
+   come yet when the page loads has no such mark, and nothing plays for it). The drawings shrink
+   away in a few held poses like everything else they do; the texts slide back toward their tails. */
+.msg-thread--doodles .doodle__item[data-left] { animation: doodle-leave 260ms step-end both; }
+@keyframes doodle-leave { 0% { opacity: 1; scale: 1; } 20% { opacity: 1; scale: 0.86; } 40% { opacity: 1; scale: 0.62; } 60% { opacity: 1; scale: 0.36; } 80% { opacity: 1; scale: 0.14; } 100% { opacity: 0; scale: 0; } }
+.msg-thread.msg-thread--staged .msg-row[data-left] { animation: msg-leave-sent 220ms ease-in both; }
+.msg-thread.msg-thread--staged .msg-row--received[data-left] { animation-name: msg-leave-received; }
+@keyframes msg-leave-sent { from { opacity: 1; translate: 0 0; scale: 1; } to { opacity: 0; translate: 0.706em 1.765em; scale: 0.86; } }
+@keyframes msg-leave-received { from { opacity: 1; translate: 0 0; scale: 1; } to { opacity: 0; translate: -0.353em 0.941em; scale: 0.9; } }
+/* (The cursor too, scrolled back to before it came: the hand, the face it came as, shrinks away.) */
+.msg-thread--staged .doodle__cursor[data-kind="none"][data-left] .cursor[data-face="hand"] { visibility: visible; animation: cursor-go 260ms step-end both; }
+@keyframes cursor-go { 0% { opacity: 1; scale: 1; visibility: visible; } 20% { scale: 0.86; } 40% { scale: 0.62; } 60% { scale: 0.36; } 80% { scale: 0.14; opacity: 1; visibility: visible; } 100% { opacity: 0; scale: 0; visibility: hidden; } }
 .doodle { position: absolute; display: block; pointer-events: none; }
 .doodle__item { position: absolute; display: block; }
-.doodle__who { bottom: 0; width: 4.5em; height: 4.5em; -webkit-mask: linear-gradient(#000 86%, transparent); mask: linear-gradient(#000 86%, transparent); }
+.doodle__who { bottom: 0; width: 4.5em; height: 4.5em; }
+/* The drawing fades out at its foot. The fade is on the picture, not on its box: a mask clips
+   to the box it is on, and when he bounces at the snip the picture goes up out of the top of
+   that box, which cut the top of his hair off. */
+.doodle__who .boil { -webkit-mask: linear-gradient(#000 86%, transparent); mask: linear-gradient(#000 86%, transparent); }
 .doodle__bubble { top: -3em; width: 4.7em; height: 4.7em; }
 .doodle__dot--1 { width: 0.5em; height: 0.5em; }
 .doodle__dot--2 { width: 0.74em; height: 0.74em; }
@@ -1329,7 +1359,7 @@ html.dark .pill-tomato {
 .doodle--me { left: 100%; top: 0.7em; width: 8em; height: 5.9em; margin-left: 0.4em; }
 .doodle--me .doodle__who { left: 0; }
 .doodle--me .doodle__dot--1 { left: 3.5em; top: 1.35em; }
-.doodle--me .doodle__dot--2 { left: 4.1em; top: 0.77em; }
+.doodle--me .doodle__dot--2 { left: 4.3em; top: 0.95em; } /* (a touch right and down of 4.1em, 0.77em) */
 .doodle--me .doodle__bubble { left: 4.9em; }
 /* The cut (lib/doodleStory has the times and the hand's way). A
    hand comes in from the lower right (--hand-a: how much of its way, --rx/--ry, it still has to
@@ -1338,13 +1368,43 @@ html.dark .pill-tomato {
    bowed to one side of it), and he leans as he goes (--drag-tilt, about the point he is held
    by); then it is scissors, which snip there: he bounces (data-cut) and his hair is the cut. */
 .doodle--me { --dx: -12em; --dy: 5.3em; --rx: 5.5em; --ry: 2.6em; --hold-x: 2.2em; --hold-y: 5.1em; --mid-x: 2.25em; --mid-y: 3.65em; --cursor: 1.8em; --ax: -1.7em; --ay: -0.5em; }
-/* His thought goes as the hand starts to move him (data-gone): it shrinks away, slow to start,
-   quick through the middle, slow at the end, in a handful of held poses like the rest (about
-   sixteen a second), and is gone in under half a second; the circles follow it a pose or two
-   behind, the nearer one last. */
+/* The two circles of his thought go as the hand starts to move him (data-gone): each shrinks
+   away, slow to start, quick through the middle, slow at the end, in a handful of held poses
+   like the rest (about sixteen a second), and is gone in under half a second, the nearer one
+   last. The thought itself does not go: it is carried with him, move for move (the same way
+   .doodle__drag goes), and so stays where it was beside him, up and to his right. */
 .msg-thread--doodles .doodle--me .doodle__item[data-gone="true"] { animation: doodle-shrink 440ms step-end both; }
-.msg-thread--doodles .doodle--me .doodle__dot--2[data-gone="true"] { animation-delay: 60ms; }
-.msg-thread--doodles .doodle--me .doodle__dot--1[data-gone="true"] { animation-delay: 120ms; }
+.msg-thread--doodles .doodle--me .doodle__dot--1[data-gone="true"] { animation-delay: 60ms; }
+/* (Where he is put down the thought has no room up and to his right, the reply is there: over
+   the way it also comes down beside him, --bx/--by further by the end.) */
+.doodle--me { --bx: 0.5em; --by: 3.5em; }
+/* (It is not held to him: --float-a and --float-o are its own, later and slower than his
+   --drag-a and --drag-o and bowed the other way, lib/doodleStory's thoughtFloat. And while it is
+   carried it bobs a little by itself, on a clock.) */
+.doodle--me .doodle__bubble { translate: calc(var(--float-a, 0) * (var(--dx) + var(--bx)) + var(--float-o, 0) * var(--dy)) calc(var(--float-a, 0) * (var(--dy) + var(--by)) - var(--float-o, 0) * var(--dx)); }
+.msg-thread--doodles .doodle--me .doodle__bubble[data-on="true"][data-carried="true"] { animation: doodle-pop 260ms steps(3, jump-none) both, doodle-bob 3.2s ease-in-out infinite; }
+@keyframes doodle-bob {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(0.09em, -0.11em); }
+  50% { transform: translate(0, -0.2em); }
+  75% { transform: translate(-0.09em, -0.09em); }
+}
+/* A little after the thumbs-up the thought catches the light (data-shine), the way a mirror
+   does: three thin streaks of white, of different widths (a wider one, a hairline, a middling
+   one), cross it together from the bottom left to the top right: six held poses and gone, a
+   little over half a second. (The white is on a disc inside the drawn ring; 45deg runs from the
+   bottom left corner to the top right.) */
+.doodle__shine { position: absolute; inset: 8% 8% 5.5% 8%; border-radius: 50%; opacity: 0; pointer-events: none; }
+.msg-thread--doodles .doodle__bubble[data-shine="true"] .doodle__shine { animation: doodle-shine 600ms step-end both; }
+@keyframes doodle-shine {
+  0% { opacity: 1; background: linear-gradient(45deg, transparent 0%, #fff 0% 0%, transparent 0% 0.5%, #fff 0.5% 3.5%, transparent 3.5% 8%, #fff 8% 13.5%, transparent 13.5%); }
+  14% { opacity: 1; background: linear-gradient(45deg, transparent 6%, #fff 6% 15%, transparent 15% 18.5%, #fff 18.5% 21.5%, transparent 21.5% 26%, #fff 26% 31.5%, transparent 31.5%); }
+  29% { opacity: 1; background: linear-gradient(45deg, transparent 24%, #fff 24% 33%, transparent 33% 36.5%, #fff 36.5% 39.5%, transparent 39.5% 44%, #fff 44% 49.5%, transparent 49.5%); }
+  43% { opacity: 1; background: linear-gradient(45deg, transparent 42%, #fff 42% 51%, transparent 51% 54.5%, #fff 54.5% 57.5%, transparent 57.5% 62%, #fff 62% 67.5%, transparent 67.5%); }
+  57% { opacity: 1; background: linear-gradient(45deg, transparent 60%, #fff 60% 69%, transparent 69% 72.5%, #fff 72.5% 75.5%, transparent 75.5% 80%, #fff 80% 85.5%, transparent 85.5%); }
+  71% { opacity: 1; background: linear-gradient(45deg, transparent 78%, #fff 78% 87%, transparent 87% 90.5%, #fff 90.5% 93.5%, transparent 93.5% 98%, #fff 98% 100%, transparent 100%); }
+  86%, 100% { opacity: 0; background: none; }
+}
 @keyframes doodle-shrink {
   0% { scale: 1; opacity: 1; }
   14% { scale: 0.96; }
@@ -1364,6 +1424,13 @@ html.dark .pill-tomato {
 .doodle__after { position: absolute; inset: 0; visibility: hidden; }
 .doodle__drag[data-cut="true"] .doodle__after { visibility: visible; }
 .doodle__drag[data-cut="true"] .doodle__bounce:has(.doodle__after) .doodle__before { visibility: hidden; }
+/* The blue over his face (a see-through drawing over him, moving and bouncing with him): it
+   fades on when he has seen the cut. */
+.doodle__gloom { position: absolute; inset: 0; opacity: 0; transition: opacity 240ms ease; }
+.doodle__drag[data-gloom="true"] .doodle__gloom { opacity: 1; transition: opacity 760ms ease; }
+/* (The barber the same way, when the cut is on the client: his other drawing, eyes shut in a smile.) */
+.doodle--barber .doodle__who[data-glad="true"] .doodle__after { visibility: visible; }
+.doodle--barber .doodle__who[data-glad="true"] .doodle__before { visibility: hidden; }
 /* A bounce in a few held poses, like the rest of the drawings: down, up, down, still. */
 .msg-thread--staged .doodle__drag[data-cut="true"] .doodle__bounce { animation: doodle-bounce 520ms step-end both; }
 @keyframes doodle-bounce {
@@ -1416,9 +1483,12 @@ html.dark .pill-tomato {
    to his thought, above him in the room left of "you describe it.". */
 .doodle--barber { right: 100%; bottom: -1.5em; width: 8em; height: 5.9em; margin-right: 0.4em; }
 .doodle--barber .doodle__who { right: 0; }
-.doodle--barber .doodle__dot--1 { right: 3.35em; top: 1.64em; }
-.doodle--barber .doodle__dot--2 { right: 3.67em; top: 0.9em; }
-.doodle--barber .doodle__bubble { right: 3em; top: -3.9em; }
+.doodle--barber .doodle__dot--1 { right: 3.57em; top: 1.57em; }
+/* (Both circles a little left and a touch up of where they were, 3.35em/1.64em and 3.67em/0.9em;
+   any further and the larger one meets the big circle.) */
+.doodle--barber .doodle__dot--2 { right: 4.14em; top: 1.05em; }
+/* (A little down and to the left of where it was, 3em and -3.9em: nearer his head, clear of its circles.) */
+.doodle--barber .doodle__bubble { right: 3.85em; top: -3.2em; }
 /* No room beside the bubbles: he stands under his text at the right with the thought to his
    left, the barber under the reply at the left with his thought to his right. */
 @media (max-width: 960px) {
@@ -1431,6 +1501,13 @@ html.dark .pill-tomato {
   .doodle--me .doodle__dot--2 { left: 2.5em; top: 1.3em; }
   .doodle--me .doodle__dot--1 { left: 3.25em; top: 1.6em; }
   /* Down past the reply, to the barber's row, right of his thought. */
+  /* (On a phone he is put down at the right edge, beside the barber's thought, and his own
+     thought, which stands to his left, has no room there: over the way it swings round under
+     him, clear of the barber's and of the cursor.) */
+  .doodle--me { --bx: 5.8em; --by: 5.9em; }
+  /* (Its way there crosses the corner of the reply: it goes behind the texts, not over their
+     words. He and the cursor are above both.) */
+  .msg-thread--doodles .msg-row { position: relative; z-index: 1; }
   .doodle--me { --dx: -2em; --dy: 7.9em; --rx: 3em; --ry: 2em; --hold-x: 5.5em; --hold-y: 3.45em; --mid-x: 5.55em; --mid-y: 2.25em; --cursor: 1.45em; --ax: -1.4em; --ay: -0.4em; }
   .doodle__drag .doodle__who { transform-origin: 1.8em 3.05em; }
   .doodle--barber { right: auto; left: 0; bottom: auto; top: 100%; width: 7.4em; height: 4.2em; margin: -0.3em 0 0; }
@@ -1450,7 +1527,12 @@ html.dark .pill-tomato {
 .statlane {
   --lane: 276px; --left: max(20px, calc(50vw - 604px));
   /* A walker's width; how far he goes in crossing (--p from 0 to 1); and how much further back each of a group is held (a phone only). */
-  --runner-w: calc((var(--lane) - 36px) * 0.72); --span: calc(100vw + var(--runner-w)); --lag-w: 0px;
+  /* (The span is never under 8.4 walkers' widths: a step is span / CROSS_STEPS, and groups are a
+     number of steps apart, so on a narrow window a span of just the window's width put a group
+     almost on the heels of a trio before it. The floor is what a 1280px window has anyway, so
+     from there up nothing changes; narrower, the gaps stay that size, in walkers, and a walker is
+     simply off the right edge for the end of his walk.) */
+  --runner-w: calc((var(--lane) - 36px) * 0.72); --span: max(100vw + var(--runner-w), var(--runner-w) * 8.4); --lag-w: 0px;
   position: relative; left: calc(50% - 50vw); width: 100vw; height: var(--lane); overflow-x: clip; overflow-y: visible;
   color: var(--pb-ink, var(--ink)); font-family: Montserrat, sans-serif;
 }
@@ -1529,10 +1611,6 @@ html.dark .pill-tomato {
   .statlane[data-mode="scroll"] .statlane__out { height: calc(var(--lane) - 13px); }
   .statlane[data-mode="scroll"] .statlane__figure { font-size: 3rem; }
   .statlane[data-mode="scroll"] .statlane__caption { margin-top: 8px; font-size: 16px; }
-  /* (A step is a shorter way on a narrow window, so the walkers of a group, who set out a few
-     steps apart, would be nearly on top of each other: each is held back a third of his width
-     more for his place in the group, and all of them go that much further before they are gone.) */
-  .statlane[data-mode="scroll"] { --span: calc(100vw + var(--runner-w) * 1.7); --lag-w: calc(var(--runner-w) * 0.35); }
   .story[data-mode="settled"] .statlane[data-mode="scroll"] { height: calc(48px + var(--lane)); }
   .statlane[data-mode="still"] { display: block; }
   .statlane[data-mode="still"] .statlane__out { height: 150px; }
@@ -1561,8 +1639,10 @@ html.dark .pill-tomato {
    in Apple's interface type on a rounded tile of blue shag rug. */
 .problem { position: relative; padding: 96px 0 0; }
 .problem-bridge {
-  /* (Well clear of the lane above it: about 240px from the ground line.) */
-  max-width: 780px; margin: 226px auto 0; padding: 34px 44px; border-radius: 28px;
+  /* (As far below the walkers as they are below the messages: from the ground line to this card is
+     the gap from the thread to the walkers' heads, which follows the window's height in the same
+     way (20vh, within the same bounds: the settled headline's margin and --rule-over).) */
+  max-width: 780px; margin: clamp(323px, calc(20vh + 193px), 393px) auto 0; padding: 34px 44px; border-radius: 28px;
   background: linear-gradient(rgba(22, 48, 86, 0.24), rgba(22, 48, 86, 0.5)), url(/landing_grounds/denim.webp) center / cover;
   color: #fff; text-align: center; text-wrap: balance;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
@@ -1572,6 +1652,18 @@ html.dark .pill-tomato {
 /* Grounds, switched by data-ground (an option in components/HeroLab). The pictures are in
    public/landing_grounds. Text never sits straight on a busy picture: it gets a calm picture
    (sky) or a sheet (tapestry). */
+
+/* The wave into the dark foot of the page. The picture (1536x160) is all dark from about row 112
+   down, but its dark is not quite the dark section's tiled texture, and where one stopped and
+   the other began there was a line, plainest in the middle. So the picture's last 40 rows fade
+   out (--foot-fade, in the picture's own scale) and the dark section runs up under them by as
+   much, with that much more room at its top so nothing in it moves. */
+.foot-wave {
+  --foot-fade: calc(100vw * 40 / 1536);
+  position: relative; z-index: 1; margin-bottom: calc(var(--foot-fade) * -1);
+  -webkit-mask: linear-gradient(#000 calc(100% - var(--foot-fade)), transparent); mask: linear-gradient(#000 calc(100% - var(--foot-fade)), transparent);
+}
+.foot-dark { padding-top: calc(100vw * 40 / 1536); }
 
 /* The band: the section plus the wavy paper edge above and below it. As paper it is the white
    sheet between two pictures of the edge. (The lane is as wide as the window: clip it here so a
@@ -1584,18 +1676,31 @@ html.dark .pill-tomato {
    nothing below the curve) casting a soft shadow on the sky. */
 /* The sky is fixed to the window: the band is many screens tall while the story is pinned, and a
    sky that slid past behind a pinned story would read as the story drifting (and, stretched to
-   cover the whole band, it was a blur). */
-.problem-band[data-ground="sky"] { background: #cfe0f3 url(/landing_grounds/sky.webp) center / cover fixed; }
+   cover the whole band, it was a blur). Not with background-attachment: fixed, which iPhones do
+   not do (there the picture was stretched over the whole band, a flat blue, with patches of it
+   showing wherever something had a layer of its own). It is a layer the size of the window,
+   fixed, and cut to the band's box by a clip-path on its holder (which, unlike overflow, clips
+   what is fixed inside it). */
+.problem-band[data-ground="sky"] { position: relative; isolation: isolate; background: #cfe0f3; }
+.problem-band__sky { position: absolute; inset: 0; z-index: -1; pointer-events: none; -webkit-clip-path: inset(0); clip-path: inset(0); }
+/* (The window at its tallest, lvh: a phone's bars sliding away must not leave a strip bare.) */
+.problem-band__sky > div { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100lvh; background: url(/landing_grounds/sky.webp) center / cover; }
 .problem-band[data-ground="sky"] .problem-band__inner { padding-bottom: 130px; background: none; }
-/* Each wave reaches 36px over the paper it came from and fades in over that reach, so there is
-   no straight seam where the picture of the edge begins. (Moved with `top`, not a margin: the
-   sky behind it must not come along.) */
+/* Each wave reaches over the paper it came from (--reach) and fades in over that reach, so there
+   is no straight seam where the picture of the edge begins. (Moved with `top`, not a margin: the
+   sky behind it must not come along.) The reach is 18% of the wave's height, not a fixed 36px:
+   the sky's curves rise to 20.6% of the picture, and what of them lay in the reach was over the
+   paper section, not the sky, so their tops were cut flat (by 5px at 1440px wide, 13px on a phone). */
+/* (Never under 110px tall: scaled to a phone's width the picture would be 40px, all of it inside
+   the 36px it fades in over, and the edge of the sky a ruled line. Narrower than that it keeps
+   its height and is cropped at the sides.) */
 .wave-cut {
-  position: relative; top: -36px; display: block; width: 100%; height: auto; margin-bottom: -36px;
+  --wave-h: max(calc(100vw * 320 / 3072), 110px); --reach: calc(var(--wave-h) * 0.18);
+  position: relative; top: calc(-1 * var(--reach)); display: block; width: 100%; height: var(--wave-h); object-fit: cover; margin-bottom: calc(-1 * var(--reach));
   filter: drop-shadow(0 5px 7px rgba(34, 58, 92, 0.24));
-  -webkit-mask: linear-gradient(transparent, #000 36px); mask: linear-gradient(transparent, #000 36px);
+  -webkit-mask: linear-gradient(transparent, #000 var(--reach)); mask: linear-gradient(transparent, #000 var(--reach));
 }
-.wave-cut--flip { top: 36px; margin: -36px 0 0; transform: scaleY(-1); }
+.wave-cut--flip { top: var(--reach); margin: calc(-1 * var(--reach)) 0 0; transform: scaleY(-1); }
 .problem[data-ground="sky"] { padding-top: 72px; --pb-ink: #10243c; --pb-text: #2a4059; }
 .problem[data-ground="sky"] .msg-thread { --msg-grey: #fff; }
 
@@ -1609,7 +1714,7 @@ html.dark .pill-tomato {
   background: rgba(255, 253, 249, 0.95); box-shadow: 0 22px 44px -28px rgba(70, 46, 34, 0.5);
 }
 @media (max-width: 768px) {
-  .problem-bridge { margin-top: 126px; padding: 26px 22px; border-radius: 24px; }
+  .problem-bridge { margin-top: clamp(420px, calc(20vh + 290px), 490px); padding: 26px 22px; border-radius: 24px; }
   .problem[data-ground="tapestry"] { padding: 62px 30px 54px; border-radius: 30px; }
   .problem[data-ground="tapestry"]::before { inset: 18px; border-radius: 18px; }
 }
@@ -1809,6 +1914,7 @@ html.dark .pill-tomato {
 }
 @media (prefers-reduced-motion: reduce) {
   .reel-stage[data-sent] .reel-wave path { animation: none; }
+  .reel-stage[data-sent] .reel-finale__saved, .reel-stage[data-sent] .reel-again { animation: none; }
   .reel-stage[data-sent] .reel-canvas, .reel-stage[data-sent] .reel-ray path { animation: none; }
   .reel-stage[data-finale] .reel-canvas { transition: none; }
   .reel-stage[data-sent] .reel-delivered { transition: none; }
@@ -1855,11 +1961,14 @@ html.dark .pill-tomato {
 .reel-caret { flex: none; width: 0.22cqi; height: 2.3cqi; margin: 0 0.3cqi; border-radius: 1px; background: var(--tomato); }
 .reel-send {
   flex: none; display: grid; place-items: center; width: 4.8cqi; height: 4.8cqi; border-radius: 50%;
-  background: var(--tomato); color: #fff; box-shadow: 0 0.9cqi 1.6cqi -0.8cqi rgba(217, 78, 58, 0.75); transition: scale 220ms var(--reel-back);
+  background: var(--tomato); color: #fff; box-shadow: 0 0.9cqi 1.6cqi -0.8cqi rgba(217, 78, 58, 0.75); transition: scale 420ms cubic-bezier(0.45, 0, 0.25, 1), rotate 420ms cubic-bezier(0.45, 0, 0.25, 1);
 }
 .reel-send svg { width: 2.2cqi; height: 2.2cqi; }
 /* Its moment as it first comes on screen: it grows from its middle, over the box, and settles back. */
-.reel-send[data-spot] { scale: 1.6; transition: scale 420ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+/* (And it turns a little as it grows, anticlockwise, as the old demo's send button did: its ring,
+   being inside it, turns with it.) */
+/* (Smoothly, in and out, no overshoot, and only a third larger.) */
+.reel-send[data-spot] { scale: 1.3; rotate: -14deg; transition: scale 480ms cubic-bezier(0.45, 0, 0.25, 1), rotate 480ms cubic-bezier(0.45, 0, 0.25, 1); }
 .reel-send { z-index: 1; }
 .reel-send[data-press] { scale: 0.84; transition: scale 70ms ease-out; }
 /* Under the box until the first cut has landed. */
@@ -1881,24 +1990,63 @@ button.reel-send::before { content: ""; position: absolute; inset: -1.1cqi; } /*
 button.reel-send:hover { scale: 1.07; }
 button.reel-send:active { scale: 0.84; transition: scale 70ms ease-out; }
 button.reel-send:focus-visible { outline: 0.32cqi solid var(--reel-ink); outline-offset: 0.4cqi; }
-/* Until the first press the send button asks for one: a slow ring. */
-.reel-send[data-ready] { animation: reel-ready 1.7s ease-in-out infinite; }
-@keyframes reel-ready { 50% { box-shadow: 0 0.9cqi 1.6cqi -0.8cqi rgba(217, 78, 58, 0.75), 0 0 0 1.1cqi rgba(217, 78, 58, 0.2); } }
-.reel-keep { background: #14a79b; box-shadow: 0 0.4cqi 1cqi rgba(15, 92, 86, 0.14), 0 1.6cqi 2.6cqi -1.2cqi rgba(15, 122, 114, 0.8); }
+/* Until the first press the send button asks for one with a ring round it, as an Instagram story
+   does: a thin ring of the yellow-to-purple gradient, a little away from the button, drawn in once,
+   from the top, anticlockwise, as the button grows and turns, until it closes, and then left there
+   (a press does not take it away: it takes on the next gradient, HowItWorksSend's RING_GRADIENTS). It is one stroke with round
+   ends (.reel-ring, HowItWorksSend), drawn in by its dash; sized in % of the button. */
+/* (button … svg.reel-ring: over the rules that size the arrow, every svg in the button.) */
+button.reel-send svg.reel-ring { position: absolute; left: -15%; top: -15%; width: 130%; height: 130%; overflow: visible; pointer-events: none; }
+.reel-ring path { fill: none; stroke-width: 6.1; stroke-linecap: round; stroke-dasharray: 100 100; stroke-dashoffset: 100; opacity: 0; }
+/* (A press changes the gradient: its colours cross over, not jump.) */
+.reel-ring stop { transition: stop-color 380ms ease; }
+/* Hovered, the ring closes in on the button until it touches its edge (its inside edge is at 0.56
+   of the button's width, the button's own at 0.5). */
+button.reel-send svg.reel-ring { transition: scale 260ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+button.reel-send:hover svg.reel-ring { scale: 0.89; }
+/* (data-ring: from the button's moment as it first comes on screen, when it grows and turns, until the first press. With motion reduced, there at once.) */
+.reel-send[data-ring] .reel-ring path { opacity: 1; stroke-dashoffset: 0; animation: reel-ring-in 620ms cubic-bezier(0.5, 0, 0.3, 1) both; }
+@keyframes reel-ring-in { from { stroke-dashoffset: 100; opacity: 0; } 3% { opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .reel-send[data-ring] .reel-ring path { animation: none; } }
+.reel-keep { background: #0f968b; box-shadow: 0 0.4cqi 1cqi rgba(15, 92, 86, 0.14), 0 1.6cqi 2.6cqi -1.2cqi rgba(15, 122, 114, 0.8); }
 .reel-keep:disabled { cursor: default; scale: 1; opacity: 0.4; filter: saturate(0.45); }
 .reel-cue--press::after { content: "↑"; }
 /* (Under the send button, not the box's left end: its arrow, the last thing in it, points up at the button's middle.) */
 .reel-cue--press { left: auto; right: 8.6cqi; }
 .reel-stage[data-finale] .reel-boxwrap--press { pointer-events: none; }
 /* In the finale, beside "Saved": back to the cuts. */
-.reel-finale__row { display: flex; align-items: center; gap: 0.9cqi; }
+/* (Stretched: "Saved" and "Try another" are one height, whichever is the taller.) */
+.reel-finale__row { display: flex; align-items: stretch; gap: 0.9cqi; }
 .reel-again {
   padding: 0.62cqi 1.4cqi; border: 0.14cqi solid rgba(31, 26, 23, 0.28); border-radius: 9cqi; background: transparent; color: var(--reel-ink);
   font: inherit; font-size: 1.5cqi; font-weight: 600; letter-spacing: -0.005em; white-space: nowrap; cursor: pointer; opacity: 0; pointer-events: none;
 }
 .reel-again:hover { background: rgba(31, 26, 23, 0.06); }
 .reel-again:focus-visible { outline: 0.3cqi solid var(--reel-ink); outline-offset: 0.3cqi; }
-.reel-stage[data-sent] .reel-again { opacity: 1; pointer-events: auto; transition: opacity 320ms ease 1500ms; }
+/* "Saved" comes in alone, in the middle of where it and "Try another" will stand (--again-shift,
+   measured by HowItWorksSend). A beat after the finale is sent, "Try another" pops in beside it
+   (grows with an overshoot and settles, the spring of the big buttons' hover) and "Saved" slides
+   over to its own place, drawn out sideways as it goes and settling back into shape. */
+.reel-finale__saved { translate: var(--again-shift, 0px) 0; transform-origin: 100% 50%; }
+.reel-stage[data-sent] .reel-finale__saved { translate: 0 0; animation: reel-saved-over 620ms cubic-bezier(0.3, 0.7, 0.4, 1) 1500ms backwards; }
+@keyframes reel-saved-over {
+  from { translate: var(--again-shift, 0px) 0; scale: 1 1; }
+  /* (Drawn out sideways and back; next to no give up and down.) */
+  35% { scale: 1.16 0.98; }
+  72% { translate: -0.5cqi 0; scale: 0.96 1; }
+  to { translate: 0 0; scale: 1 1; }
+}
+/* (Going out, after "Try another": both stay where they stood and fade with the rest of the finale.) */
+.reel-stage[data-leaving] .reel-again { opacity: 1; animation: none; }
+.reel-stage[data-leaving] .reel-finale__saved { translate: 0 0; animation: none; }
+.reel-stage[data-sent] .reel-again { opacity: 1; pointer-events: auto; animation: reel-again-pop 560ms cubic-bezier(0.3, 0.7, 0.4, 1) 1500ms backwards; }
+@keyframes reel-again-pop {
+  from { opacity: 0; scale: 0.4; }
+  30% { opacity: 1; }
+  62% { scale: 1.12; }
+  84% { scale: 0.97; }
+  to { scale: 1; }
+}
 
 .reel-pause {
   position: absolute; right: 2.5%; bottom: 2%; z-index: 7; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%;
@@ -1954,10 +2102,18 @@ button.reel-send:focus-visible { outline: 0.32cqi solid var(--reel-ink); outline
   .reel-stage { width: 100%; aspect-ratio: 4 / 5; }
   .reel-canvas { left: 4%; top: 5.5%; width: 92%; height: 73%; padding: 3cqi; border-radius: 7cqi; }
   .reel-window { border-radius: 4.4cqi; }
+  /* The shipped (studio) sheet on a phone: twice the rim it had (it was the laptop's 1.6cqi, under
+     6px here), so the blue of the sent bubble reads as a bubble round a slightly smaller video. */
+  .reel[data-style="studio"] .reel-canvas { padding: 3.2cqi; border-radius: 6cqi; }
+  .reel[data-style="studio"] .reel-window { border-radius: 3.2cqi; }
   .reel-rack { left: 7%; top: 82%; width: 80%; }
   .reel-finale { left: 7%; top: 84%; width: 86%; gap: 3cqi; }
-  .reel-finale__saved { gap: 1.2cqi; padding: 1.2cqi 2.8cqi 1.2cqi 2cqi; font-size: 3.2cqi; }
-  .reel-finale__saved svg { width: 3.4cqi; height: 3.4cqi; }
+  /* The page's own demo: its last words stand centred under the sent bubble (his pick over
+     starting them on its left edge). The bubble is the sheet (4% in, 92% wide) grown by 3.5%
+     about its middle and moved 1.6cqi left when it was sent: so from 2.39% less 1.6cqi, 95.2% wide. */
+  .reel[data-mode="press"] .reel-finale { left: calc(2.39% - 1.6cqi); width: 95.2%; justify-items: center; text-align: center; }
+  .reel-finale__saved { gap: 1.3cqi; padding: 1.1cqi 4.4cqi 1.1cqi 3.4cqi; font-size: 3.6cqi; }
+  .reel-finale__saved svg { width: 3.8cqi; height: 3.8cqi; }
   .reel-finale__line { font-size: 7.2cqi; }
   .reel-rays { display: none; }
   .reel-canvas::after { bottom: -2.2cqi; width: 6.2cqi; height: 8.45cqi; }
@@ -1973,13 +2129,19 @@ button.reel-send:focus-visible { outline: 0.32cqi solid var(--reel-ink); outline
   .reel-caret { width: 0.45cqi; height: 4.4cqi; margin: 0 0.5cqi; }
   .reel-send { width: 8cqi; height: 8cqi; }
   .reel-send svg { width: 3.6cqi; height: 3.6cqi; }
-  .reel-boxwrap--press { left: 17%; width: 79%; gap: 2cqi; }
-  /* Thumb-sized targets that do not overlap each other; the ring on the send button is the cue. */
-  .reel-box button.reel-send::before { inset: -2.6cqi -0.9cqi -2.6cqi -2.6cqi; }
-  button.reel-keep::before { inset: -2.2cqi -2.6cqi -2.2cqi -0.9cqi; }
+  /* The page's own demo, pressed with a thumb: send and the tick are one size, never under 44px
+     across (--send), in a box tall enough to hold one, and the row runs nearly the sheet's width
+     so the request still fits beside them. */
+  .reel-boxwrap--press { --send: max(12.6cqi, 44px); left: 2%; width: 96%; gap: 2cqi; margin-top: -1.8cqi; }
+  .reel-boxwrap--press .reel-box { height: calc(var(--send) + 2.4cqi); padding: 0 1.2cqi 0 4.2cqi; }
+  .reel-boxwrap--press .reel-send { width: var(--send); height: var(--send); }
+  .reel-boxwrap--press .reel-send svg { width: 5.4cqi; height: 5.4cqi; }
+  .reel-boxwrap--press .reel-send[data-spot] { scale: 1.12; }
+  /* (Already thumb-sized: only a little more to press around each, and no overlap between them.) */
+  .reel-box button.reel-send::before, button.reel-keep::before { inset: -1cqi; }
   .reel-cue--press { display: none; }
   .reel-finale__row { gap: 1.8cqi; }
-  .reel-again { padding: 1.1cqi 2.6cqi; border-width: 0.3cqi; font-size: 3.2cqi; }
+  .reel-again { min-height: 44px; padding: 1.1cqi 4.4cqi; border-width: 0.3cqi; font-size: 3.6cqi; }
   .reel[data-style="gallery"] .reel-canvas { left: 4%; }
   .reel[data-style="gallery"] .reel-caption { height: 11cqi; padding-top: 3cqi; }
   .reel[data-style="gallery"] .reel-boxwrap { left: 34%; translate: calc(var(--rise, 0) * 3cqi) calc(var(--rise, 0) * -107.5cqi); }
@@ -2888,14 +3050,6 @@ button.reel-send:focus-visible { outline: 0.32cqi solid var(--reel-ink); outline
   border: 1px solid rgba(80,150,255,0.78);
   box-shadow: 0 40px 100px -28px rgba(0,0,0,0.55), 0 0 28px 6px rgba(80,150,255,0.4), 0 0 0 1px rgba(80,150,255,0.6);
 }
-
-/* The "completely free" box: charcoal as shipped; data-ground (an option in components/HeroLab)
-   fills it with one of the pictures in public/landing_grounds, under a scrim for the words. */
-.free-box { overflow: hidden; border-radius: 36px; background: url(/dark_charcoal.webp) top left / 768px auto repeat; }
-.free-box[data-ground="denim"], .free-box[data-ground="swirl"] { --free-text: rgba(255, 248, 234, 0.94); }
-.free-box[data-ground="denim"] { background: linear-gradient(rgba(18, 40, 72, 0.3), rgba(18, 40, 72, 0.56)), url(/landing_grounds/denim.webp) center / cover; }
-.free-box[data-ground="swirl"] { background: radial-gradient(ellipse at center, rgba(24, 44, 74, 0.86) 0%, rgba(24, 44, 74, 0.6) 55%, rgba(24, 44, 74, 0.22) 100%), url(/landing_grounds/swirl.webp) center / cover; }
-.free-box[data-ground="sky"] { background: #cfe0f3 url(/landing_grounds/sky.webp) center / cover; --free-ink: #10243c; --free-text: #2a4059; }
 
 /* ── Legal page prose ─────────────────────────────────────── */
 .legal-prose h2 {
@@ -4581,10 +4735,19 @@ html.dark .signup-legal-note {
   transition: background 150ms ease, border-color 150ms ease;
 }
 .social-signin-btn:hover { background: var(--biscuit); border-color: rgba(42, 32, 26, 0.22); }
+/* Dark: no outline, a lighter fill than the card (#2b2b2f) instead, a shade lighter again on hover. */
 html.dark .social-signin-btn,
-html.dark .social-signin-btn:hover { border-color: rgba(240, 236, 228, 0.28); }
-html.dark .social-signin-btn { background: var(--cream); }
-html.dark .social-signin-btn:hover { background: var(--biscuit); }
+html.dark .social-signin-btn:hover { border-color: transparent; }
+html.dark .social-signin-btn { background: #3b3b40; }
+html.dark .social-signin-btn:hover { background: #45454b; }
+/* The sign-in card's tomato button (Continue, Verify, …): white words in either theme (--cream
+   turns grey in dark), and a quiet hover: a hair of lift and a soft shadow, not the big buttons'
+   bounce and glow. */
+.signup-card .btn-tomato { color: #fff; }
+.signup-card .btn-tomato:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px -8px rgba(217, 78, 58, 0.45), inset 0 -2px 0 rgba(0, 0, 0, 0.1);
+}
 
 /* Auth modal heading uses var(--cream), which flips dark in dark mode even
    though it sits on a dark backdrop — force it white. */
@@ -4773,20 +4936,6 @@ html.dark .btn-progress-ring path { stroke: #ffe2a0; }
 }
 
 
-/* Account "Export" data button: denim tint; the deep --denim text is too dim on
-   charcoal, so dark mode switches to the lighter --denim-lt. */
-.btn-export-data {
-  background: color-mix(in srgb, var(--denim) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--denim) 45%, transparent);
-  color: var(--denim);
-}
-html.dark .btn-export-data {
-  /* Inside matches the card itself, so the light-blue label and outline stand out. */
-  background: transparent;
-  border-color: color-mix(in srgb, var(--denim-lt) 60%, transparent);
-  color: var(--denim-lt);
-}
-
 html.dark .fresh-sheet {
   background: var(--cream);
 }
@@ -4855,115 +5004,213 @@ html.dark .fresh-sheet {
 
 /* ============================================================
    CONTACT PAGE  (/contact)
+   Light-only (LIGHT_ONLY_ROUTES) and in the landing's type (main.landing): paper page, warm glow
+   top-left (no blue), cards in the sign-up card's surface.
    ============================================================ */
+.contact-page {
+  --contact-muted: #6b5a4c;   /* muted ink, >= 4.5:1 on the cream card */
+  --contact-accent-ink: #b23a29; /* tomato dark enough for small text on cream */
+  --contact-line: rgba(42, 32, 26, 0.13);
+  background: url(/offwhitebg.webp) center top / cover, var(--biscuit);
+  color: var(--ink);
+  isolation: isolate;
+}
+/* The soft peach glow the landing has at its top left. The old blue corner gradient is gone. */
+.contact-page::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(ellipse 800px 500px at 10% 5%, rgba(255, 212, 184, 0.55), transparent 60%),
+    radial-gradient(ellipse 500px 350px at 70% 40%, rgba(255, 231, 176, 0.3), transparent 70%);
+}
+.contact-shell { max-width: 1320px; margin: 0 auto; padding: 16px 56px 72px; }
+.contact-mascot { width: 46px; }
+.contact-nav-links { display: flex; align-items: center; gap: 24px; }
+.contact-title.type-chonk {
+  font-size: clamp(2.2rem, 3.7vw, 3.5rem);
+  line-height: 1.04;
+  margin: 0;
+  text-align: center;
+  color: var(--ink);
+}
+.contact-header { text-align: center; margin: 40px auto 40px; }
+
 .contact-grid {
   display: grid;
-  grid-template-columns: 1.45fr 1fr;
-  gap: 20px;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 32px;
   align-items: start;
 }
+/* The sign-up card's surface: cream, hairline, soft warm shadow. */
 .contact-card {
-  box-shadow: 0 14px 40px -18px rgba(42, 32, 26, 0.22);
+  background: var(--cream);
+  border: 1px solid rgba(42, 32, 26, 0.1);
+  border-radius: 24px;
+  box-shadow: 0 10px 44px -12px rgba(42, 32, 26, 0.16);
+  padding: 32px;
 }
+.contact-aside { display: flex; flex-direction: column; gap: 24px; }
+.contact-heading {
+  font-size: 26px;
+  line-height: 1.15;
+  color: var(--ink);
+  margin: 0 0 24px;
+}
+.contact-eyebrow {
+  font-family: var(--font-geist-mono, var(--font-geist)), ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--contact-muted);
+  margin: 0 0 16px;
+}
+.contact-eyebrow--accent { color: var(--contact-accent-ink); }
 
 .contact-inline-link {
-  color: var(--tomato);
+  color: var(--contact-accent-ink);
   text-decoration: underline;
   text-underline-offset: 2px;
   text-decoration-thickness: 1px;
 }
 .contact-inline-link:hover { opacity: 0.78; }
 
-/* Topic chips */
+/* Topic picker: a radio group of pills, like the sign-in buttons. */
+.contact-legend {
+  font-family: var(--font-montserrat), Montserrat, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  padding: 0;
+  margin-bottom: 8px;
+}
 .contact-topic-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
 .contact-topic-chip {
-  font-family: var(--font-dmsans), system-ui, sans-serif;
-  font-size: 13px;
+  font-family: var(--font-montserrat), Montserrat, sans-serif;
+  font-size: 14px;
   font-weight: 600;
   text-align: left;
-  padding: 11px 13px;
-  border-radius: 11px;
-  border: 1.5px solid rgba(42, 32, 26, 0.14);
-  background: var(--biscuit-lt);
-  color: var(--char);
+  min-height: 48px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1.5px solid var(--contact-line);
+  background: #fff;
+  color: var(--ink);
   cursor: pointer;
-  transition: border-color 160ms ease, background 160ms ease, color 160ms ease, transform 160ms ease;
+  transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
 }
-.contact-topic-chip:hover { border-color: rgba(217, 78, 58, 0.5); }
+.contact-topic-chip:hover { background: var(--biscuit-lt); border-color: rgba(42, 32, 26, 0.24); }
 .contact-topic-chip[data-active="true"] {
   border-color: var(--tomato);
-  background: rgba(217, 78, 58, 0.08);
-  color: var(--tomato);
+  background: rgba(217, 78, 58, 0.07);
+  color: var(--contact-accent-ink);
 }
 .contact-topic-chip:focus-visible {
-  outline: 2px solid var(--tomato);
+  outline: 3px solid rgba(217, 78, 58, 0.45);
   outline-offset: 2px;
+}
+.contact-topic-hint {
+  font-family: var(--font-montserrat), Montserrat, sans-serif;
+  font-size: 13.5px;
+  color: var(--contact-muted);
+  margin: 8px 0 0;
+  min-height: 20px;
 }
 
 /* Form fields */
 .contact-field-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 14px;
+  gap: 16px;
 }
-.contact-field {
-  display: flex;
-  flex-direction: column;
-}
+.contact-field { display: flex; flex-direction: column; }
 .contact-label {
-  font-family: var(--font-dmsans), system-ui, sans-serif;
-  font-size: 13px;
+  font-family: var(--font-montserrat), Montserrat, sans-serif;
+  font-size: 14px;
   font-weight: 600;
-  color: var(--char);
-  margin-bottom: 7px;
+  color: var(--ink);
+  margin-bottom: 8px;
 }
 .contact-input {
-  font-family: var(--font-dmsans), system-ui, sans-serif;
-  font-size: 15px;
+  font-family: var(--font-montserrat), Montserrat, sans-serif;
+  font-size: 16px;
   color: var(--ink);
-  background: var(--biscuit-lt);
-  border: 1.5px solid rgba(42, 32, 26, 0.14);
-  border-radius: 11px;
-  padding: 12px 14px;
+  background: #fff;
+  border: 1.5px solid var(--contact-line);
+  border-radius: 12px;
+  padding: 14px 16px;
+  min-height: 48px;
   width: 100%;
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
-.contact-input::placeholder { color: var(--smoke); opacity: 0.7; }
+.contact-input::placeholder { color: var(--smoke); opacity: 1; }
 .contact-input:focus {
   outline: none;
-  border-color: var(--tomato);
-  box-shadow: 0 0 0 3px rgba(217, 78, 58, 0.14);
+  border-color: rgba(217, 78, 58, 0.6);
+  box-shadow: 0 0 0 3px rgba(217, 78, 58, 0.18);
 }
+.contact-counter {
+  font-family: var(--font-montserrat), Montserrat, sans-serif;
+  font-size: 12.5px;
+  color: var(--contact-muted);
+  align-self: flex-end;
+  margin-top: 8px;
+}
+.contact-error {
+  font-family: var(--font-montserrat), Montserrat, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--contact-accent-ink);
+  margin: 16px 0 0;
+}
+.contact-submit {
+  margin-top: 24px;
+  width: 100%;
+  min-height: 52px;
+  padding: 14px 24px;
+  font-family: var(--font-montserrat), Montserrat, sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+  border-radius: 12px;
+  transition: transform 150ms ease, box-shadow 150ms ease, opacity 150ms ease;
+}
+.contact-submit:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px -8px rgba(217, 78, 58, 0.45), inset 0 -2px 0 rgba(0, 0, 0, 0.1);
+}
+.contact-submit:disabled { opacity: 0.55; cursor: not-allowed; }
 
-/* Direct-channel card — soft light blue, deliberately low-contrast so it sits
-   quietly next to the cream form instead of shouting like a dark panel. */
-.contact-channels {
-  background: linear-gradient(160deg, #eef4fb 0%, #e3edf8 100%);
-  border: 1px solid rgba(90, 123, 160, 0.22);
-  box-shadow: 0 14px 40px -20px rgba(45, 70, 100, 0.20);
-}
+/* Direct channels */
 .contact-channel {
   display: flex;
   align-items: center;
-  gap: 13px;
-  padding: 11px 12px;
+  gap: 16px;
+  min-height: 56px;
+  padding: 8px 12px;
   margin: 0 -12px;
-  border-radius: 12px;
+  border-radius: 14px;
   text-decoration: none;
-  color: #2c466a;
-  transition: background 160ms ease;
+  color: var(--ink);
+  transition: background 150ms ease;
 }
-.contact-channel:hover { background: rgba(90, 123, 160, 0.10); }
+.contact-channel:hover { background: rgba(42, 32, 26, 0.04); }
+.contact-channel:focus-visible,
+.contact-quick-link:focus-visible { outline: 3px solid rgba(217, 78, 58, 0.45); outline-offset: 2px; }
 .contact-channel-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  background: rgba(90, 123, 160, 0.14);
-  color: #3f6390;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid var(--contact-line);
+  color: var(--ink);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -4971,80 +5218,80 @@ html.dark .fresh-sheet {
 }
 .contact-channel-label {
   display: block;
-  font-family: var(--font-dmsans), system-ui, sans-serif;
-  font-size: 14px;
+  font-family: var(--font-montserrat), Montserrat, sans-serif;
+  font-size: 15px;
   font-weight: 600;
-  color: #2c466a;
+  color: var(--ink);
 }
 .contact-channel-value {
   display: block;
-  font-family: var(--font-dmsans), system-ui, sans-serif;
-  font-size: 12.5px;
-  color: #5a7ba0;
-  margin-top: 1px;
+  font-family: var(--font-montserrat), Montserrat, sans-serif;
+  font-size: 13.5px;
+  color: var(--contact-muted);
+  margin-top: 2px;
+  overflow-wrap: anywhere;
 }
-
-/* Colours moved out of inline styles so dark mode can override them. */
-.contact-channels-eyebrow { color: #5a7ba0; }
-.contact-channels-foot { border-top: 1px solid rgba(90, 123, 160, 0.22); }
-.contact-channels-note { color: #476081; }
-.contact-topic-hint { color: var(--smoke); }
-/* Dark mode: a deep slate card (same blue accent family) instead of the pale
-   light-mode panel, which glared against the rest of the page. */
-html.dark .contact-channels {
-  background: linear-gradient(160deg, #262a31 0%, #1f232a 100%);
-  border-color: rgba(140, 170, 210, 0.2);
-  box-shadow: 0 14px 40px -20px rgba(0, 0, 0, 0.6);
+.contact-channels-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(42, 32, 26, 0.1);
 }
-html.dark .contact-channel,
-html.dark .contact-channel-label { color: #e6eef8; }
-html.dark .contact-channel-value { color: #a3bad6; }
-html.dark .contact-channel-icon { background: rgba(140, 170, 210, 0.14); color: #b3cbe8; }
-html.dark .contact-channel:hover { background: rgba(140, 170, 210, 0.1); }
-html.dark .contact-channels-eyebrow { color: #a3bad6; }
-html.dark .contact-channels-foot { border-top-color: rgba(140, 170, 210, 0.2); }
-html.dark .contact-channels-note { color: #c3d2e4; }
-/* Topic hint: --smoke is too dim on the dark form. */
-html.dark .contact-topic-hint { color: #b9b9c4; }
+.contact-channels-note {
+  font-family: var(--font-montserrat), Montserrat, sans-serif;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--contact-muted);
+}
 
 /* Quick links (self-serve) */
 .contact-quick-link {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 12px 12px;
+  gap: 16px;
+  min-height: 56px;
+  padding: 12px;
   margin: 0 -12px;
-  border-radius: 12px;
+  border-radius: 14px;
   text-decoration: none;
-  transition: background 160ms ease;
+  transition: background 150ms ease;
 }
-.contact-quick-link:hover { background: rgba(217, 78, 58, 0.06); }
-.contact-quick-link:hover .contact-quick-arrow { transform: translateX(3px); color: var(--tomato); }
+.contact-quick-link:hover { background: rgba(42, 32, 26, 0.04); }
+.contact-quick-link:hover .contact-quick-arrow { transform: translateX(2px); color: var(--ink); }
 .contact-quick-label {
   display: block;
-  font-family: var(--font-dmsans), system-ui, sans-serif;
-  font-size: 14.5px;
+  font-family: var(--font-montserrat), Montserrat, sans-serif;
+  font-size: 15px;
   font-weight: 600;
   color: var(--ink);
 }
 .contact-quick-desc {
   display: block;
-  font-family: var(--font-dmsans), system-ui, sans-serif;
-  font-size: 12.5px;
-  color: var(--smoke);
+  font-family: var(--font-montserrat), Montserrat, sans-serif;
+  font-size: 13.5px;
+  color: var(--contact-muted);
   line-height: 1.45;
   margin-top: 2px;
 }
 .contact-quick-arrow {
-  color: var(--smoke);
+  color: var(--contact-muted);
   flex-shrink: 0;
-  transition: transform 180ms cubic-bezier(0.2, 0.85, 0.2, 1), color 160ms ease;
+  transition: transform 150ms ease, color 150ms ease;
 }
 
 /* FAQ accordion */
+.contact-faq {
+  background: var(--cream);
+  border: 1px solid rgba(42, 32, 26, 0.1);
+  border-radius: 16px;
+  overflow: hidden;
+}
 .contact-faq-q {
   width: 100%;
+  min-height: 56px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -5053,29 +5300,47 @@ html.dark .contact-topic-hint { color: #b9b9c4; }
   background: none;
   border: none;
   cursor: pointer;
-  padding: 17px 20px;
+  padding: 16px 24px;
 }
+.contact-faq-q:focus-visible { outline: 3px solid rgba(217, 78, 58, 0.45); outline-offset: -3px; }
 .contact-faq-a {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 260ms cubic-bezier(0.2, 0.85, 0.2, 1);
+  transition: grid-template-rows 250ms cubic-bezier(0.2, 0.85, 0.2, 1);
 }
-.contact-faq-a > p { overflow: hidden; margin: 0; }
+.contact-faq-a > div { overflow: hidden; min-height: 0; }
+.contact-nav-links a { white-space: nowrap; }
 .contact-faq-a[data-open="true"] { grid-template-rows: 1fr; }
 
 @media (prefers-reduced-motion: reduce) {
   .contact-faq-a,
   .contact-quick-arrow,
+  .contact-submit,
   .contact-topic-chip { transition: none; }
+  .contact-submit:hover:not(:disabled) { transform: none; }
 }
 
+@media (max-width: 959px) {
+  .contact-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+}
 @media (max-width: 768px) {
-  .contact-grid { grid-template-columns: 1fr; gap: 16px; }
-  .contact-field-row { grid-template-columns: 1fr; }
-  .contact-topic-grid { grid-template-columns: 1fr; }
-  /* Same as the landing nav: "how it works" folds away on mobile, leaving
-     pricing · contact us · dashboard. */
+  .contact-shell { padding: 14px 20px 48px; }
+  .contact-nav-links { gap: 12px; }
+  .contact-nav-links a { font-size: 15px !important; }
+  .contact-mascot { width: 36px !important; }
+  .contact-dash { padding: 10px 16px !important; }
+  .contact-shell nav { gap: 10px; }
+  .contact-page .lp-logo-word.type-chonk { font-size: 22px; }
+  .contact-header { margin: 32px auto 32px; }
+  .contact-card { padding: 24px 20px; border-radius: 20px; }
+  /* Same as the landing nav: "how it works" folds away on a phone. */
   .contact-nav-hide-sm { display: none; }
+}
+@media (max-width: 640px) {
+  .contact-field-row { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .contact-topic-grid { grid-template-columns: 1fr; }
 }
 
 /* ============================================================
@@ -7718,22 +7983,146 @@ html.dark .render-frame { background: linear-gradient(180deg, #252225 0%, #2c2a2
 }
 .prompt-input { overflow: hidden; }
 
-/* Settings in dark mode: the deep denim / moss / cherry accents (links like
-   "What's that?", the consent date, Delete account) sink into the charcoal
-   cards. Brighten those tokens inside the settings floor only — elsewhere they
-   also serve as fills that should stay deep. */
-:root {
-  /* Text/icon colour on a solid --moss / --denim fill (active quality options). */
-  --moss-on: #fff8ea;
-  --denim-on: #fff8ea;
+/* ── Settings floor: plain rows (components/SettingsControls) ───────
+   One column, no cards: a label on the left, a compact control on the right,
+   hairlines between rows. One accent (--coral) marks on-states and focus;
+   selection is never shown by a colour fill alone. */
+.settings-floor {
+  --set-line: color-mix(in srgb, var(--ink) 10%, transparent);
+  --set-line-strong: color-mix(in srgb, var(--ink) 20%, transparent);
+  /* Secondary text. --smoke is too faint on the light floor (--cream) for AA. */
+  --set-muted: #6f6052;
+  --set-thumb: #ffffff;
+  max-width: 660px;
+  margin: 0 auto;
+  font-family: var(--font-dmsans), system-ui, sans-serif;
+  color: var(--ink);
 }
 html.dark .settings-floor {
-  --denim: #8db4d8;
+  --set-muted: #8a8a96;
+  --set-thumb: #3a3a40;
+  /* The deep moss / cherry (the "Saved" tick, Delete account) sink into the
+     charcoal floor. Brighten them here only: elsewhere they are fills. */
   --moss: #b6cf98;
   --cherry: #ff8f7a;
-  /* Those fills are light here, so text/icons on them go deep instead of cream. */
-  --moss-on: #1f2c14;
-  --denim-on: #10243a;
+}
+.set-title { margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
+.set-heading { margin: 38px 0 4px; font-size: 15px; font-weight: 600; letter-spacing: -0.005em; }
+
+.set-row { padding: 15px 0; border-bottom: 1px solid var(--set-line); }
+.set-row__main { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.set-row__text { min-width: 0; }
+.set-row__label { font-size: 14px; font-weight: 500; }
+.set-row__desc { margin-top: 3px; max-width: 400px; font-size: 13px; line-height: 1.45; color: var(--set-muted); }
+.set-row__control { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.set-row--danger .set-row__label { color: var(--cherry); }
+.set-note { margin: 10px 0 0; font-size: 13px; line-height: 1.5; color: var(--set-muted); }
+.set-note--error { color: var(--tomato); }
+.set-note--danger { color: var(--cherry); }
+.set-note--ok { display: flex; align-items: center; gap: 6px; color: var(--moss); }
+.set-value { font-size: 14px; color: var(--char); }
+
+.set-seg {
+  display: inline-flex; gap: 2px; padding: 3px; border-radius: 9px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  border: 1px solid var(--set-line);
+}
+.set-seg__opt {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 6px 12px; border: none; border-radius: 6px; background: transparent;
+  font: inherit; font-size: 13px; font-weight: 500; color: var(--char);
+  white-space: nowrap; cursor: pointer;
+  transition: background 160ms ease, color 160ms ease;
+}
+.set-seg__opt:hover { color: var(--ink); }
+.set-seg__opt[aria-checked="true"] {
+  background: var(--set-thumb); color: var(--ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), inset 0 0 0 1px var(--set-line);
+}
+
+.set-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 7px 13px; border-radius: 8px;
+  border: 1px solid var(--set-line-strong);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  font: inherit; font-size: 13px; font-weight: 600; color: var(--ink);
+  white-space: nowrap; cursor: pointer;
+  transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+.set-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 11%, transparent); }
+.set-btn:disabled { opacity: 0.45; cursor: default; }
+/* --cream is the inverse of --ink in both themes, so the label stays readable. */
+.set-btn--primary { background: var(--ink); border-color: var(--ink); color: var(--cream); }
+.set-btn--primary:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 86%, transparent); }
+.set-btn--danger { background: transparent; border-color: color-mix(in srgb, var(--cherry) 48%, transparent); color: var(--cherry); }
+.set-btn--danger:hover:not(:disabled),
+.set-btn--danger[data-armed="true"] { background: var(--cherry); border-color: var(--cherry); color: var(--cream); }
+
+.set-input {
+  width: 200px; padding: 7px 11px; border-radius: 8px;
+  border: 1px solid var(--set-line-strong);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  font: inherit; font-size: 14px; color: var(--ink); outline: none;
+  transition: border-color 160ms ease;
+}
+.set-input:focus { border-color: var(--coral); }
+.set-input[aria-invalid="true"] { border-color: var(--tomato); }
+
+.set-select { position: relative; display: inline-flex; align-items: center; }
+.set-select select {
+  appearance: none; min-width: 150px; padding: 7px 32px 7px 12px; border-radius: 8px;
+  border: 1px solid var(--set-line-strong);
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+  font: inherit; font-size: 13px; font-weight: 500; color: var(--ink); cursor: pointer;
+}
+.set-select option { background: var(--cream); color: var(--ink); }
+.set-select svg { position: absolute; right: 9px; color: var(--set-muted); pointer-events: none; }
+
+.set-switch {
+  position: relative; flex-shrink: 0; width: 36px; height: 21px; padding: 0;
+  border: none; border-radius: 11px; cursor: pointer;
+  background: color-mix(in srgb, var(--ink) 24%, transparent);
+  transition: background 200ms ease;
+}
+/* Invisible padding so the small switch is still a 44px touch target. */
+.set-switch::before { content: ""; position: absolute; inset: -12px -4px; }
+.set-switch::after {
+  content: ""; position: absolute; top: 2.5px; left: 2.5px; width: 16px; height: 16px;
+  border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  transition: transform 200ms cubic-bezier(0.34, 1.2, 0.64, 1);
+}
+.set-switch[aria-checked="true"] { background: var(--coral); }
+.set-switch[aria-checked="true"]::after { transform: translateX(15px); }
+
+.set-link {
+  padding: 0; border: none; background: none; cursor: pointer;
+  font: inherit; color: var(--char);
+  text-decoration: underline; text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--ink) 32%, transparent);
+}
+.set-link:hover { color: var(--ink); }
+
+.set-seg__opt:focus-visible,
+.set-btn:focus-visible,
+.set-select select:focus-visible,
+.set-switch:focus-visible,
+.set-link:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
+
+@media (max-width: 640px) {
+  .set-title { font-size: 24px; }
+  .set-row__main { gap: 14px; }
+  .set-row--stack .set-row__main { flex-direction: column; align-items: stretch; gap: 11px; }
+  .set-row--stack .set-row__control { flex-wrap: wrap; }
+  .set-row--stack .set-seg { display: flex; flex: 1; }
+  .set-row--stack .set-seg__opt { flex: 1; padding: 10px 6px; }
+  .set-row--stack .set-input { flex: 1; width: auto; min-width: 0; }
+  .set-btn { padding: 10px 14px; }
+  /* 16px stops iOS zooming the page when the field takes focus. */
+  .set-input { font-size: 16px; padding: 9px 11px; }
+  .set-select select { min-width: 120px; padding-top: 10px; padding-bottom: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .set-seg__opt, .set-btn, .set-input, .set-switch, .set-switch::after { transition: none; }
 }
 
 /* ── Settings transitions (lib/settingsTransitions) ─────────────── */

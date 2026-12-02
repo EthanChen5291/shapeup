@@ -8,7 +8,7 @@ export const SETTINGS_STORAGE_KEY = 'shapeup_settings';
 // Public marketing surfaces always render in the warm light palette — dark mode
 // is an in-app preference and must never bleed onto the landing page (a returning
 // signed-out user can still have `theme: 'dark'` persisted in localStorage).
-export const LIGHT_ONLY_ROUTES: ReadonlySet<string> = new Set(['/']);
+export const LIGHT_ONLY_ROUTES: ReadonlySet<string> = new Set(['/', '/contact']);
 
 export function isTheme(v: unknown): v is Theme {
   return v === 'light' || v === 'dark' || v === 'system';

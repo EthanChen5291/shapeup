@@ -17,7 +17,7 @@ export default function DoodleLabPage() {
             <figure key={runner.strip}>
               <span className="doodle-lab__runner" style={{ '--i': k } as React.CSSProperties}>
                 <span className={moving ? 'runner__rock' : undefined} style={{ display: 'block', width: '100%', height: '100%' }}>
-                  <span className="boil" style={{ '--strip': `url(/landing_doodles/${runner.strip}.webp)`, ...(moving ? {} : { animation: 'none' }) } as React.CSSProperties} />
+                  <span className="boil" style={{ '--strip': `url(/landing_doodles/${runner.strip}.webp)`, backgroundImage: `url(/landing_doodles/${runner.strip}.webp)`, ...(moving ? {} : { animation: 'none' }) } as React.CSSProperties} />
                 </span>
               </span>
               <figcaption><b>{k + 1}. {runner.hair}</b><span>{runner.view}</span></figcaption>
@@ -29,7 +29,7 @@ export default function DoodleLabPage() {
       <div className="doodle-lab__row">
         {others.map((name) => (
           <figure key={name}>
-            <span className="doodle-lab__other"><span className="boil" style={{ '--strip': `url(/landing_doodles/${name}.webp)` } as React.CSSProperties} /></span>
+            <span className="doodle-lab__other"><span className="boil" style={{ '--strip': `url(/landing_doodles/${name}.webp)`, backgroundImage: `url(/landing_doodles/${name}.webp)` } as React.CSSProperties} /></span>
             <figcaption><b>{name}</b></figcaption>
           </figure>
         ))}

@@ -10,7 +10,7 @@ import Link from 'next/link';
 import { BarberMascot, BouncyButton, Reveal } from '@/components/AppUI';
 import SignUpWidget from '@/components/SignUpWidget';
 import HeroTurntable from '@/components/HeroTurntable';
-import { HeroLabSwitch, heroLabView, useHeroLabChoice } from '@/components/HeroLab';
+import { heroLabView, useHeroLabChoice } from '@/components/HeroLab';
 import ProblemStory from '@/components/ProblemStory';
 import type { LaneLine, StatText } from '@/components/StatLane';
 import type { ThreadRule } from '@/components/ProblemStory';
@@ -20,6 +20,7 @@ import HowItWorksSend from '@/components/HowItWorksSend';
 import type { ReelMotion } from '@/lib/demoScript';
 import { useIsMobile } from '@/hooks/useMediaQuery';
 import { useKeepScrollAcrossBreakpoint } from '@/hooks/useKeepScrollAcrossBreakpoint';
+import { useInMiddleOfWindow } from '@/hooks/useInMiddleOfWindow';
 import { useT } from '@/lib/i18n';
 import { heroBlobRadius, withinHeadRadius } from '@/lib/headHitArea';
 import { FACE1_IDLE_VID, FACE1_MESSAGES, FACE1_REPLIES, FACE1_SELFIE, FACE1_VIDS, holdsMoment } from '@/data/landingSteps';
@@ -905,6 +906,11 @@ function PricingCTAButton({
 }
 
 /* ─────────────── Trace-Border CTA ─────────────── */
+/** How long the mid-page button takes to light all the way (its fill, then the trace round it). */
+const LIT_MS = 450;
+/** How much larger it is under the pointer. */
+const POINTED_SCALE = 1.08;
+
 function TraceBorderCta({
   onClick,
   children,
@@ -916,9 +922,13 @@ function TraceBorderCta({
   variant: 'blue' | 'tomato';
   style?: React.CSSProperties;
 }) {
-  const [hovered, setHovered] = useState(false);
+  const [pointed, setHovered] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
   const [dims, setDims] = useState({ w: 0, h: 0 });
+  // A phone cannot hover: there the button lights up, as if hovered, when it comes to the middle
+  // 70% of the screen, and once it has lit all the way (LIT_MS: the fill and the trace are done)
+  // it stays lit wherever the page goes after.
+  const hovered = useInMiddleOfWindow(btnRef, 0.7, LIT_MS) || pointed;
 
   useLayoutEffect(() => {
     if (!btnRef.current) return;
@@ -949,6 +959,7 @@ function TraceBorderCta({
       <button
         ref={btnRef}
         onClick={onClick}
+        data-lit={hovered ? '' : undefined}
         style={{
           position: 'relative', overflow: 'hidden',
           borderRadius: BR,
@@ -1018,6 +1029,8 @@ function TraceBorderCta({
     <button
       ref={btnRef}
       onClick={onClick}
+      data-lit={hovered ? '' : undefined}
+      className="trace-cta"
       style={{
         position: 'relative', overflow: 'hidden',
         borderRadius: BR,
@@ -1025,8 +1038,10 @@ function TraceBorderCta({
         background: 'rgba(255,248,234,0.97)',
         color: 'var(--tomato)',
         cursor: 'pointer',
-        transition: 'transform 300ms cubic-bezier(0.34,1.56,0.64,1), box-shadow 250ms ease',
-        transform: hovered ? 'scale(1.04)' : 'scale(1)',
+        // Under the pointer it grows a little, eased all the way with no bounce (a phone's
+        // lit button stays its own size: it is lit for good, not pointed at).
+        transition: 'transform 380ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 250ms ease',
+        transform: pointed ? `scale(${POINTED_SCALE})` : 'scale(1)',
         boxShadow: hovered ? '0 0 0 1.5px rgba(90,72,55,0)' : '0 0 0 1.5px rgba(90,72,55,0.40)',
         ...style,
       }}
@@ -1080,30 +1095,6 @@ function TraceBorderCta({
         {children}
       </span>
     </button>
-  );
-}
-
-/* Shown in place of the pricing cards while FREE_MODE is on — same dark
-   barbershop panel, but the message is "it's all free right now." */
-function FreeForNowBanner({ ground }: { ground?: string }) {
-  const t = useT();
-  const isMobile = useIsMobile();
-  return (
-    // Top room: the box stands clear of the wavy edge the dark section opens with.
-    <div id="pricing" style={{ padding: isMobile ? '32px 0 72px' : '64px 0 72px' }}>
-      <Reveal>
-      <div className="pricing-led-border free-box" data-ground={ground}>
-        <div style={{ padding: isMobile ? '48px 22px' : '72px 56px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 18 }}>
-          <h2 style={{ fontFamily: 'var(--font-fraunces), Georgia, serif', fontSize: 'clamp(2.8rem, 5vw, 4.4rem)', fontWeight: 800, color: 'var(--free-ink, var(--cream))', lineHeight: 1, margin: 0, letterSpacing: '-0.045em' }}>
-            {t('ShapeUp is completely free!')}
-          </h2>
-          <p className="landing-sub" style={{ fontSize: 19, color: 'var(--free-text, rgba(255,248,234,0.78))', margin: 0, maxWidth: 680, lineHeight: 1.5 }}>
-            {t('We believe everyone should be able to explore their hairstyles at no cost. Try on as many hairstyles as you want and tell us what you think!')}
-          </p>
-        </div>
-      </div>
-      </Reveal>
-    </div>
   );
 }
 
@@ -1486,7 +1477,12 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
             </p>
 
             <div className="hero-rise delay-400" style={{ display: 'flex', justifyContent: 'center', marginTop: 36 }}>
-              <SignUpWidget onEnter={onEnter} />
+              {/* (.lp-signup: the card's words are not bold, and a font picked for it in development
+                  is handed to the card as --signup-font; with none, the card is in its own Hanken
+                  Grotesk. `contents`: no box of its own.) */}
+              <div className="lp-signup" style={{ display: 'contents', ...(lab.signupFont ? { '--signup-font': lab.signupFont } : {}) } as React.CSSProperties}>
+                <SignUpWidget onEnter={onEnter} />
+              </div>
             </div>
           </div>
 
@@ -1508,6 +1504,8 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
           clouds run the full width behind all three, so the edges are the cut-out wave (paper
           above the curve, nothing below it) and not the picture that fades into white paper. */}
       <div className="problem-band" data-ground={lab.ground}>
+      {/* The sky, held to the window behind the whole band (globals.css: .problem-band__sky). */}
+      {lab.ground === 'sky' && <div className="problem-band__sky" aria-hidden="true"><div /></div>}
       {lab.ground === 'sky'
         // eslint-disable-next-line @next/next/no-img-element
         ? <img className="wave-cut" src="/landing_grounds/wave-cut.webp" alt="" width={3072} height={320} />
@@ -1521,8 +1519,6 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
         <div className="problem" data-ground={lab.ground}>
           {/* The thread and the lane under it: a story the scroll plays, pinned while it does. */}
           <ProblemStory sent={t('you describe it.')} received={t('your barber hears something different...')} doodles={lab.doodles} statText={lab.statText as StatText | undefined} rule={lab.rule as ThreadRule | undefined} laneLine={lab.laneLine as LaneLine | undefined} />
-          {/* Development only, while the lane's ground line is being chosen: a switch for it. */}
-          {process.env.NODE_ENV === 'development' && <HeroLabSwitch row="laneLine" label="Ground line" />}
 
           {/* What we do about it, on the blue rug. */}
           <Reveal delay={120}>
@@ -1551,7 +1547,7 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
               // 52px: the gap the removed subtitle used to provide before the step cards.
               style={{ fontSize: 'clamp(1.9rem, 3.2vw, 2.8rem)', color: 'var(--ink)', textAlign: 'center', lineHeight: 1.05, marginBottom: lab.stepCards ? 52 : 36 }}
             >
-              {t('how it')} {t('works')}:
+              {t('try it yourself')}:
             </h2>
           </Reveal>
           {/* The scroll demo; the three step cards it replaced are kept as an option (see useHeroLabChoice). */}
@@ -1694,7 +1690,8 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
         {/* ── Mid-page CTA ── */}
         <Reveal>
         <div style={{ textAlign: 'center', padding: '72px 0 16px' }}>
-          <p className="landing-sub" style={{ fontSize: 17, color: 'var(--char)', opacity: 0.75, margin: '0 0 20px' }}>
+          {/* (Not on a phone: .lp-cta-line, globals.css.) */}
+          <p className="landing-sub lp-cta-line" style={{ fontSize: 17, color: 'var(--char)', opacity: 0.75, margin: '0 0 20px' }}>
             {t('Get a glimpse of the limitless possibilities.')}
           </p>
           <TraceBorderCta
@@ -1719,38 +1716,20 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
 
       {/* ── Transition image ── */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/transition.webp" alt="" width={1536} height={160} style={{ display: 'block', width: '100%', height: 'auto' }} />
+      {/* (Its dark foot fades out over the dark section's own texture, which runs up under it:
+          .foot-wave / .foot-dark in globals.css. Butted together, the two darks met in a line.) */}
+      <img className="foot-wave" src="/transition.webp" alt="" width={1536} height={160} style={{ display: 'block', width: '100%', height: 'auto' }} />
 
       {/* ── Dark charcoal section ── */}
-      <div style={{ backgroundImage: 'url(/dark_charcoal.webp)', backgroundSize: '768px auto', backgroundRepeat: 'repeat', backgroundPosition: 'top left' }}>
+      <div className="foot-dark" style={{ backgroundImage: 'url(/dark_charcoal.webp)', backgroundSize: '768px auto', backgroundRepeat: 'repeat', backgroundPosition: 'top left' }}>
         <div style={{ maxWidth: 1320, margin: '0 auto', padding: '0 56px', ...(isMobile ? { padding: '0 20px' } : {}) }}>
 
-          {/* ── Pricing ── */}
-          {FREE_MODE ? <FreeForNowBanner ground={lab.freeBox} /> : <LandingPricingCards onPricingClick={handlePricingClick} checkoutLoading={checkoutLoading} />}
-
-          {/* ── Orbit CTA ── */}
-          <Reveal>
-          {/* The old "Pick your style." heading now lives in the button; a touch of top room replaces it. */}
-          <div style={{ textAlign: 'center', padding: '12px 0 72px' }}>
-            <TraceBorderCta
-              onClick={() => { window.location.href = '/dashboard'; }}
-              variant="blue"
-              style={{
-                padding: '18px 44px',
-                fontSize: 20,
-                fontFamily: 'var(--font-fraunces), Georgia, serif',
-                fontVariationSettings: "'SOFT' 100, 'WONK' 0, 'opsz' 144",
-                fontWeight: 900,
-                letterSpacing: '-0.01em',
-              }}
-            >
-              {t('Pick your style')} →
-            </TraceBorderCta>
-          </div>
-          </Reveal>
+          {/* ── Pricing ── (nothing while everything is free: the section is then only the footer) */}
+          {!FREE_MODE && <LandingPricingCards onPricingClick={handlePricingClick} checkoutLoading={checkoutLoading} />}
 
           {/* ── Footer strip ── */}
-          <div style={{ borderTop: '1px solid rgba(255,248,234,0.22)', padding: '28px 0 40px' }}>
+          {/* (The rule divides the footer from the pricing above it; with nothing above, it goes.) */}
+          <div style={{ borderTop: FREE_MODE ? 'none' : '1px solid rgba(255,248,234,0.22)', padding: '28px 0 40px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               {/* Instagram */}
               <a

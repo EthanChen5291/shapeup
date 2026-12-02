@@ -37,7 +37,7 @@ const QUICK_LINKS: { label: string; desc: string; href: string }[] = [
 const FAQS: { q: string; a: React.ReactNode }[] = [
   {
     q: 'How fast will I hear back?',
-    a: <>We read everything and reply within <strong>1 business day</strong>, usually much sooner.</>,
+    a: <>We read everything and reply within <strong>3 business days</strong>.</>,
   },
   {
     q: 'How do I delete my photo and data?',
@@ -119,31 +119,21 @@ export default function ContactPage() {
   };
 
   return (
-    <main className="min-h-screen" style={{ background: 'var(--biscuit)', color: 'var(--ink)' }}>
-      {/* Faint cool ambient blob, bottom right (same language as the landing hero) */}
-      <div
-        className="pointer-events-none fixed inset-0"
-        aria-hidden
-        style={{
-          backgroundImage: 'radial-gradient(ellipse 560px 380px at 95% 100%, rgba(107,153,191,0.12), transparent 60%)',
-        }}
-      />
-
-      <div className="relative" style={{ maxWidth: 1120, margin: '0 auto', padding: '20px 24px 80px' }}>
-        {/* ── Nav ── mirrors the landing top bar (how it works · pricing ·
-            contact us) so the same destinations stay reachable from here. */}
+    <main className="landing contact-page relative min-h-screen overflow-x-clip">
+      <div className="relative contact-shell">
+        {/* ── Nav ── mirrors the landing top bar. */}
         <nav className="flex items-center justify-between" aria-label="Contact">
           <Link href="/" className="flex items-center gap-2 group" style={{ textDecoration: 'none' }}>
-            <div style={{ width: 40 }}><BarberMascot isStatic color="var(--ink)" /></div>
-            <div className="type-chonk" style={{ fontSize: 24, lineHeight: 1, color: 'var(--ink)' }}>
+            <div className="contact-mascot"><BarberMascot isStatic color="#2a201a" /></div>
+            <div className="type-chonk lp-logo-word" style={{ lineHeight: 1, color: 'var(--ink)' }}>
               shape<em style={{ color: 'var(--tomato)' }}>up</em>
             </div>
           </Link>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
+          <div className="contact-nav-links">
             {/* "how it works" lives on the landing page; drop it on small screens. */}
             <Link
               href="/#how-it-works"
-              className="font-sans nav-link-squiggle contact-nav-hide-sm"
+              className="nav-geist nav-link-squiggle contact-nav-hide-sm"
               // -5px cancels the squiggle's bottom padding so it centres level with "contact us".
               style={{ textDecoration: 'none', color: 'var(--char)', fontSize: 16, fontWeight: 700, opacity: 0.7, marginBottom: -5, transition: 'opacity 140ms ease, background-size 340ms cubic-bezier(.2,.85,.2,1)' }}
               onMouseEnter={e => ((e.currentTarget as HTMLElement).style.opacity = '1')}
@@ -155,7 +145,7 @@ export default function ContactPage() {
             {!FREE_MODE && (
               <button
                 onClick={() => setShowPricing(true)}
-                className="font-sans nav-link-squiggle"
+                className="nav-geist nav-link-squiggle"
                 style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: 'var(--char)', fontSize: 16, fontWeight: 700, opacity: 0.7, transition: 'opacity 140ms ease, background-size 340ms cubic-bezier(.2,.85,.2,1)' }}
                 onMouseEnter={e => ((e.currentTarget as HTMLElement).style.opacity = '1')}
                 onMouseLeave={e => ((e.currentTarget as HTMLElement).style.opacity = '0.7')}
@@ -164,32 +154,29 @@ export default function ContactPage() {
               </button>
             )}
             <span aria-hidden style={{ width: 1, height: 15, background: 'rgba(42,32,26,0.22)', flexShrink: 0 }} />
-            {/* Current page — just darkens on hover, no squiggle. */}
+            {/* Current page: full opacity, no squiggle. */}
             <Link
               href="/contact"
               aria-current="page"
-              className="font-sans"
-              style={{ textDecoration: 'none', color: 'var(--char)', fontSize: 16, fontWeight: 700, opacity: 0.7, transition: 'opacity 140ms ease' }}
-              onMouseEnter={e => ((e.currentTarget as HTMLElement).style.opacity = '1')}
-              onMouseLeave={e => ((e.currentTarget as HTMLElement).style.opacity = '0.7')}
+              className="nav-geist"
+              style={{ textDecoration: 'none', color: 'var(--char)', fontSize: 16, fontWeight: 700, opacity: 1 }}
             >
               contact us
             </Link>
-            <span aria-hidden style={{ width: 1, height: 15, background: 'rgba(42,32,26,0.22)', flexShrink: 0 }} />
-            <BouncyButton
-              onClick={() => { window.location.href = '/dashboard'; }}
-              className="btn-tomato btn-lift-half"
-              style={{ padding: '11px 22px', fontSize: 13, borderRadius: 10 }}
-            >
-              dashboard
-            </BouncyButton>
           </div>
+          <BouncyButton
+            onClick={() => { window.location.href = '/dashboard'; }}
+            className="btn-tomato btn-lift-half nav-geist contact-dash"
+            style={{ padding: '11px 22px', fontSize: 15, borderRadius: 10 }}
+          >
+            dashboard
+          </BouncyButton>
         </nav>
 
         {/* ── Header ── */}
-        <header style={{ textAlign: 'center', margin: '52px auto 44px', maxWidth: 620 }}>
-          <h1 className="type-chonk" style={{ fontSize: 'clamp(2.6rem, 5.4vw, 3.6rem)', lineHeight: 1.04, color: 'var(--ink)' }}>
-            Contact <em style={{ color: 'var(--tomato)' }}>Us</em>
+        <header className="contact-header">
+          <h1 className="type-chonk contact-title">
+            Contact Us
           </h1>
         </header>
 
@@ -199,7 +186,6 @@ export default function ContactPage() {
           <section
             className="contact-card"
             aria-labelledby="contact-form-heading"
-            style={{ background: 'var(--cream)', borderRadius: 20, border: '1px solid rgba(42,32,26,0.10)', padding: 'clamp(22px, 4vw, 34px)' }}
           >
             {status === 'done' ? (
               <div role="status" style={{ textAlign: 'center', padding: '36px 8px' }}>
@@ -208,26 +194,26 @@ export default function ContactPage() {
                     <polyline points="20 6 9 17 4 12" />
                   </svg>
                 </div>
-                <h2 className="type-chonk" style={{ fontSize: 26, color: 'var(--ink)', marginBottom: 10 }}>Message sent!</h2>
-                <p className="font-sans" style={{ fontSize: 15, color: 'var(--char)', lineHeight: 1.6, maxWidth: 360, margin: '0 auto' }}>
-                  Thanks, {name.trim().split(' ')[0] || 'friend'}. We&rsquo;ll reply to <strong>{email.trim()}</strong> within a business day.
+                <h2 className="type-chonk" style={{ fontSize: 26, lineHeight: 1.15, color: 'var(--ink)', marginBottom: 10 }}>Message sent!</h2>
+                <p className="landing-sub" style={{ fontSize: 15, color: 'var(--char)', lineHeight: 1.6, maxWidth: 360, margin: '0 auto' }}>
+                  Thanks, {name.trim().split(' ')[0] || 'friend'}. We&rsquo;ll reply to <strong>{email.trim()}</strong> within 3 business days.
                 </p>
-                <Link href="/" className="font-mono" style={{ display: 'inline-block', marginTop: 24, fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.12em', color: 'var(--smoke)', textDecoration: 'none' }}>
+                <Link href="/" className="contact-eyebrow" style={{ display: 'inline-block', marginTop: 24, marginBottom: 0, textDecoration: 'none' }}>
                   ← back to home
                 </Link>
               </div>
             ) : (
               <form onSubmit={handleSubmit} noValidate>
-                <h2 id="contact-form-heading" className="font-display" style={{ fontStyle: 'italic', fontSize: 22, color: 'var(--ink)', marginBottom: 22 }}>
+                <h2 id="contact-form-heading" className="type-chonk contact-heading">
                   Send us a note
                 </h2>
 
                 {/* Topic chips */}
-                <fieldset style={{ border: 0, padding: 0, margin: '0 0 22px' }}>
-                  <legend className="font-sans" style={{ fontSize: 13, fontWeight: 600, color: 'var(--char)', marginBottom: 10 }}>
+                <fieldset style={{ border: 0, padding: 0, margin: '0 0 24px', minWidth: 0 }}>
+                  <legend className="contact-legend">
                     What can we help with?
                   </legend>
-                  <div className="contact-topic-grid">
+                  <div className="contact-topic-grid" role="radiogroup" aria-label="What can we help with?">
                     {TOPICS.map((t) => {
                       const active = topic === t.id;
                       return (
@@ -235,7 +221,8 @@ export default function ContactPage() {
                           key={t.id}
                           type="button"
                           onClick={() => setTopic(t.id)}
-                          aria-pressed={active}
+                          role="radio"
+                          aria-checked={active}
                           title={t.hint}
                           className="contact-topic-chip"
                           data-active={active}
@@ -245,7 +232,7 @@ export default function ContactPage() {
                       );
                     })}
                   </div>
-                  <p className="font-sans contact-topic-hint" style={{ fontSize: 12.5, marginTop: 10, minHeight: 18 }}>
+                  <p className="contact-topic-hint">
                     {TOPICS.find((t) => t.id === topic)?.hint}
                   </p>
                 </fieldset>
@@ -261,7 +248,7 @@ export default function ContactPage() {
                       required
                       autoComplete="name"
                       maxLength={120}
-                      placeholder="Alex Rivera"
+                      placeholder="Jane Doe"
                       className="contact-input"
                     />
                   </label>
@@ -274,7 +261,7 @@ export default function ContactPage() {
                       required
                       autoComplete="email"
                       inputMode="email"
-                      placeholder="you@email.com"
+                      placeholder="name@example.com"
                       className="contact-input"
                     />
                   </label>
@@ -289,11 +276,11 @@ export default function ContactPage() {
                     required
                     rows={5}
                     maxLength={4000}
-                    placeholder="Tell us what's up — the more detail, the faster we can help."
+                    placeholder="How can we help? Please include any details that will help us respond."
                     className="contact-input"
                     style={{ resize: 'vertical', minHeight: 120 }}
                   />
-                  <span className="font-sans" style={{ fontSize: 11.5, color: 'var(--smoke)', alignSelf: 'flex-end', marginTop: 4 }}>
+                  <span className="contact-counter">
                     {message.trim().length}/4000
                   </span>
                 </label>
@@ -310,7 +297,7 @@ export default function ContactPage() {
                 />
 
                 {status === 'error' && (
-                  <p role="alert" className="font-sans" style={{ fontSize: 13.5, color: 'var(--tomato)', marginTop: 16, lineHeight: 1.5 }}>
+                  <p role="alert" className="contact-error">
                     {errorMsg}
                   </p>
                 )}
@@ -318,9 +305,8 @@ export default function ContactPage() {
                 <button
                   type="submit"
                   disabled={status === 'loading'}
-                  // btn-calm: a 1px lift + soft shadow on hover, not the big glow and 3% grow.
-                  className="btn-tomato btn-calm transition-transform active:scale-[0.99]"
-                  style={{ marginTop: 22, width: '100%', padding: '14px 22px', fontSize: 15, fontWeight: 700, color: '#ffffff', borderRadius: 12 }}
+                  // Quiet hover (.contact-submit): a 1px lift + soft shadow, not the hero bounce.
+                  className="btn-tomato contact-submit"
                 >
                   {status === 'loading' ? 'Sending…' : 'Send message →'}
                 </button>
@@ -329,14 +315,14 @@ export default function ContactPage() {
           </section>
 
           {/* Sidebar */}
-          <aside style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            {/* Direct channels — soft blue, low-contrast against the page */}
-            <div className="contact-channels" style={{ borderRadius: 20, padding: '26px 24px' }}>
-              <p className="font-mono contact-channels-eyebrow" style={{ fontSize: 10.5, textTransform: 'uppercase', letterSpacing: '0.16em', marginBottom: 16 }}>
+          <aside className="contact-aside">
+            {/* Direct channels */}
+            <div className="contact-card contact-channels">
+              <p className="contact-eyebrow">
                 prefer to reach out directly?
               </p>
 
-              <a href="mailto:ethan@tryshapeup.cc" className="contact-channel">
+              <a href="mailto:shapeup.ai@gmail.com" className="contact-channel">
                 <span className="contact-channel-icon" aria-hidden>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                     <rect x="2" y="4" width="20" height="16" rx="3" />
@@ -345,7 +331,7 @@ export default function ContactPage() {
                 </span>
                 <span>
                   <span className="contact-channel-label">Email Me</span>
-                  <span className="contact-channel-value">ethan@tryshapeup.cc</span>
+                  <span className="contact-channel-value">shapeup.ai@gmail.com</span>
                 </span>
               </a>
 
@@ -363,17 +349,17 @@ export default function ContactPage() {
                 </span>
               </a>
 
-              <div className="contact-channels-foot" style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 18, paddingTop: 16 }}>
+              <div className="contact-channels-foot">
                 <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#3fae6a', boxShadow: '0 0 0 3px rgba(63,174,106,0.22)', flexShrink: 0 }} />
-                <span className="font-sans contact-channels-note" style={{ fontSize: 12.5, lineHeight: 1.5 }}>
-                  Typically replies within a business day.
+                <span className="contact-channels-note">
+                  Typically replies within 3 business days.
                 </span>
               </div>
             </div>
 
             {/* Quick links — self-serve common reasons */}
-            <div className="contact-card" style={{ background: 'var(--cream)', borderRadius: 20, border: '1px solid rgba(42,32,26,0.10)', padding: '22px 22px' }}>
-              <p className="font-mono" style={{ fontSize: 10.5, textTransform: 'uppercase', letterSpacing: '0.16em', color: 'var(--tomato)', marginBottom: 14 }}>
+            <div className="contact-card">
+              <p className="contact-eyebrow contact-eyebrow--accent">
                 maybe this helps faster
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -391,7 +377,7 @@ export default function ContactPage() {
                 ))}
                 {/* Opens the exact same pricing menu the dashboard uses. */}
                 {!FREE_MODE && (
-                <button type="button" onClick={() => setShowPricing(true)} className="contact-quick-link" style={{ background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', width: 'calc(100% + 24px)' }}>
+                <button type="button" onClick={() => setShowPricing(true)} className="contact-quick-link" style={{ background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', width: 'calc(100% + 24px)', font: 'inherit' }}>
                   <span>
                     <span className="contact-quick-label">Pricing &amp; plans</span>
                     <span className="contact-quick-desc">What a scan costs and what each plan includes.</span>
@@ -408,31 +394,33 @@ export default function ContactPage() {
         </div>
 
         {/* ── FAQ ── */}
-        <section aria-labelledby="contact-faq-heading" style={{ maxWidth: 720, margin: '64px auto 0' }}>
-          <h2 id="contact-faq-heading" className="type-chonk" style={{ fontSize: 'clamp(1.6rem, 3vw, 2.1rem)', textAlign: 'center', color: 'var(--ink)', marginBottom: 28 }}>
+        <section aria-labelledby="contact-faq-heading" style={{ maxWidth: 720, margin: '72px auto 0' }}>
+          <h2 id="contact-faq-heading" className="type-chonk" style={{ fontSize: 'clamp(1.6rem, 3vw, 2.1rem)', textAlign: 'center', color: 'var(--ink)', marginBottom: 24 }}>
             <em style={{ color: 'var(--tomato)' }}>FAQ</em>
           </h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {FAQS.map((item, i) => {
               const open = openFaq === i;
               return (
-                <div key={i} className="contact-faq" style={{ background: 'var(--cream)', borderRadius: 14, border: '1px solid rgba(42,32,26,0.10)', overflow: 'hidden' }}>
+                <div key={i} className="contact-faq">
                   <button
                     type="button"
                     onClick={() => setOpenFaq(open ? null : i)}
                     aria-expanded={open}
                     className="contact-faq-q"
                   >
-                    <span className="font-sans" style={{ fontWeight: 600, fontSize: 15.5, color: 'var(--ink)' }}>{item.q}</span>
+                    <span className="landing-sub" style={{ fontWeight: 600, fontSize: 16, color: 'var(--ink)' }}>{item.q}</span>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--tomato)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flexShrink: 0, transform: open ? 'rotate(45deg)' : 'none', transition: 'transform 220ms cubic-bezier(.2,.85,.2,1)' }}>
                       <line x1="12" y1="5" x2="12" y2="19" />
                       <line x1="5" y1="12" x2="19" y2="12" />
                     </svg>
                   </button>
                   <div className="contact-faq-a" data-open={open}>
-                    <p className="font-sans" style={{ fontSize: 14.5, color: 'var(--char)', lineHeight: 1.65, padding: '0 20px 18px' }}>
-                      {item.a}
-                    </p>
+                    <div>
+                      <p className="landing-sub" style={{ fontSize: 15, color: 'var(--char)', lineHeight: 1.65, padding: '0 24px 20px', margin: 0 }}>
+                        {item.a}
+                      </p>
+                    </div>
                   </div>
                 </div>
               );

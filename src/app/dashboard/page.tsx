@@ -24,6 +24,7 @@ import ConfettiBurst from '@/components/ConfettiBurst';
 import { useGhostHandoff } from '@/components/GhostHandoff';
 import { SearchFocusRing } from '@/components/SearchFocusRing';
 import { useSettings, type Theme, type RenderQuality } from '@/contexts/SettingsContext';
+import { Segmented, SettingRow, type SegmentedOption } from '@/components/SettingsControls';
 import { useT } from '@/lib/i18n';
 import { displayName } from '@/lib/displayName';
 import { captureReferralFromUrl, clearPendingReferralCode, getPendingReferralCode } from '@/lib/referral';
@@ -505,35 +506,11 @@ const SIcon = ({ d, size = 18, children }: { d?: string; size?: number; children
 );
 // Settings icons are filled glyphs (solid shapes, not outlines).
 const FILL = { fill: 'currentColor', stroke: 'none' } as const;
-// A solid shape with details (lines, dots) knocked out of it, so filled icons
-// that need inner strokes (globe, gauge, info) still read.
-const CutIcon = ({ id, shape, cut, size = 18 }: { id: string; shape: React.ReactNode; cut: React.ReactNode; size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
-    <defs>
-      <mask id={`si-${id}`} maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
-        <g fill="white" stroke="none">{shape}</g>
-        <g fill="none" stroke="black" strokeLinecap="round" strokeLinejoin="round">{cut}</g>
-      </mask>
-    </defs>
-    <rect width="24" height="24" fill="currentColor" mask={`url(#si-${id})`} />
-  </svg>
-);
 const IconUser = (p: { size?: number }) => <SIcon {...p}><circle cx="12" cy="7.8" r="4.3" {...FILL} /><path d="M4.4 21a7.6 7.6 0 0 1 15.2 0Z" {...FILL} /></SIcon>;
-const IconContrast = (p: { size?: number }) => <SIcon {...p}><circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 0 0 18z" {...FILL} /></SIcon>;
-const IconGauge = (p: { size?: number }) => <CutIcon {...p} id="gauge" shape={<path d="M2.8 17.5a9.2 9.2 0 1 1 18.4 0Z" />} cut={<><path d="M12 15.5l4.2-4.2" strokeWidth="2.2" /><circle cx="12" cy="15.5" r="1.6" fill="black" stroke="none" /></>} />;
-const IconScan = (p: { size?: number }) => <SIcon {...p}><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" /><circle cx="12" cy="12" r="4.6" {...FILL} /></SIcon>;
-const IconShield = (p: { size?: number }) => <SIcon {...p}><path d="M12 2.6l7.4 3.1v5.3c0 4.7-3.1 7.9-7.4 9.4-4.3-1.5-7.4-4.7-7.4-9.4V5.7z" {...FILL} /></SIcon>;
 const IconSun = (p: { size?: number }) => <SIcon {...p}><circle cx="12" cy="12" r="4.6" {...FILL} /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></SIcon>;
 const IconMonitor = (p: { size?: number }) => <SIcon {...p}><rect x="2.5" y="3.5" width="19" height="13" rx="2.2" {...FILL} /><path d="M8 20.5h8M12 16.5v4" /></SIcon>;
 const IconMoon = (p: { size?: number }) => <SIcon {...p}><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" {...FILL} /></SIcon>;
-const IconZap = (p: { size?: number }) => <SIcon {...p}><path d="M13 2 4 14h7l-1 8 9-12h-7z" {...FILL} /></SIcon>;
-const IconSparkle = (p: { size?: number }) => <SIcon {...p}><path d="M12 3l1.8 4.9L18.7 9 13.8 10.8 12 15.7l-1.8-4.9L5.3 9l4.9-1.1z" {...FILL} /><path d="M19 14l.7 1.8L21.5 16.5l-1.8.7L19 19l-.7-1.8L16.5 16.5l1.8-.7z" {...FILL} /></SIcon>;
-const IconDownload = (p: { size?: number }) => <SIcon {...p}><path d="M12 3v12M7 11l5 5 5-5M5 21h14" /></SIcon>;
 const IconCheck = (p: { size?: number }) => <SIcon {...p}><path d="M20 6 9 17l-5-5" /></SIcon>;
-const IconPencil = (p: { size?: number }) => <CutIcon {...p} id="pencil" shape={<path d="M3.6 20.4h4.6L19.2 9.4a2.5 2.5 0 0 0-3.6-3.6L4.6 16.8Z" stroke="white" strokeWidth="1.4" strokeLinejoin="round" />} cut={<path d="M13.4 7.6l3 3" strokeWidth="1.6" />} />;
-const IconTrash = (p: { size?: number }) => <SIcon {...p}><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13" /></SIcon>;
-const IconInfo = (p: { size?: number }) => <CutIcon {...p} id="info" shape={<circle cx="12" cy="12" r="9.5" />} cut={<><path d="M12 11v5.5" strokeWidth="2.4" /><circle cx="12" cy="7.8" r="1.4" fill="black" stroke="none" /></>} />;
-const IconGlobe = (p: { size?: number }) => <CutIcon {...p} id="globe" shape={<circle cx="12" cy="12" r="9.5" />} cut={<path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" strokeWidth="1.6" />} />;
 
 /* ─── Settings Floor ─── */
 // Rendered as its own level inside the dashboard floor slider (not a popup), so
@@ -566,7 +543,6 @@ function SettingsPopup({ onRescan }: { onRescan: () => void }) {
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
-  const [deleteHover, setDeleteHover] = useState(false);
 
   const handleSaveUsername = async () => {
     if (usernameValue.trim().length < 2) return;
@@ -629,55 +605,37 @@ function SettingsPopup({ onRescan }: { onRescan: () => void }) {
     }
   };
 
-  // Section card: a raised --cream surface that separates each settings group
-  // from the --biscuit page. Border + tile tint are mode-agnostic (built from
-  // --ink / the accent), so they hold up in both light and dark.
-  const Card = ({ Icon, title, subtitle, accent, children }: { Icon: (p: { size?: number }) => React.ReactElement; title: string; subtitle?: string; accent: string; children: React.ReactNode }) => (
-    <section style={{ background: 'var(--cream)', borderRadius: 18, border: '1px solid color-mix(in srgb, var(--ink) 9%, transparent)', boxShadow: 'var(--shadow-sm)', padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div className="flex items-center gap-3">
-        <span style={{ width: 36, height: 36, borderRadius: 11, display: 'grid', placeItems: 'center', background: `color-mix(in srgb, ${accent} 15%, transparent)`, color: accent, flexShrink: 0 }}><Icon size={19} /></span>
-        <div className="flex flex-col" style={{ gap: 1 }}>
-          <span className="font-sans" style={{ fontSize: 14.5, fontWeight: 600, color: 'var(--ink)', letterSpacing: '-0.01em' }}>{title}</span>
-          {subtitle && <span className="font-sans" style={{ fontSize: 11.5, color: 'var(--smoke)', lineHeight: 1.35 }}>{subtitle}</span>}
-        </div>
-      </div>
-      {children}
-    </section>
-  );
-
-  // `on` is a fixed (mode-independent) foreground that contrasts with the
-  // accent fill — dark text on the light/yellow accents, light text on the
-  // dark ones. Avoids using --cream/--ink, which flip in dark mode.
-  // `glyph` overrides the selected icon/dot color independently of the `on` text color.
-  // Light shows a bright offwhite sun against the mustard fill — yellow-on-yellow would blend.
-  const themeOptions: { value: Theme; label: string; Icon: (p: { size?: number }) => React.ReactElement; color: string; on: string; glyph?: string }[] = [
-    { value: 'light', label: t('Light'), Icon: IconSun, color: 'var(--mustard)', on: '#3d2e0c', glyph: 'var(--cream)' },
-    { value: 'system', label: t('System'), Icon: IconMonitor, color: 'var(--caramel)', on: '#fff8ea' },
-    // --denim-on flips with --denim: cream on the deep light-mode fill, navy on the light dark-mode fill.
-    { value: 'dark', label: t('Dark'), Icon: IconMoon, color: 'var(--denim)', on: 'var(--denim-on)' },
+  const themeOptions: SegmentedOption<Theme>[] = [
+    { value: 'light', label: t('Light'), icon: <IconSun size={15} /> },
+    { value: 'system', label: t('System'), icon: <IconMonitor size={15} /> },
+    { value: 'dark', label: t('Dark'), icon: <IconMoon size={15} /> },
   ];
 
-  const qualityOptions: { value: RenderQuality; label: string; desc: string; Icon: (p: { size?: number }) => React.ReactElement; color: string; on: string; glyph?: string }[] = [
-    { value: 'performance', label: t('Performance'), desc: t('Lighter render, faster on any device'), Icon: IconZap, color: 'var(--moss)', on: 'var(--moss-on)' },
-    { value: 'balanced', label: t('Balanced'), desc: t('Default — looks great on most screens'), Icon: IconGauge, color: 'var(--denim)', on: 'var(--denim-on)' },
-    { value: 'high', label: t('High'), desc: t('3× pass render for maximum hair definition'), Icon: IconSparkle, color: 'var(--terracotta)', on: '#fff8ea' },
+  const qualityOptions: (SegmentedOption<RenderQuality> & { desc: string })[] = [
+    { value: 'performance', label: t('Performance'), desc: t('Lighter render, faster on any device') },
+    { value: 'balanced', label: t('Balanced'), desc: t('Default — looks great on most screens') },
+    { value: 'high', label: t('High'), desc: t('3× pass render for maximum hair definition') },
   ];
 
-  const languageOptions: { value: string; label: string; sublabel: string }[] = [
-    { value: 'en', label: 'English', sublabel: 'English' },
-    { value: 'es', label: 'Español', sublabel: 'Spanish' },
+  // Each language is named in itself, so it is never translated.
+  const languageOptions: { value: string; label: string }[] = [
+    { value: 'en', label: 'English' },
+    { value: 'es', label: 'Español' },
   ];
 
   const consentDate = userQuery?.biometricConsentAt
     ? new Date(userQuery.biometricConsentAt).toLocaleDateString(language === 'es' ? 'es-ES' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' })
     : null;
+  const consentGranted = !!consentDate && !consentRevoked;
+
+  const cancelUsernameEdit = () => { setEditingUsername(false); setUsernameValue(currentName); setUsernameError(''); };
 
   // Settings live behind auth — there's nothing to configure (or persist) until
   // the user is signed in, so gate the whole floor behind a sign-in prompt.
   if (isSignedIn === false) {
     return (
-      <div style={{ maxWidth: 720, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 20 }}>
-        <h2 className="text-[var(--ink)]" style={{ fontFamily: 'var(--font-dmsans), sans-serif', fontWeight: 700, fontSize: 36, letterSpacing: '-0.02em' }}>{t('Settings')}</h2>
+      <div className="settings-floor" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+        <h2 className="set-title">{t('Settings')}</h2>
         <section style={{ background: 'var(--cream)', borderRadius: 18, border: '1px solid color-mix(in srgb, var(--ink) 9%, transparent)', boxShadow: 'var(--shadow-sm)', padding: '40px 28px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18, textAlign: 'center' }}>
           <span style={{ width: 52, height: 52, borderRadius: 16, display: 'grid', placeItems: 'center', background: 'color-mix(in srgb, var(--tomato) 14%, transparent)', color: 'var(--tomato)' }}><IconUser size={26} /></span>
           <p style={{ margin: 0, maxWidth: 360, fontFamily: 'var(--font-dmsans)', fontSize: 14, lineHeight: 1.55, color: 'var(--char)' }}>{t('Sign in to manage your account, appearance, render quality, and privacy settings.')}</p>
@@ -688,178 +646,127 @@ function SettingsPopup({ onRescan }: { onRescan: () => void }) {
     );
   }
 
+  // Plain rows, no cards: label on the left, a compact control on the right
+  // (SettingRow / Segmented; styles are the `.set-*` rules in globals.css).
   return (
-      <div className="settings-floor" style={{ maxWidth: 720, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 18 }}>
-        <h2 className="text-[var(--ink)]" style={{ fontFamily: 'var(--font-dmsans), sans-serif', fontWeight: 700, fontSize: 36, letterSpacing: '-0.02em', marginBottom: 2 }}>{t('Settings')}</h2>
+    <div className="settings-floor">
+      <h2 className="set-title">{t('Settings')}</h2>
 
-          {/* ── Account ── */}
-          <Card Icon={IconUser} title={t('Account')} accent="var(--tomato)">
-            <div className="flex flex-col gap-2">
-              <div className="flex gap-2.5">
-                <input type="text" value={usernameValue} disabled={!editingUsername} onChange={e => { setUsernameValue(e.target.value); setUsernameError(''); setUsernameSaved(false); }} placeholder={t('your username')} className="flex-1 font-sans text-[15px] rounded-xl px-4 py-3" style={{ background: 'var(--biscuit)', color: editingUsername ? 'var(--ink)' : 'var(--char)', border: usernameError ? '1.5px solid var(--tomato)' : editingUsername ? '1.5px solid color-mix(in srgb, var(--terracotta) 60%, transparent)' : '1.5px solid color-mix(in srgb, var(--ink) 8%, transparent)', outline: 'none', cursor: editingUsername ? 'text' : 'default', transition: 'border-color 220ms ease, color 220ms ease' }} />
-                {!editingUsername ? (
-                  <BouncyButton onClick={() => setEditingUsername(true)} className="font-sans text-[13px] flex items-center gap-1.5" style={{ flexShrink: 0, padding: '0 18px', borderRadius: 12, background: 'color-mix(in srgb, var(--ink) 7%, transparent)', color: 'var(--ink)', fontWeight: 600, border: 'none' }}>
-                    <IconPencil size={15} /> {t('Edit')}
-                  </BouncyButton>
-                ) : (
-                  <div className="flex gap-2" style={{ flexShrink: 0 }}>
-                    <BouncyButton onClick={() => { setEditingUsername(false); setUsernameValue(currentName); setUsernameError(''); }} className="font-sans text-[13px]" style={{ padding: '0 16px', borderRadius: 12, background: 'color-mix(in srgb, var(--ink) 7%, transparent)', color: 'var(--char)', fontWeight: 600, border: 'none' }}>
-                      {t('Cancel')}
-                    </BouncyButton>
-                    <BouncyButton onClick={handleSaveUsername} disabled={usernameLoading || usernameValue.trim().length < 2} className="font-sans text-[13px] flex items-center gap-1.5" style={{ padding: '0 20px', borderRadius: 12, background: usernameSaved ? 'var(--moss)' : 'var(--terracotta)', color: 'var(--cream)', fontWeight: 600, whiteSpace: 'nowrap', border: 'none', opacity: usernameLoading || usernameValue.trim().length < 2 ? 0.45 : 1, transition: 'background 220ms ease' }}>
-                      {usernameSaved ? <><IconCheck size={15} /> {t('Saved')}</> : usernameLoading ? '…' : t('Save')}
-                    </BouncyButton>
-                  </div>
-                )}
-              </div>
-              {usernameError && <span className="font-sans text-[12.5px]" style={{ color: 'var(--tomato)' }}>{usernameError}</span>}
-            </div>
-          </Card>
+      {/* ── Account ── */}
+      <h3 className="set-heading">{t('Account')}</h3>
+      <SettingRow
+        label={t('Username')}
+        stack={editingUsername}
+        control={!editingUsername ? (
+          <>
+            {usernameSaved && <span className="set-note--ok" style={{ fontSize: 13 }}><IconCheck size={14} /> {t('Saved')}</span>}
+            <span className="set-value">{usernameValue}</span>
+            <BouncyButton onClick={() => setEditingUsername(true)} className="set-btn">{t('Edit')}</BouncyButton>
+          </>
+        ) : (
+          <>
+            <input
+              type="text" autoFocus className="set-input" aria-label={t('Username')} aria-invalid={!!usernameError}
+              value={usernameValue} placeholder={t('your username')}
+              onChange={e => { setUsernameValue(e.target.value); setUsernameError(''); setUsernameSaved(false); }}
+              onKeyDown={e => { if (e.key === 'Enter') handleSaveUsername(); if (e.key === 'Escape') cancelUsernameEdit(); }}
+            />
+            <BouncyButton onClick={cancelUsernameEdit} className="set-btn">{t('Cancel')}</BouncyButton>
+            <BouncyButton onClick={handleSaveUsername} disabled={usernameLoading || usernameValue.trim().length < 2} className="set-btn set-btn--primary">
+              {usernameLoading ? '…' : t('Save')}
+            </BouncyButton>
+          </>
+        )}
+      >
+        {usernameError && <p className="set-note set-note--error" role="alert">{usernameError}</p>}
+      </SettingRow>
 
-          {/* ── Appearance ── */}
-          <Card Icon={IconContrast} title={t('Appearance')} accent="var(--caramel)">
-            <div className="flex gap-2.5">
-              {themeOptions.map(opt => {
-                const active = theme === opt.value;
-                return (
-                  <button key={opt.value} onClick={() => updateTheme(opt.value)} className="flex-1 flex flex-col items-center gap-2 rounded-2xl py-4 transition-all font-sans text-[12.5px]" style={{ background: active ? opt.color : 'var(--biscuit)', color: active ? opt.on : 'var(--char)', border: active ? '1.5px solid transparent' : `1.5px solid color-mix(in srgb, ${opt.color} 24%, transparent)`, fontWeight: active ? 600 : 500, boxShadow: active ? '0 6px 16px -8px color-mix(in srgb, ' + opt.color + ' 70%, transparent)' : 'none' }}>
-                    <span style={{ color: active ? (opt.glyph ?? opt.on) : opt.color, transition: 'color 200ms' }}><opt.Icon size={20} /></span>
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-          </Card>
+      {/* ── Preferences ── */}
+      <h3 className="set-heading">{t('Preferences')}</h3>
+      <SettingRow label={t('Theme')} stack control={<Segmented label={t('Theme')} options={themeOptions} value={theme} onChange={updateTheme} />} />
+      <SettingRow
+        label={t('Render quality')}
+        description={qualityOptions.find(o => o.value === renderQuality)?.desc}
+        stack
+        control={<Segmented label={t('Render quality')} options={qualityOptions} value={renderQuality} onChange={updateRenderQuality} />}
+      />
+      <SettingRow
+        label={t('Language')}
+        control={
+          <span className="set-select">
+            <select aria-label={t('Language')} value={language} onChange={e => updateLanguage(e.target.value)}>
+              {languageOptions.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+            </select>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m7 15 5 5 5-5M7 9l5-5 5 5" /></svg>
+          </span>
+        }
+      />
 
-          {/* ── Render Quality ── */}
-          <Card Icon={IconGauge} title={t('Render Quality')} accent="var(--denim)">
-            <div className="flex flex-col gap-2.5">
-              {qualityOptions.map(opt => {
-                const active = renderQuality === opt.value;
-                return (
-                  <button key={opt.value} onClick={() => updateRenderQuality(opt.value)} className="flex items-center gap-3.5 rounded-2xl px-4 py-3.5 text-left transition-all" style={{ background: active ? opt.color : 'var(--biscuit)', color: active ? opt.on : 'var(--ink)', border: active ? '1.5px solid transparent' : `1.5px solid color-mix(in srgb, ${opt.color} 24%, transparent)`, boxShadow: active ? '0 6px 16px -8px color-mix(in srgb, ' + opt.color + ' 70%, transparent)' : 'none' }}>
-                    <span style={{ width: 34, height: 34, borderRadius: 10, display: 'grid', placeItems: 'center', flexShrink: 0, background: active ? 'rgba(255,255,255,0.18)' : `color-mix(in srgb, ${opt.color} 14%, transparent)`, color: active ? (opt.glyph ?? opt.on) : opt.color }}><opt.Icon size={18} /></span>
-                    <div className="flex flex-col" style={{ gap: 1 }}>
-                      <span className="font-sans text-[13.5px] font-semibold">{opt.label}</span>
-                      <span className="font-sans text-[11.5px]" style={{ opacity: active ? 0.85 : 0.7 }}>{opt.desc}</span>
-                    </div>
-                    <span aria-hidden style={{ marginLeft: 'auto', width: 18, height: 18, borderRadius: '50%', flexShrink: 0, border: active ? 'none' : `2px solid color-mix(in srgb, ${opt.color} 40%, transparent)`, background: active ? (opt.glyph ?? opt.on) : 'transparent', display: 'grid', placeItems: 'center', color: opt.color }}>
-                      {active && <IconCheck size={12} />}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </Card>
+      {/* ── 3D scan ── */}
+      <h3 className="set-heading">{t('3D scan')}</h3>
+      <SettingRow
+        label={t('Head model')}
+        description={t('Rebuild your 3D head model from a new photo.')}
+        control={<BouncyButton onClick={onRescan} className="set-btn">{t('Rescan')}</BouncyButton>}
+      />
 
-          {/* ── Language ── */}
-          <Card Icon={IconGlobe} title={t('Language')} accent="var(--terracotta)">
-            <div className="flex gap-2.5">
-              {languageOptions.map(opt => {
-                const active = language === opt.value;
-                return (
-                  <button key={opt.value} onClick={() => updateLanguage(opt.value)} className="flex-1 flex flex-col items-center gap-1 rounded-2xl py-4 transition-all font-sans" style={{ background: active ? 'var(--terracotta)' : 'var(--biscuit)', color: active ? '#fff8ea' : 'var(--char)', border: active ? '1.5px solid transparent' : '1.5px solid color-mix(in srgb, var(--terracotta) 24%, transparent)', fontWeight: active ? 600 : 500, boxShadow: active ? '0 6px 16px -8px color-mix(in srgb, var(--terracotta) 70%, transparent)' : 'none' }}>
-                    <span className="text-[14px]" style={{ fontWeight: 600 }}>{opt.label}</span>
-                    <span className="text-[11px]" style={{ opacity: active ? 0.85 : 0.6 }}>{t(opt.sublabel)}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </Card>
+      {/* ── Privacy & data ── */}
+      <h3 className="set-heading">{t('Privacy & data')}</h3>
+      <SettingRow
+        label={t('Improve ShapeUp')}
+        description={t('We use your information to enhance our user experience.')}
+        control={<button type="button" role="switch" aria-checked={!aiTrainingOptOut} aria-label={t('Improve ShapeUp')} onClick={() => updateAiTrainingOptOut(!aiTrainingOptOut)} className="set-switch" />}
+      />
 
-          {/* ── 3D Scan ── */}
-          <Card Icon={IconScan} title={t('3D Scan')} accent="var(--moss)">
-            <div className="flex items-center justify-between gap-4">
-              <p className="font-sans text-[13px] leading-snug" style={{ flex: 1, color: 'var(--char)', margin: 0 }}>{t('Rebuild your 3D head model from a new photo.')}</p>
-              <BouncyButton onClick={onRescan} className="btn btn-cream flex items-center gap-2" style={{ padding: '10px 18px', fontSize: 13, fontWeight: 700, flexShrink: 0, border: '1.5px solid color-mix(in srgb, var(--ink) 28%, transparent)' }}><ScissorsDownIcon size={15} /> {t('Rescan')}</BouncyButton>
-            </div>
-          </Card>
+      <SettingRow
+        label={t('Biometric consent')}
+        description={
+          <>
+            {consentGranted ? `${t('Granted')} ${consentDate}.` : `${t('Not granted')}.`}
+            {!consentRevoked && <>{' '}<button type="button" className="set-link" aria-expanded={showConsentInfo} onClick={() => setShowConsentInfo(v => !v)}>{t("What's that?")}</button></>}
+          </>
+        }
+        control={consentGranted && (
+          <BouncyButton onClick={handleRevokeConsent} disabled={revokingConsent} className="set-btn">{revokingConsent ? '…' : t('Revoke consent')}</BouncyButton>
+        )}
+      >
+        {/* "What's that?" unfolds the consent notice under the row. */}
+        <div style={{ display: 'grid', gridTemplateRows: showConsentInfo && !consentRevoked ? '1fr' : '0fr', transition: 'grid-template-rows 300ms cubic-bezier(0.4,0,0.2,1)' }}>
+          <div style={{ overflow: 'hidden' }}>
+            <p className="set-note">
+              {t("This is your go-ahead for us to turn your selfie into a personal 3D head model — the magic that lets you try on cuts and see how they actually sit on you. Your scan stays yours: kept private and just for your models. You can revoke this anytime and we'll delete it. One heads-up — once you revoke, state law means we can't build any new models for you.")}
+            </p>
+            <p className="set-note font-mono" style={{ fontSize: 11 }}>{t('policy')} {userQuery?.biometricConsentVersion ?? 'biometric-notice-2026-06-08'}</p>
+          </div>
+        </div>
+        {consentRevoked && <p className="set-note set-note--ok"><IconCheck size={14} /> {t('Consent revoked. Your facial scans have been deleted.')}</p>}
+      </SettingRow>
 
-          {/* ── Privacy & Data ── */}
-          <Card Icon={IconShield} title={t('Privacy & Data')} accent="var(--cherry)">
-            {/* AI training opt-out */}
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex flex-col gap-0.5">
-                <span className="font-sans text-[13px] font-semibold text-[var(--ink)]">{t('Improve ShapeUp')}</span>
-                <span className="font-sans text-[11.5px]" style={{ color: 'var(--smoke)' }}>{t('We use your information to enhance our user experience.')}</span>
-              </div>
-              <button onClick={() => updateAiTrainingOptOut(!aiTrainingOptOut)} className="relative flex-shrink-0" style={{ width: 44, height: 26, borderRadius: 13, background: !aiTrainingOptOut ? 'color-mix(in srgb, var(--ink) 22%, transparent)' : 'var(--terracotta)', border: 'none', cursor: 'pointer', transition: 'background 220ms ease', padding: 0 }} aria-checked={!aiTrainingOptOut} role="switch">
-                <span style={{ position: 'absolute', top: 3, left: !aiTrainingOptOut ? 3 : 21, width: 20, height: 20, borderRadius: '50%', background: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,0.25)', transition: 'left 220ms cubic-bezier(0.34,1.2,0.64,1)', display: 'block' }} />
-              </button>
-            </div>
+      <SettingRow
+        label={t('Download my data')}
+        description={t('Export your account info as JSON (GDPR / CCPA).')}
+        control={<BouncyButton onClick={handleDownloadData} disabled={!userQuery} className="set-btn">{t('Export')}</BouncyButton>}
+      />
 
-            <div style={{ borderTop: '1px solid color-mix(in srgb, var(--ink) 8%, transparent)' }} />
-
-            {/* Biometric consent */}
-            <div className="flex flex-col gap-2.5 rounded-xl p-3.5" style={{ background: 'var(--biscuit)' }}>
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-sans text-[13px] font-semibold text-[var(--ink)]">{t('Biometric consent')}</span>
-                <span className="font-mono text-[10px] rounded-full px-2 py-0.5" style={{ color: consentDate && !consentRevoked ? 'var(--moss)' : 'var(--smoke)', background: consentDate && !consentRevoked ? 'color-mix(in srgb, var(--moss) 14%, transparent)' : 'color-mix(in srgb, var(--ink) 7%, transparent)' }}>
-                  {consentDate && !consentRevoked ? consentDate : t('not granted')}
-                </span>
-              </div>
-
-              {/* "What's that?" reveals the consent notice in an expandable bubble */}
-              <div style={{ display: 'grid', gridTemplateRows: showConsentInfo ? '1fr' : '0fr', transition: 'grid-template-rows 300ms cubic-bezier(0.4,0,0.2,1)' }}>
-                <div style={{ overflow: 'hidden' }}>
-                  <div className="rounded-lg px-3 py-2.5 flex flex-col gap-1.5" style={{ background: 'color-mix(in srgb, var(--ink) 5%, transparent)', border: '1px solid color-mix(in srgb, var(--ink) 8%, transparent)' }}>
-                    <p className="font-sans text-[11.5px] leading-snug" style={{ color: 'var(--char)', margin: 0 }}>
-                      {t("This is your go-ahead for us to turn your selfie into a personal 3D head model — the magic that lets you try on cuts and see how they actually sit on you. Your scan stays yours: kept private and just for your models. You can revoke this anytime and we'll delete it. One heads-up — once you revoke, state law means we can't build any new models for you.")}
-                    </p>
-                    <span className="font-mono text-[9.5px]" style={{ color: 'var(--smoke)' }}>{t('policy')} {userQuery?.biometricConsentVersion ?? 'biometric-notice-2026-06-08'}</span>
-                  </div>
-                </div>
-              </div>
-
-              {!consentRevoked && (
-                <div className="flex items-center justify-between gap-2">
-                  <button onClick={() => setShowConsentInfo(v => !v)} aria-expanded={showConsentInfo} className="font-sans text-[11.5px] font-semibold flex items-center gap-1.5" style={{ background: 'none', border: 'none', color: 'var(--denim)', cursor: 'pointer', padding: 0 }}>
-                    <IconInfo size={14} /> {t("What's that?")}
-                  </button>
-                  {(consentDate && !consentRevoked) && (
-                    <BouncyButton onClick={handleRevokeConsent} disabled={revokingConsent} className="font-sans text-[11.5px] font-semibold flex-shrink-0" style={{ background: 'none', border: '1px solid var(--tomato)', color: 'var(--tomato)', borderRadius: 9, padding: '5px 13px', opacity: revokingConsent ? 0.5 : 1 }}>
-                      {revokingConsent ? '…' : t('Revoke consent')}
-                    </BouncyButton>
-                  )}
-                </div>
-              )}
-              {consentRevoked && <span className="font-sans text-[11.5px] flex items-center gap-1.5 mt-0.5" style={{ color: 'var(--moss)' }}><IconCheck size={14} /> {t('Consent revoked. Your facial scans have been deleted.')}</span>}
-            </div>
-
-            {/* Download data */}
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex flex-col gap-0.5">
-                <span className="font-sans text-[13px] font-semibold text-[var(--ink)]">{t('Download my data')}</span>
-                <span className="font-sans text-[11.5px]" style={{ color: 'var(--smoke)' }}>{t('Export your account info as JSON (GDPR / CCPA).')}</span>
-              </div>
-              <BouncyButton onClick={handleDownloadData} disabled={!userQuery} className="btn-export-data font-sans text-[12.5px] font-semibold flex items-center gap-1.5 flex-shrink-0" style={{ borderRadius: 10, padding: '8px 14px', opacity: !userQuery ? 0.4 : 1 }}>
-                <IconDownload size={15} /> {t('Export')}
-              </BouncyButton>
-            </div>
-
-            <div style={{ borderTop: '1px solid color-mix(in srgb, var(--ink) 8%, transparent)' }} />
-
-            {/* Delete account */}
-            <div className="flex flex-col gap-2 rounded-xl p-3.5" style={{ background: 'color-mix(in srgb, var(--cherry) 7%, transparent)', border: '1px solid color-mix(in srgb, var(--cherry) 20%, transparent)' }}>
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex flex-col gap-0.5">
-                  <span className="font-sans text-[13px] font-semibold" style={{ color: 'var(--cherry)' }}>{t('Delete account')}</span>
-                  <span className="font-sans text-[11.5px]" style={{ color: 'var(--char)' }}>{t('Permanently removes your data. This cannot be undone.')}</span>
-                </div>
-                <BouncyButton onClick={handleDeleteAccount} disabled={deleting} onMouseEnter={() => setDeleteHover(true)} onMouseLeave={() => setDeleteHover(false)} className="font-sans text-[12.5px] font-semibold flex items-center gap-1.5 flex-shrink-0" style={{ background: (deleteConfirm || deleteHover) ? 'var(--cherry)' : 'none', border: '1px solid var(--cherry)', color: (deleteConfirm || deleteHover) ? 'var(--cream)' : 'var(--cherry)', borderRadius: 10, padding: '8px 14px', opacity: deleting ? 0.5 : 1, transition: 'background 200ms ease, color 200ms ease' }}>
-                  <IconTrash size={15} /> {deleting ? '…' : deleteConfirm ? t('Confirm delete') : t('Delete')}
-                </BouncyButton>
-              </div>
-              {deleteConfirm && !deleting && (
-                <div className="flex items-center gap-2">
-                  <span className="font-sans text-[11.5px]" style={{ color: 'var(--cherry)' }}>{t('All scans, projects, and your account will be deleted.')}</span>
-                  <button onClick={() => setDeleteConfirm(false)} className="font-sans text-[11.5px] font-semibold" style={{ background: 'none', border: 'none', color: 'var(--char)', cursor: 'pointer', padding: 0 }}>{t('Cancel')}</button>
-                </div>
-              )}
-              {deleteError && <span className="font-sans text-[11.5px]" style={{ color: 'var(--tomato)' }}>{deleteError}</span>}
-            </div>
-          </Card>
-      </div>
+      {/* Delete: the first press arms the button, the second one deletes. */}
+      <SettingRow
+        danger
+        stack={deleteConfirm}
+        label={t('Delete account')}
+        description={t('Permanently removes your data. This cannot be undone.')}
+        control={
+          <>
+            {deleteConfirm && !deleting && <button type="button" className="set-btn" onClick={() => setDeleteConfirm(false)}>{t('Cancel')}</button>}
+            <button type="button" onClick={handleDeleteAccount} disabled={deleting} data-armed={deleteConfirm} className="set-btn set-btn--danger">
+              {deleting ? '…' : deleteConfirm ? t('Confirm delete') : t('Delete')}
+            </button>
+          </>
+        }
+      >
+        {deleteConfirm && !deleting && <p className="set-note set-note--danger" role="alert">{t('All scans, projects, and your account will be deleted.')}</p>}
+        {deleteError && <p className="set-note set-note--error" role="alert">{deleteError}</p>}
+      </SettingRow>
+    </div>
   );
 }
 
@@ -1571,7 +1478,8 @@ function DeleteConfirmPopup({ projectName, onConfirm, onCancel }: { projectName:
         style={{ background: 'var(--cream)', borderRadius: 24, padding: '40px 48px', boxShadow: '0 32px 80px -20px rgba(0,0,0,0.5)', border: '1px solid rgba(42,32,26,0.1)', minWidth: 390, maxWidth: 480, display: 'flex', flexDirection: 'column', gap: 20, transform: visible ? 'translateY(0) scale(1)' : 'translateY(20px) scale(0.96)', opacity: visible ? 1 : 0, transition: 'transform 280ms cubic-bezier(.2,.85,.2,1), opacity 260ms ease' }}
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <h3 className="font-display" style={{ fontSize: 25, fontWeight: 700, fontStyle: 'italic', color: 'var(--ink)', margin: 0 }}>{t('Delete this cut?')}</h3>
+          {/* Geist (Vercel's face), upright: it has no italic. */}
+          <h3 style={{ fontFamily: 'var(--font-geist), system-ui, sans-serif', fontSize: 25, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--ink)', margin: 0 }}>{t('Delete this cut?')}</h3>
           <p className="font-sans" style={{ fontSize: 16, color: 'var(--smoke)', margin: 0, lineHeight: 1.5 }}>
             {t('Are you sure you want to delete')} <strong style={{ fontFamily: 'var(--font-dmsans), sans-serif', fontWeight: 700, color: 'var(--ink)' }}>{projectName}</strong>?
           </p>
@@ -2601,17 +2509,13 @@ export default function DashboardPage() {
             }}
           >
             <div style={{ textAlign: 'center' }}>
-              <p style={{
-                fontFamily: 'var(--font-jetbrains), monospace',
-                fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.16em',
-                color: 'rgba(255,248,234,0.45)', margin: '0 0 10px',
-              }}>
-                sign in to continue
-              </p>
-              <h2 style={{
-                fontFamily: 'var(--font-fraunces), Georgia, serif',
-                fontSize: 'clamp(2rem, 4vw, 2.8rem)', fontWeight: 900,
-                color: 'var(--cream)', letterSpacing: '-0.03em', lineHeight: 0.95, margin: 0,
+              {/* Geist (Vercel's face), as on the landing page. A fixed cream, not var(--cream):
+                  the dark theme turns --cream into the panel grey, which left the heading barely
+                  readable on the dark wash behind it. */}
+              <h2 className="auth-modal-heading" style={{
+                fontFamily: 'var(--font-geist), system-ui, sans-serif',
+                fontSize: 'clamp(1.8rem, 3.6vw, 2.4rem)', fontWeight: 800,
+                color: '#fff8ea', letterSpacing: '-0.045em', lineHeight: 0.95, margin: 0,
               }}>
                 Start exploring.
               </h2>

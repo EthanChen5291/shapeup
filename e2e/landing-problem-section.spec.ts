@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { CROSS_STEPS, CURSOR_GONE, DRAG, DROP_AT, GRAB_AT, HAND_COMES, MEMBER_GAP, RISE_AT, RISE_SPEED, SCISSORS_AT, SETTLE_STEP, SNIP_AT, THUMB_AT, STORY_BEATS, STEPS_PER_SCREEN, groupStart } from '../src/lib/doodleStory';
+import { GLOOM_AT, CROSS_STEPS, CURSOR_GONE, DRAG, DROP_AT, FLOAT, GRAB_AT, HAND_COMES, MEMBER_GAP, RISE_AT, RISE_SPEED, SCISSORS_AT, SETTLE_STEP, SHINE_AT, SNIP_AT, THUMB_AT, STORY_BEATS, STEPS_PER_SCREEN, groupStart } from '../src/lib/doodleStory';
 import { LANE_GROUPS } from '../src/data/landingRunners';
 
 /** Remember dev-corner picks before the page loads. */
@@ -186,7 +186,15 @@ test.describe('landing: problem section and how-it-works heading', () => {
 
   test('the sky stays put behind the pinned story: fixed to the window, not sliding past with the page', async ({ page }) => {
     await page.goto('/');
-    expect(await page.locator('.problem-band').evaluate((el) => getComputedStyle(el).backgroundAttachment)).toBe('fixed');
+    // (A layer of its own, fixed and cut to the band, not background-attachment: fixed, which
+    // iPhones do not do: e2e/landing-stress.spec.ts has the phone's side of it.)
+    const layer = page.locator('.problem-band__sky > div');
+    expect(await layer.evaluate((el) => getComputedStyle(el).position)).toBe('fixed');
+    expect(await page.locator('.problem-band').evaluate((el) => getComputedStyle(el).backgroundAttachment)).not.toContain('fixed');
+    const top = () => layer.evaluate((el) => el.getBoundingClientRect().top);
+    expect(await top()).toBe(0);
+    await page.evaluate(() => window.scrollTo(0, document.querySelector('.problem-band')!.getBoundingClientRect().top + scrollY + 900));
+    expect(await top()).toBe(0);
   });
 
   test('on the sky default the reply bubble is white (the grey would sink into the clouds), the sent one still blue', async ({ page }) => {
@@ -242,8 +250,9 @@ test.describe('landing: problem section and how-it-works heading', () => {
     await storyAt(page, -0.95);
     expect(await stageOf(page)).toBe(0);
     await expect.poll(() => page.locator('.msg-row--sent').evaluate((el) => getComputedStyle(el).opacity)).toBe('0');
-    // (The first beat arrives on the way up, before it pins: well clear of it, the rest just past.)
-    const justPast = STORY_BEATS.map((beat) => (beat < 0 ? beat + 0.05 : beat + 0.01));
+    // (The first beat arrives on the way up, before it pins: well clear of it, the rest just past:
+    // by 0.004 of the story, about 30px, since the nearest two beats are under 0.01 apart.)
+    const justPast = STORY_BEATS.map((beat) => (beat < 0 ? beat + 0.05 : beat + 0.004));
     const forward: number[] = [];
     for (const t of justPast) { await storyAt(page, t); forward.push(await stageOf(page)); }
     expect(forward).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
@@ -284,8 +293,9 @@ test.describe('landing: problem section and how-it-works heading', () => {
       return {
         kind: cursor.dataset.kind, shown,
         cut: (document.querySelector('.doodle__drag') as HTMLElement).dataset.cut,
-        // His thought: there or gone (it shrinks to nothing in a few held poses once the drag starts).
-        thought: (() => { const b = document.querySelector('.doodle--me .doodle__bubble') as HTMLElement; const s = getComputedStyle(b); return { gone: b.dataset.gone, size: b.getBoundingClientRect().width, opacity: parseFloat(s.opacity), animation: s.animationName, timing: s.animationTimingFunction }; })(),
+        // His thought stays (it is carried along with him once the drag starts); its two circles go (they shrink to nothing in a few held poses).
+        thought: (() => { const b = document.querySelector('.doodle--me .doodle__bubble') as HTMLElement; const d = document.querySelector('.doodle--me .doodle__dot--2') as HTMLElement; return { gone: d.dataset.gone, carried: b.dataset.carried, size: b.getBoundingClientRect().width, opacity: parseFloat(getComputedStyle(b).opacity) }; })(),
+        circle: (() => { const d = document.querySelector('.doodle--me .doodle__dot--2') as HTMLElement; const s = getComputedStyle(d); return { size: d.getBoundingClientRect().width, opacity: parseFloat(s.opacity), animation: s.animationName, timing: s.animationTimingFunction }; })(),
         him: box('.doodle--me .doodle__who'), cursor: box('.doodle__cursor'), reply: box('.msg--received'),
         replyBottom: document.querySelector('.msg--received')!.getBoundingClientRect().bottom,
         tilt: parseFloat((document.querySelector('.story') as HTMLElement).style.getPropertyValue('--drag-tilt')),
@@ -295,7 +305,7 @@ test.describe('landing: problem section and how-it-works heading', () => {
     await storyAt(page, (STORY_BEATS[STORY_BEATS.length - 1] + HAND_COMES[0]) / 2);
     const rest = await now();
     expect(rest).toMatchObject({ kind: 'none', shown: [], cut: 'false' });
-    expect(rest.thought).toMatchObject({ gone: 'false', opacity: 1 });
+    expect(rest.thought).toMatchObject({ gone: 'false', carried: 'false', opacity: 1 });
     expect(rest.thought.size).toBeGreaterThan(100);
 
     await storyAt(page, (HAND_COMES[0] + HAND_COMES[1]) / 2); // the hand on its way in, from the lower right
@@ -318,10 +328,12 @@ test.describe('landing: problem section and how-it-works heading', () => {
     await page.waitForTimeout(700); // longer than the shrink takes
     const going = await now();
     expect(going.tilt).toBeGreaterThan(3);
-    // His thought has shrunk to nothing, in held poses, not a fade.
-    expect(going.thought).toMatchObject({ gone: 'true', opacity: 0, animation: 'doodle-shrink' });
-    expect(going.thought.timing).toContain('steps');
-    expect(going.thought.size).toBeLessThan(2);
+    // His two circles have shrunk to nothing, in held poses, not a fade; his thought is still there, carried with him.
+    expect(going.circle).toMatchObject({ opacity: 0, animation: 'doodle-shrink' });
+    expect(going.circle.timing).toContain('steps');
+    expect(going.circle.size).toBeLessThan(2);
+    expect(going.thought).toMatchObject({ gone: 'true', carried: 'true', opacity: 1 });
+    expect(going.thought.size).toBeCloseTo(rest.thought.size, 0);
     await storyAt(page, DROP_AT + 0.002);
     const put = await now();
     expect(put.shown).toEqual(['hand']);
@@ -377,9 +389,178 @@ test.describe('landing: problem section and how-it-works heading', () => {
     await storyAt(page, (STORY_BEATS[STORY_BEATS.length - 1] + HAND_COMES[0]) / 2); // scrolled back, all undone
     const back = await now();
     expect(back).toMatchObject({ kind: 'none', cut: 'false' });
-    expect(back.thought).toMatchObject({ gone: 'false', opacity: 1 });
+    expect(back.thought).toMatchObject({ gone: 'false', carried: 'false', opacity: 1 });
     expect(Math.abs(back.him.x - rest.him.x)).toBeLessThan(2);
   });
+
+  /** Where the pieces of the client's drawing are in the window, and how his two circles and his thought look. */
+  const thoughtNow = (page: Page) => page.evaluate(() => {
+    const box = (el: Element) => { const b = el.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, left: b.left, right: b.right, top: b.top, bottom: b.bottom, width: b.width, height: b.height }; };
+    const q = (sel: string) => document.querySelector(sel) as HTMLElement;
+    const bubble = q('.doodle--me .doodle__bubble'), shine = q('.doodle--me .doodle__bubble .doodle__shine');
+    const circle = (sel: string) => { const s = getComputedStyle(q(sel)); return { opacity: parseFloat(s.opacity), size: q(sel).getBoundingClientRect().width, animation: s.animationName }; };
+    return {
+      bubble: box(bubble), opacity: parseFloat(getComputedStyle(bubble).opacity), carried: bubble.dataset.carried, shineOn: bubble.dataset.shine,
+      shine: { animation: getComputedStyle(shine).animationName, opacity: getComputedStyle(shine).opacity },
+      him: box(q('.doodle--me .doodle__who')), reply: box(q('.msg--received')), barber: box(q('.doodle--barber .doodle__bubble')),
+      dots: [circle('.doodle--me .doodle__dot--1'), circle('.doodle--me .doodle__dot--2')],
+      vw: innerWidth,
+    };
+  });
+  const overlap = (a: { left: number; right: number; top: number; bottom: number }, b: { left: number; right: number; top: number; bottom: number }) =>
+    ({ x: Math.min(a.right, b.right) - Math.max(a.left, b.left), y: Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) });
+
+  for (const [name, width, height] of [['a desktop', 1280, 900], ['a phone', 390, 844]] as const) {
+    test(`on ${name}, his thought floats after him at its own pace (visible, lagging him, then at rest beside him) while his two circles are gone, clear of the reply and the barber's thought`, async ({ page }) => {
+      test.setTimeout(90_000);
+      await page.setViewportSize({ width, height });
+      await page.goto('/');
+      await storyAt(page, THREAD_DONE);
+      const rest = await thoughtNow(page);
+      expect(rest.dots.map((d) => d.opacity)).toEqual([1, 1]);
+
+      // In the middle of the drag: his thought is showing and on its way, but it lags him (it sets out after him and is slower).
+      await storyAt(page, (DRAG[0] + DRAG[1]) / 2);
+      await expect.poll(async () => (await thoughtNow(page)).dots.map((d) => d.opacity === 0 || d.size < 1), { timeout: 3000, message: 'both circles are gone' }).toEqual([true, true]);
+      const mid = await thoughtNow(page);
+      expect(mid.carried).toBe('true');
+      expect(mid.opacity, 'his thought is still showing').toBe(1);
+      expect(mid.bubble.width).toBeGreaterThan(50);
+      expect(mid.bubble.height).toBeGreaterThan(20);
+      const himLen = Math.hypot(mid.him.x - rest.him.x, mid.him.y - rest.him.y);
+      const itLen = Math.hypot(mid.bubble.x - rest.bubble.x, mid.bubble.y - rest.bubble.y);
+      expect(himLen, 'he has moved').toBeGreaterThan(20);
+      expect(itLen, `it lags him (he moved ${himLen.toFixed(0)}px, it ${itLen.toFixed(0)}px)`).toBeLessThan(himLen * 0.6);
+
+      // On a phone, half way through its float the thought is not over the words: what is at the centre of the reply is the reply.
+      if (width < 768) {
+        await storyAt(page, (FLOAT[0] + FLOAT[1]) / 2);
+        const hit = await page.evaluate(() => {
+          const reply = document.querySelector('.msg--received') as HTMLElement, r = reply.getBoundingClientRect();
+          const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return { onReply: !!el && reply.contains(el), tag: el ? `${el.tagName}.${el.className}` : 'none' };
+        });
+        expect(hit.onReply, `at the centre of the reply there is ${hit.tag}`).toBe(true);
+      }
+
+      // Shortly after it arrives it is at rest beside him (only its small bob), clear of the reply, the barber's thought and him, inside the window.
+      await storyAt(page, FLOAT[1] + 0.01);
+      const put = await thoughtNow(page);
+      await page.waitForTimeout(150);
+      const later = await thoughtNow(page);
+      expect(Math.hypot(later.bubble.x - put.bubble.x, later.bubble.y - put.bubble.y), 'at rest but for the bob').toBeLessThanOrEqual(6);
+      for (const [other, box] of [['the reply bubble', put.reply], ['the barber\'s thought', put.barber], ['him', put.him]] as const) {
+        const o = overlap(put.bubble, box);
+        expect(o.x > 4 && o.y > 4, `${other}: overlap ${o.x.toFixed(1)} x ${o.y.toFixed(1)}`).toBe(false);
+      }
+      expect(put.bubble.left, 'inside the window on the left').toBeGreaterThanOrEqual(0);
+      expect(put.bubble.right, 'and on the right').toBeLessThanOrEqual(put.vw);
+      expect(put.carried).toBe('true');
+    });
+
+    test(`on ${name}, a little after the thumbs-up the blue fades on over the client's face: by scrolling on, or by itself with the page left standing; it is his own size, and stays once the story has settled`, async ({ page }) => {
+      test.setTimeout(90_000);
+      await page.setViewportSize({ width, height });
+      await page.goto('/');
+      const blue = () => page.locator('.doodle--me .doodle__drag').evaluate((el) => {
+        const g = el.querySelector('.doodle__gloom') as HTMLElement, who = el.querySelector('.doodle__who') as HTMLElement;
+        const a = g.getBoundingClientRect(), b = who.getBoundingClientRect();
+        return { on: (el as HTMLElement).dataset.gloom, opacity: Number(getComputedStyle(g).opacity), strip: getComputedStyle(g).backgroundImage, fits: Math.abs(a.left - b.left) < 1.5 && Math.abs(a.top - b.top) < 1.5 && Math.abs(a.width - b.width) < 1.5 };
+      });
+      // By itself: the scroll stops just after the thumbs-up, well short of GLOOM_AT.
+      await storyAt(page, THUMB_AT + 0.003);
+      const early = await blue();
+      expect(early.on).toBe('false');
+      expect(early.opacity).toBe(0);
+      await expect.poll(async () => (await blue()).on, { timeout: 4000 }).toBe('true');
+      await expect.poll(async () => (await blue()).opacity, { timeout: 4000 }).toBe(1);
+      const on = await blue();
+      expect(on.strip).toContain('/landing_doodles/me-gloom.webp');
+      expect(on.fits).toBe(true);
+      // Scrolled back before the thumbs-up it goes; scrolled on past GLOOM_AT it is there without waiting.
+      await storyAt(page, THUMB_AT - 0.01);
+      await expect.poll(async () => (await blue()).on, { timeout: 3000 }).toBe('false');
+      await storyAt(page, GLOOM_AT + 0.003);
+      expect((await blue()).on).toBe('true');
+      await expect.poll(async () => (await blue()).opacity, { timeout: 4000 }).toBe(1);
+      expect(await page.evaluate(async () => { const p = new Image(); p.src = '/landing_doodles/me-gloom.webp'; await p.decode(); return [p.naturalWidth, p.naturalHeight]; })).toEqual([900, 300]);
+    });
+
+    test(`on ${name}, the barber's eyes shut in a smile once the cut is on the client, and are his dot eyes again when scrolled back before it`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto('/');
+      const barber = () => page.locator('.doodle--barber .doodle__who').evaluate((el) => {
+        const show = (sel: string) => { const b = el.querySelector(sel) as HTMLElement; const s = getComputedStyle(b); return { shown: s.visibility === 'visible', strip: s.backgroundImage, box: b.getBoundingClientRect().width }; };
+        return { glad: (el as HTMLElement).dataset.glad, before: show('.doodle__before'), after: show('.doodle__after') };
+      });
+      await storyAt(page, SNIP_AT - 0.01);
+      let now = await barber();
+      expect(now.glad).toBe('false');
+      expect(now.before.shown).toBe(true);
+      expect(now.after.shown).toBe(false);
+      await storyAt(page, SNIP_AT + 0.004);
+      now = await barber();
+      expect(now.glad).toBe('true');
+      expect(now.before.shown).toBe(false);
+      expect(now.after.shown).toBe(true);
+      expect(now.after.strip).toContain('/landing_doodles/barber-happy.webp');
+      expect(now.after.box).toBeCloseTo(now.before.box, 1); // the same size, in the same place
+      // The picture is there: three frames, the barber's own strip's size.
+      const sizes = await page.evaluate(async () => Promise.all(['barber', 'barber-happy'].map(async (name) => { const p = new Image(); p.src = `/landing_doodles/${name}.webp`; await p.decode(); return [p.naturalWidth, p.naturalHeight]; })));
+      expect(sizes[1]).toEqual(sizes[0]);
+      expect(sizes[1]).toEqual([900, 300]);
+      await storyAt(page, SNIP_AT - 0.01);
+      expect((await barber()).glad).toBe('false');
+    });
+
+    test(`on ${name}, the thought flashes white a little after the thumbs-up (streaks, in a short step animation that ends clear) and not before it`, async ({ page }) => {
+      test.setTimeout(90_000);
+      await page.setViewportSize({ width, height });
+      await page.goto('/');
+      await storyAt(page, SHINE_AT - 0.01);
+      expect((await thoughtNow(page)).shineOn).toBe('false');
+      // Scroll across SHINE_AT without waiting for the page to settle, so the start of the flash is seen.
+      await page.evaluate(() => { (window as unknown as { __shine: string[] }).__shine = []; });
+      await page.evaluate(() => {
+        const w = window as unknown as { __shine: string[]; __stop: boolean };
+        const shine = document.querySelector('.doodle--me .doodle__shine') as HTMLElement;
+        w.__stop = false;
+        const tick = () => { w.__shine.push(getComputedStyle(shine).opacity); if (!w.__stop) requestAnimationFrame(tick); };
+        tick();
+      });
+      await storyAt(page, SHINE_AT + 0.004);
+      const lit = await thoughtNow(page);
+      expect(lit.shineOn).toBe('true');
+      expect(lit.shine.animation).toBe('doodle-shine');
+      await page.waitForTimeout(1500);
+      const seen = await page.evaluate(() => { const w = window as unknown as { __shine: string[]; __stop: boolean }; w.__stop = true; return w.__shine; });
+      expect(seen, 'it was fully white at some frame').toContain('1');
+      expect(seen[seen.length - 1], 'and has ended clear').toBe('0');
+      await expect.poll(async () => (await thoughtNow(page)).shine.opacity, { timeout: 2000 }).toBe('0');
+      await storyAt(page, THUMB_AT + 0.004); // the thumbs-up is up but it is not lit yet
+      expect((await thoughtNow(page)).shineOn).toBe('false');
+      await storyAt(page, THUMB_AT - 0.01); // scrolled back: no shine
+      expect((await thoughtNow(page)).shineOn).toBe('false');
+    });
+
+    test(`on ${name}, once the story has settled his thought is back where it was beside him, and both circles are showing again`, async ({ page }) => {
+      test.setTimeout(120_000);
+      await page.setViewportSize({ width, height });
+      await page.goto('/');
+      await storyAt(page, THREAD_DONE);
+      const began = await thoughtNow(page);
+      await walkAt(page, SETTLE_STEP - 3);
+      await page.mouse.wheel(0, (6 / STEPS_PER_SCREEN) * height);
+      await expect(page.locator('.story')).toHaveAttribute('data-mode', 'settled');
+      await expect.poll(async () => {
+        const now = await thoughtNow(page);
+        return Math.max(Math.abs((now.bubble.x - now.him.x) - (began.bubble.x - began.him.x)), Math.abs((now.bubble.y - now.him.y) - (began.bubble.y - began.him.y)));
+      }, { timeout: 5000 }).toBeLessThanOrEqual(2);
+      await expect.poll(async () => (await thoughtNow(page)).dots.map((d) => d.opacity), { timeout: 5000 }).toEqual([1, 1]);
+      const ended = await thoughtNow(page);
+      expect([ended.carried, ended.shineOn, ended.opacity]).toEqual(['false', 'false', 1]);
+    });
+  }
 
   test('the lane\'s line is one still stroke, there from the start: inline svg, no animation, nothing boiling; and there is no post and no door', async ({ page }) => {
     await page.goto('/');
@@ -654,12 +835,13 @@ test.describe('landing: problem section and how-it-works heading', () => {
         const him = document.querySelector('.doodle--me .doodle__who')!.getBoundingClientRect(), sent = document.querySelector('.msg--sent')!.getBoundingClientRect();
         const cursor = document.querySelector('.doodle__cursor') as HTMLElement;
         const bubble = document.querySelector('.doodle--me .doodle__bubble') as HTMLElement;
+        const circle = document.querySelector('.doodle--me .doodle__dot--2') as HTMLElement;
         return {
           dx: him.left - sent.right, dy: him.top - sent.top, width: him.width,
           cut: (document.querySelector('.doodle__drag') as HTMLElement).dataset.cut,
           before: getComputedStyle(document.querySelector('.doodle__before')!).visibility, after: getComputedStyle(document.querySelector('.doodle__after')!).visibility,
           cursor: cursor.dataset.kind, faces: [...cursor.querySelectorAll<HTMLElement>('.cursor')].filter((face) => getComputedStyle(face).visibility === 'visible').length,
-          thought: { gone: bubble.dataset.gone, opacity: getComputedStyle(bubble).opacity, width: Math.round(bubble.getBoundingClientRect().width) },
+          thought: { gone: circle.dataset.gone, opacity: getComputedStyle(bubble).opacity, width: Math.round(bubble.getBoundingClientRect().width) },
         };
       });
       await showThread(page);
@@ -753,7 +935,8 @@ test.describe('landing: problem section and how-it-works heading', () => {
 
   test('the bridge line has room above it and the sky band has room below it', async ({ page }) => {
     await page.goto('/');
-    expect(await page.locator('p.problem-bridge').evaluate((el) => getComputedStyle(el).marginTop)).toBe('226px');
+    // (20vh + 193px at this window, 1280x900: as far below the walkers as they are below the messages.)
+    expect(await page.locator('p.problem-bridge').evaluate((el) => getComputedStyle(el).marginTop)).toBe('373px');
     expect(await page.locator('.problem-band__inner').evaluate((el) => getComputedStyle(el).paddingBottom)).toBe('130px');
   });
 
@@ -792,10 +975,10 @@ test.describe('landing: problem section and how-it-works heading', () => {
   test('the doodles and runners are there, animate, and their drawings load', async ({ page, request }) => {
     await page.goto('/');
     await expect(page.locator('.msg-thread.msg-thread--doodles')).toHaveCount(1);
-    await expect(page.locator('.msg-thread .doodle .boil')).toHaveCount(14); // the client twice (as he was, and after the cut) and the cursor's five faces
+    await expect(page.locator('.msg-thread .doodle .boil')).toHaveCount(16); // the client twice (as he was, and after the cut), the cursor's five faces, the barber twice (and glad)
     await expect(page.locator('.runner')).toHaveCount(SLOTS.length); // one for every place in the lane's groups
     const looks = await page.locator('.boil').evaluateAll((els) => els.map((el) => { const s = getComputedStyle(el); return { name: s.animationName, image: s.backgroundImage }; }));
-    expect(looks).toHaveLength(14 + SLOTS.length);
+    expect(looks).toHaveLength(16 + SLOTS.length);
     for (const l of looks) { expect(l.name).toBe('boil'); expect(l.image).toMatch(/landing_doodles\/[\w-]+\.webp/); }
     for (const name of ['me', 'me-cut', 'barber', 'bubble-want', 'bubble-heard', 'dot', 'cursor-hand', 'cursor-grab', 'cursor-scissors', 'cursor-snip', 'cursor-thumb', 'run-0', 'run-1', 'run-2', 'run-3', 'run-4', 'run-5']) {
       const res = await request.get(`/landing_doodles/${name}.webp`);
@@ -820,12 +1003,11 @@ test.describe('landing: problem section and how-it-works heading', () => {
     await page.goto('/');
     await expect(page.locator('.problem-band')).toHaveAttribute('data-ground', 'sky');
     await expect(page.locator('.problem')).toHaveAttribute('data-ground', 'sky');
-    await expect(page.locator('.free-box')).not.toHaveAttribute('data-ground', /.*/);
     const waves = page.locator('.problem-band img.wave-cut');
     await expect(waves).toHaveCount(2);
     for (const img of await waves.all()) await expect(img).toHaveAttribute('src', '/landing_grounds/wave-cut.webp');
     await expect(page.locator('.problem-band img.wave-cut--flip')).toHaveCount(1);
-    expect(await page.locator('.problem-band').evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('landing_grounds/sky.webp');
+    expect(await page.locator('.problem-band__sky > div').evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('landing_grounds/sky.webp');
   });
 
   test('the paper ground has no picture and the old wave images', async ({ page }) => {
@@ -835,6 +1017,7 @@ test.describe('landing: problem section and how-it-works heading', () => {
     await expect(page.locator('.problem-band img.wave-cut')).toHaveCount(0);
     await expect(page.locator('.problem-band img[src="/transition2.webp"]')).toHaveCount(2);
     expect(await page.locator('.problem-band').evaluate((el) => getComputedStyle(el).backgroundImage)).not.toContain('sky.webp');
+    await expect(page.locator('.problem-band__sky')).toHaveCount(0);
   });
 
   test('the tapestry ground reaches the section, and a ground that is no longer offered falls back to the sky', async ({ page }) => {
@@ -901,7 +1084,7 @@ test.describe('landing: problem section and how-it-works heading', () => {
     await expect(page.locator('.msg-thread--doodles')).toHaveCount(0);
     await expect(page.locator('.msg-thread')).toHaveCount(1);
     await expect(lane(page)).toHaveCount(1);
-    await storyAt(page, STORY_BEATS[1] + 0.01);
+    await storyAt(page, STORY_BEATS[1] + 0.004);
     expect(await stageOf(page)).toBe(2);
     await walkAt(page, groupStart(0) + 60);
     expect((await runners(page))[0].out).toBe('true');
@@ -918,15 +1101,6 @@ test.describe('landing: problem section and how-it-works heading', () => {
     await expect(page.locator('.doodle-lab__other')).toHaveCount(11);
   });
 
-  test('the free box takes its fill from the corner tool', async ({ page }) => {
-    await page.addInitScript(() => window.localStorage.setItem('shapeup.heroLab.v3', JSON.stringify({ freeBox: 'denim' })));
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto('/');
-    const box = page.locator('.free-box');
-    await expect(box).toHaveAttribute('data-ground', 'denim');
-    await expect.poll(() => box.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('denim.webp');
-  });
-
   test('the four ground pictures are served', async ({ request }) => {
     for (const name of ['sky', 'tapestry', 'denim', 'swirl', 'wave-cut']) {
       const res = await request.get(`/landing_grounds/${name}.webp`);
@@ -935,9 +1109,43 @@ test.describe('landing: problem section and how-it-works heading', () => {
     }
   });
 
-  test('"how it works:" is one plain phrase: one colour, upright, ending in a colon', async ({ page }) => {
+  test('scrolled back up before the story is done, the pieces that go do not blink out: the drawings shrink away and the reply slides back, and nothing is marked as left on a fresh page', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('.story')).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
+    expect(await page.locator('.msg-thread [data-left]').count()).toBe(0);
+    await storyAt(page, STORY_BEATS[7] + 0.01); // the whole thread is there, before the hand comes
+    await expect(page.locator('.doodle--barber .doodle__bubble')).toHaveAttribute('data-on', 'true');
+    await page.waitForTimeout(500);
+    // Watch three of the pieces, frame by frame, as the page goes back to just after it pinned.
+    await page.evaluate(() => {
+      const w = window as unknown as { __left: Record<string, [number, number][]>; __stop: boolean };
+      const watch: Record<string, string> = { reply: '.msg-row--received', barber: '.doodle--barber .doodle__who', heard: '.doodle--barber .doodle__bubble' };
+      w.__left = { reply: [], barber: [], heard: [] }; w.__stop = false;
+      const look = () => { if (w.__stop) return; for (const k in watch) { const c = getComputedStyle(document.querySelector(watch[k])!); w.__left[k].push([Number(c.opacity), c.scale === 'none' ? 1 : parseFloat(c.scale)]); } requestAnimationFrame(look); };
+      requestAnimationFrame(look);
+    });
+    await storyAt(page, STORY_BEATS[1] + 0.002);
+    await page.waitForTimeout(700);
+    const seen = await page.evaluate(() => { const w = window as unknown as { __left: Record<string, [number, number][]>; __stop: boolean }; w.__stop = true; return w.__left; });
+    for (const piece of ['barber', 'heard']) {
+      const sizes = seen[piece].map((f) => f[1]);
+      expect(sizes.filter((v) => v > 0.05 && v < 0.95).length, `${piece} is seen part-way shrunk`).toBeGreaterThan(3);
+      for (let i = 1; i < sizes.length; i++) expect(sizes[i], `${piece} only shrinks`).toBeLessThanOrEqual(sizes[i - 1] + 0.001);
+      expect(seen[piece][seen[piece].length - 1][0]).toBe(0);
+    }
+    const fade = seen.reply.map((f) => f[0]);
+    expect(fade.filter((v) => v > 0.05 && v < 0.95).length, 'the reply is seen part-way faded').toBeGreaterThan(3);
+    expect(fade[fade.length - 1]).toBe(0);
+    await expect(page.locator('.doodle--barber .doodle__who')).toHaveAttribute('data-left', '');
+    // Scrolled on again they come back as they first did, with no mark left on them.
+    await storyAt(page, STORY_BEATS[7] + 0.01);
+    await expect(page.locator('.msg-thread [data-left]')).toHaveCount(0);
+    expect(await page.locator('.doodle--barber .doodle__who').evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
+  });
+
+  test('"try it yourself:" (the heading over the demo) is one plain phrase: one colour, upright, ending in a colon', async ({ page }) => {
     const heading = page.locator('#how-it-works h2');
-    await expect(heading).toHaveText('how it works:');
+    await expect(heading).toHaveText('try it yourself:');
     await expect(heading.locator('em')).toHaveCount(0);
     expect(await heading.evaluate((el) => getComputedStyle(el).fontStyle)).toBe('normal');
   });

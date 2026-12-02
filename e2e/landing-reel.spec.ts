@@ -310,9 +310,9 @@ test.describe('landing: how it works reel', () => {
       await expect(page.locator('.reel-stage')).not.toHaveAttribute('data-finale', '');
     });
 
-    test('just before the pin starts, the canvas sits right under the "how it works:" heading', async ({ page }) => {
+    test('just before the pin starts, the canvas sits right under the "try it yourself:" heading', async ({ page }) => {
       await open(page);
-      await expect(page.locator('#how-it-works h2')).toHaveText('how it works:');
+      await expect(page.locator('#how-it-works h2')).toHaveText('try it yourself:');
       await goTo(page, -0.3);
       const gap = await page.evaluate(() => document.querySelector('.reel-canvas')!.getBoundingClientRect().top - document.querySelector('#how-it-works h2')!.getBoundingClientRect().bottom);
       expect(gap).toBeGreaterThanOrEqual(0);

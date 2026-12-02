@@ -4,7 +4,7 @@ import { act, cleanup, render } from '@testing-library/react';
 
 import StatLane, { FACTS } from './StatLane';
 import { LANDING_RUNNERS, LANE_GROUPS } from '@/data/landingRunners';
-import { AUTO_STEPS_PER_SECOND, CROSS_STEPS, GROUP_GAP, MEMBER_GAP, SETTLE_STEP, factWipes, groupStart, walkerAt, wiperAt } from '@/lib/doodleStory';
+import { AUTO_STEPS_PER_SECOND, CROSS_STEPS, FIRST_PASSIVE_GROUP, GROUP_GAP, MEMBER_GAP, PASSIVE_GROUP_GAP, SETTLE_STEP, factBringer, factWipes, groupStart, walkerAt, wiperAt } from '@/lib/doodleStory';
 
 const motion = (reduced: boolean) => vi.stubGlobal('matchMedia', (q: string) => ({ matches: reduced && q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {} }));
 let queued: FrameRequestCallback[] = [];
@@ -422,7 +422,9 @@ describe('StatLane', () => {
   describe('left to itself (`auto`)', () => {
     beforeEach(() => { motion(false); });
     const pOf = (c: HTMLElement) => [...c.querySelectorAll<HTMLElement>('.runner')].map((r) => Number(r.style.getPropertyValue('--p')));
-    const placed = (step: number) => SLOTS.map((slot) => walkerAt(step, slot.g, slot.member, LANE_GROUPS.length) ?? 0);
+    /** (Left to itself the lane is `passive`: the groups closer, every second one bringing a fact.) */
+    const placed = (step: number) => SLOTS.map((slot) => walkerAt(step, slot.g, slot.member, LANE_GROUPS.length, true) ?? 0);
+    const wipes = (step: number) => factWipes(step, SIZES, FACTS.length, true);
     /** Let the lane's clock tick `steps` times. */
     const tick = (steps: number) => act(() => { for (let i = 0; i < steps; i++) vi.advanceTimersToNextTimer(); });
 
@@ -439,19 +441,44 @@ describe('StatLane', () => {
       pOf(c).forEach((p, i) => expect(p, `runner ${i} a step later`).toBeCloseTo(placed(SETTLE_STEP + AUTO_STEPS_PER_SECOND + 1)[i], 9));
     });
 
-    it('goes on wiping the words by itself: from the third fact round to the first again as the fourth group\'s last walker comes in, the edges moving with every step', () => {
+    it('walks its groups closer together: the first to set out by its clock comes PASSIVE_GROUP_GAP steps behind the one before, and the rest are placed as lib/doodleStory has them', () => {
       fakeClock();
       const { container } = render(<StatLane still={false} walk={SETTLE_STEP} auto />);
       const c = container as HTMLElement;
-      expect(wipesOf(c)).toEqual(factWipes(SETTLE_STEP, SIZES, FACTS.length));
-      expect(factsOn(c)).toEqual(['false', 'true', 'true']);
-      tick(sets(3) - SETTLE_STEP);
-      expect(factsOn(c)).toEqual(['false', 'true', 'true']); // his last walker is only now setting out
+      const first = groupStart(FIRST_PASSIVE_GROUP, true);
+      expect(first - groupStart(FIRST_PASSIVE_GROUP - 1)).toBe(PASSIVE_GROUP_GAP);
+      expect(PASSIVE_GROUP_GAP).toBeLessThan(GROUP_GAP);
+      const leader = SLOTS.findIndex((slot) => slot.g === FIRST_PASSIVE_GROUP % LANE_GROUPS.length && slot.member === 0);
+      const runner = () => c.querySelectorAll<HTMLElement>('.runner')[leader];
+      tick(first - 1 - SETTLE_STEP);
+      expect(runner().getAttribute('data-out')).toBe('false');
       tick(1);
-      expect(factsOn(c)).toEqual(['true', 'true', 'true']); // the first fact again, behind him
-      expect(wipesOf(c)).toEqual(factWipes(sets(3) + 1, SIZES, FACTS.length));
-      tick(GROUP_GAP);
-      expect(wipesOf(c)).toEqual(factWipes(sets(3) + 1 + GROUP_GAP, SIZES, FACTS.length));
+      expect(runner().getAttribute('data-out')).toBe('true');
+      // (A whole round on, looked at every few steps: every group has set out once by the lane's clock.)
+      for (let step = first + 7; step <= first + LANE_GROUPS.length * PASSIVE_GROUP_GAP; step += 7) {
+        tick(7);
+        pOf(c).forEach((p, i) => expect(p, `runner ${i} at step ${step}`).toBeCloseTo(placed(step)[i], 9));
+      }
+    });
+
+    it('goes on wiping the words by itself, every second group bringing the next fact: the first group out by its clock walks past, the one after it wipes the words over', () => {
+      fakeClock();
+      const { container } = render(<StatLane still={false} walk={SETTLE_STEP} auto />);
+      const c = container as HTMLElement;
+      expect(wipesOf(c)).toEqual(wipes(SETTLE_STEP));
+      const up = (FIRST_PASSIVE_GROUP - 1) % FACTS.length, next = FIRST_PASSIVE_GROUP % FACTS.length;
+      const passer = groupStart(FIRST_PASSIVE_GROUP, true);
+      const bringer = factBringer(FIRST_PASSIVE_GROUP, true);
+      const bringerLast = groupStart(bringer, true) + (SIZES[bringer % SIZES.length] - 1) * MEMBER_GAP;
+      tick(passer + 5 - SETTLE_STEP); // the passer is in: the fact that is up has no edge from him
+      expect(wipesOf(c)).toEqual(wipes(passer + 5));
+      expect(wipesOf(c)[up]!.from).toBeNull();
+      tick(bringerLast + 1 - (passer + 5)); // the bringer's last walker is in: the next fact behind him, over the old one
+      expect(wipesOf(c)).toEqual(wipes(bringerLast + 1));
+      expect(wipesOf(c)[up]!.from).toBeCloseTo(1 / CROSS_STEPS, 9);
+      expect(wipesOf(c)[next]!.to).toBeCloseTo(1 / CROSS_STEPS, 9);
+      tick(PASSIVE_GROUP_GAP);
+      expect(wipesOf(c)).toEqual(wipes(bringerLast + 1 + PASSIVE_GROUP_GAP));
     });
 
     it('starts keeping time when `auto` turns on, from where the scroll left it, and stops its clock when unmounted', () => {

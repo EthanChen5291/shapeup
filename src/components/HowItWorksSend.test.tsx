@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-import HowItWorksSend, { SEND_SPOTLIGHT_MS, SWAP_WAIT_MS } from './HowItWorksSend';
+import HowItWorksSend, { RING_GRADIENTS, SEND_SPOTLIGHT_MS, SWAP_WAIT_MS } from './HowItWorksSend';
 import { REEL_LOOKS } from './HowItWorksReel';
 
 function stubMatchMedia(reduced: boolean) {
@@ -169,13 +169,17 @@ describe('HowItWorksSend', () => {
     expect(send().hasAttribute('data-spot')).toBe(false);
     act(() => watch.call([{ isIntersecting: false }]));
     expect(send().hasAttribute('data-spot')).toBe(false);
+    expect(send().hasAttribute('data-ring')).toBe(false); // no ring until its moment
     act(() => watch.call([{ isIntersecting: true }]));
     expect(send().hasAttribute('data-spot')).toBe(true);
+    expect(send().hasAttribute('data-ring'), 'its ring draws in with the moment').toBe(true);
+    expect(send().querySelector('svg.reel-ring path')?.getAttribute('pathLength')).toBe('100');
     expect(watch.off).toBe(true); // once: it stops watching
     act(() => { vi.advanceTimersByTime(SEND_SPOTLIGHT_MS - 1); });
     expect(send().hasAttribute('data-spot')).toBe(true);
     act(() => { vi.advanceTimersByTime(1); });
     expect(send().hasAttribute('data-spot')).toBe(false);
+    expect(send().hasAttribute('data-ring'), 'and stays after it').toBe(true);
     first.unmount();
 
     watches.length = 0;
@@ -269,6 +273,24 @@ describe('HowItWorksSend', () => {
     press();
     await waitFor(() => expect(onShow(container)).toEqual([1]));
     expect(lines(container)).toHaveLength(1);
+  });
+
+  it('with motion reduced the send button wears its ring at once; a press does not take it away but gives it the next gradient, round and round', () => {
+    render(<HowItWorksSend />); // (reduced motion, as stubbed for these tests; in jsdom the section is on screen, so seen)
+    const colours = () => [...send().querySelectorAll<SVGStopElement>('svg.reel-ring stop')].map((stop) => stop.style.stopColor);
+    expect(send().hasAttribute('data-ring')).toBe(true);
+    expect(RING_GRADIENTS.length).toBeGreaterThanOrEqual(4);
+    for (const g of RING_GRADIENTS) expect(g).toHaveLength(5);
+    expect(new Set(RING_GRADIENTS.map((g) => g.join())).size).toBe(RING_GRADIENTS.length);
+    const seen: string[] = [colours().join()];
+    for (let i = 1; i <= RING_GRADIENTS.length; i++) {
+      press();
+      expect(send().hasAttribute('data-ring'), `after press ${i}`).toBe(true);
+      seen.push(colours().join());
+    }
+    expect(colours()).toHaveLength(5);
+    for (let i = 1; i < seen.length; i++) expect(seen[i], `press ${i} changes it`).not.toBe(seen[i - 1]);
+    expect(seen[RING_GRADIENTS.length], 'and after them all, the first again').toBe(seen[0]);
   });
 
   it('keep is disabled until a request has been sent, then enabled', () => {

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  AUTO_STEPS_PER_SECOND, CROSS_STEPS, CURSOR_GONE, DRAG, DROP_AT, GRAB_AT, GROUP_GAP, HAND_COMES, MEMBER_GAP, RISE_AT, RISE_SPEED, SCISSORS_AT, SECOND_WAIT, SETTLE_STEP, SNIP_AT, STEPS_ASIDE, THIRD_WAIT, THUMB_AT, STEPS_PER_SCREEN, STORY_BEATS, STORY_SCREENS,
-  cursorAt, dragAt, factWipes, groupStart, handComing, snipped, stepAside, storyStage, storyTime, thoughtGone, walkStep, walkerAt, wiperAt,
+  GLOOM_AT, GLOOM_WAIT_MS, gloomy,
+  AUTO_STEPS_PER_SECOND, CROSS_STEPS, CURSOR_GONE, DRAG, DROP_AT, FIRST_PASSIVE_GROUP, FLOAT, FLOAT_BOW, GRAB_AT, GROUP_GAP, PASSIVE_FACT_EVERY, PASSIVE_GROUP_GAP, HAND_COMES, MEMBER_GAP, RISE_AT, RISE_SPEED, SCISSORS_AT, SECOND_WAIT, SETTLE_STEP, SHINE_AT, SNIP_AT, STEPS_ASIDE, THIRD_WAIT, THUMB_AT, STEPS_PER_SCREEN, STORY_BEATS, STORY_SCREENS,
+  cursorAt, dragAt, factBringer, factWipes, groupStart, handComing, shining, snipped, stepAside, storyStage, storyTime, thoughtFloat, thoughtGone, walkStep, walkerAt, wiperAt,
 } from './doodleStory';
 import { LANE_GROUPS } from '@/data/landingRunners';
 
@@ -57,6 +58,14 @@ describe('STORY_BEATS and storyStage', () => {
     expect(STORY_BEATS[1] * STORY_SCREENS).toBeCloseTo(0.16, 9);
     expect(0.16 / 0.27).toBeLessThanOrEqual(0.6);
   });
+  it('his two circles and the thought after them come about 15% quicker than they did: 0.08 then 0.11 of a screen apart (they were 0.09 and 0.13)', () => {
+    const [, dot1, dot2, thought] = STORY_BEATS.map((b) => b * STORY_SCREENS);
+    expect(dot2 - dot1).toBeCloseTo(0.08, 9);
+    expect(thought - dot2).toBeCloseTo(0.11, 9);
+    const quicker = (0.09 + 0.13) / (thought - dot1);
+    expect(quicker).toBeGreaterThan(1.12);
+    expect(quicker).toBeLessThan(1.18);
+  });
   it('is 0 before the first beat, steps up by one at each beat, and is 8 from the last', () => {
     expect(storyStage(-1)).toBe(0);
     expect(storyStage(STORY_BEATS[0] - 0.001)).toBe(0);
@@ -78,13 +87,19 @@ describe('the order of the story', () => {
     for (let i = 1; i < order.length; i++) expect(order[i], `step ${i}`).toBeGreaterThan(order[i - 1]);
     expect(HAND_COMES[0]).toBeLessThan(GRAB_AT);
   });
-  it('the cursor goes just before the rise: 5.1 screens in, the rise at 5.15', () => {
-    expect(CURSOR_GONE * STORY_SCREENS).toBeCloseTo(4.62, 9);
-    expect(RISE_AT * STORY_SCREENS).toBeCloseTo(4.67, 9);
+  it('the cursor goes just before the rise: 5.34 screens in, the rise at 5.39; and the shine has 0.89 of a screen after it before the cursor goes', () => {
+    expect(CURSOR_GONE * STORY_SCREENS).toBeCloseTo(5.34, 9);
+    expect(RISE_AT * STORY_SCREENS).toBeCloseTo(5.39, 9);
+    expect((CURSOR_GONE - SHINE_AT) * STORY_SCREENS).toBeCloseTo(0.89, 9);
     expect(cursorAt(RISE_AT)).toBe('gone');
   });
-  it('the story is 8.45 window heights long', () => {
-    expect(STORY_SCREENS).toBe(8.45);
+  it('the story is 9.17 window heights long', () => {
+    expect(STORY_SCREENS).toBe(9.17);
+  });
+  it('the barber waits a beat after his reply before he pictures anything: his first circle 0.34 of a screen after it (it was 0.19)', () => {
+    expect((STORY_BEATS[5] - STORY_BEATS[4]) * STORY_SCREENS).toBeCloseTo(0.34, 9);
+    expect((STORY_BEATS[6] - STORY_BEATS[5]) * STORY_SCREENS).toBeCloseTo(0.09, 9);
+    expect((STORY_BEATS[7] - STORY_BEATS[6]) * STORY_SCREENS).toBeCloseTo(0.13, 9);
   });
   it('goes up to the lane a little quicker than the page itself would', () => {
     expect(RISE_SPEED).toBe(1.6);
@@ -93,6 +108,20 @@ describe('the order of the story', () => {
   it('leaves room after the rise begins for the walk to its end, with half a screen and more over for the rise itself', () => {
     const left = (1 - RISE_AT) * STORY_SCREENS; // screens of pinned scroll from the start of the rise
     expect(left - SETTLE_STEP / STEPS_PER_SCREEN).toBeGreaterThanOrEqual(0.5);
+  });
+});
+
+describe('the blue over his face', () => {
+  it('comes a little after the thumbs-up, just after the shine begins and well before the cursor goes; by itself, after under a second', () => {
+    expect((GLOOM_AT - THUMB_AT) * STORY_SCREENS).toBeCloseTo(0.28, 9);
+    expect(GLOOM_AT).toBeGreaterThan(SHINE_AT);
+    expect((CURSOR_GONE - GLOOM_AT) * STORY_SCREENS).toBeGreaterThanOrEqual(0.5);
+    expect(GLOOM_WAIT_MS).toBe(700);
+  });
+  it('is on from then for good', () => {
+    expect(gloomy(THUMB_AT)).toBe(false);
+    expect(gloomy(GLOOM_AT - 0.0001)).toBe(false);
+    for (const t of [GLOOM_AT, CURSOR_GONE, RISE_AT, 1]) expect(gloomy(t)).toBe(true);
   });
 });
 
@@ -533,5 +562,172 @@ describe('the move aside before the thumbs-up', () => {
     expect(Math.max(...way.map((p) => p.off))).toBeGreaterThan(0.08);
     const speed = way.map((p, i) => (i ? p.along - way[i - 1].along : 0));
     expect(speed[1]).toBeLessThan(Math.max(...speed) / 20);
+  });
+});
+
+describe('his thought floating after him', () => {
+  it('is at the start until FLOAT[0] and has arrived from FLOAT[1], and it sets out after him and arrives before the snip', () => {
+    expect(thoughtFloat(FLOAT[0] - 0.01)).toEqual({ along: 0, off: 0 });
+    expect(thoughtFloat(0)).toEqual({ along: 0, off: 0 });
+    expect(thoughtFloat(FLOAT[1]).along).toBe(1);
+    expect(thoughtFloat(FLOAT[1]).off).toBeCloseTo(0, 9);
+    expect(thoughtFloat(1).along).toBe(1);
+    expect(thoughtFloat(1).off).toBeCloseTo(0, 9);
+    expect(FLOAT[0]).toBeGreaterThan(DRAG[0]);
+    expect(FLOAT[1]).toBeGreaterThan(DROP_AT);
+    expect(FLOAT[1]).toBeLessThan(SNIP_AT);
+  });
+  it('never goes back on its way, and lags him: when he is put down it is clearly short of where it is going', () => {
+    const along = sweep(1000, 0, 1).map((t) => thoughtFloat(t).along);
+    along.forEach((a, i) => { if (i) expect(a).toBeGreaterThanOrEqual(along[i - 1]); });
+    expect(thoughtFloat(DROP_AT).along).toBeLessThan(0.9);
+    expect(dragAt(DROP_AT).along).toBeGreaterThan(0.99);
+    expect(dragAt(DROP_AT).along).toBeCloseTo(1, 1);
+  });
+  it('comes to rest smoothly: at the end of its way it is all but still, sideways as well as along (no stop dead)', () => {
+    const span = FLOAT[1] - FLOAT[0], dt = span / 1000;
+    const speed = (t: number) => { const a = thoughtFloat(t), b = thoughtFloat(t + dt); return Math.hypot(b.along - a.along, b.off - a.off) / dt; };
+    const peak = Math.max(...sweep(400, FLOAT[0], FLOAT[1] - dt).map(speed));
+    // The last hundredth of the way, and the first: under a hundredth of its top speed.
+    for (const t of [FLOAT[1] - 2 * dt, FLOAT[1] - 5 * dt, FLOAT[0] + dt]) expect(speed(t), `at ${((t - FLOAT[0]) / span).toFixed(3)}`).toBeLessThan(peak * 0.01);
+  });
+
+  it('goes round by a bow of its own to one side: never negative, 0 at both ends, about FLOAT_BOW half way', () => {
+    const offs = sweep(1000, FLOAT[0], FLOAT[1]).map((t) => thoughtFloat(t).off);
+    expect(Math.min(...offs)).toBeGreaterThanOrEqual(0);
+    expect(offs[0]).toBe(0);
+    expect(Math.abs(offs[offs.length - 1])).toBeLessThan(1e-9);
+    expect(Math.max(...offs)).toBeCloseTo(FLOAT_BOW, 2);
+    expect(thoughtFloat((FLOAT[0] + FLOAT[1]) / 2).off).toBeCloseTo(FLOAT_BOW, 6);
+  });
+});
+
+describe('the shine at the thumbs-up', () => {
+  it('comes 0.22 of a screen after the thumbs-up, before the cursor goes, with at least half a screen of thumb left after it', () => {
+    expect((SHINE_AT - THUMB_AT) * STORY_SCREENS).toBeCloseTo(0.22, 9);
+    expect(SHINE_AT).toBeLessThan(CURSOR_GONE);
+    expect((CURSOR_GONE - SHINE_AT) * STORY_SCREENS).toBeGreaterThanOrEqual(0.5);
+  });
+  it('is on from SHINE_AT until the cursor goes, and not before or after', () => {
+    expect(shining(THUMB_AT)).toBe(false);
+    expect(shining(SHINE_AT - 0.0001)).toBe(false);
+    expect(shining(SHINE_AT)).toBe(true);
+    expect(shining(CURSOR_GONE - 0.0001)).toBe(true);
+    expect(shining(CURSOR_GONE)).toBe(false);
+    expect(shining(1)).toBe(false);
+    expect(shining(0)).toBe(false);
+  });
+});
+
+describe('the lane left to itself (`passive`)', () => {
+  const GROUPS = LANE_GROUPS.length;
+  const SIZES = LANE_GROUPS.map((group) => group.length);
+  const FACTS = 3;
+
+  it('the groups set out 30% closer together, from the first that is not out yet when the lane takes over', () => {
+    expect(PASSIVE_GROUP_GAP).toBe(31);
+    expect(Math.abs(PASSIVE_GROUP_GAP - GROUP_GAP * 0.7)).toBeLessThan(0.5); // (a whole step: as near 30% less as that allows)
+    for (let g = 0; g < FIRST_PASSIVE_GROUP; g++) expect(groupStart(g, true), `group ${g}`).toBe(groupStart(g));
+    for (let g = FIRST_PASSIVE_GROUP; g < 40; g++) expect(groupStart(g, true) - groupStart(g - 1, true), `group ${g}`).toBe(PASSIVE_GROUP_GAP);
+    expect(groupStart(FIRST_PASSIVE_GROUP - 1)).toBeLessThanOrEqual(SETTLE_STEP);
+    expect(groupStart(FIRST_PASSIVE_GROUP, true)).toBeGreaterThan(SETTLE_STEP);
+    expect(groupStart(FIRST_PASSIVE_GROUP)).toBeGreaterThan(SETTLE_STEP);
+  });
+
+  it('taking over moves nobody: up to SETTLE_STEP every walker and every fact is where the scroll has it', () => {
+    for (let step = -3; step <= SETTLE_STEP; step++) {
+      for (let g = 0; g < GROUPS; g++) for (let m = 0; m < SIZES[g]; m++) expect(walkerAt(step, g, m, GROUPS, true), `step ${step}, group ${g}`).toBe(walkerAt(step, g, m, GROUPS));
+      // (An edge that is not live, null, has no walker yet: whose place in his group it would be is not compared.)
+      const live = (passive: boolean) => factWipes(step, SIZES, FACTS, passive).map((w) => w && { to: w.to, toLag: w.toLag, from: w.from, fromLag: w.from === null ? null : w.fromLag });
+      expect(live(true), `step ${step}`).toEqual(live(false));
+    }
+  });
+
+  it('a walker crosses as before (CROSS_STEPS steps), and his group comes round again a round of the closer gaps later', () => {
+    for (let g = 0; g < GROUPS; g++) {
+      for (const turn of [g + 2 * GROUPS, g + 5 * GROUPS]) {
+        const s = groupStart(turn, true);
+        expect(walkerAt(s - 1, g, 0, GROUPS, true)).toBeNull();
+        expect(walkerAt(s, g, 0, GROUPS, true)).toBe(0);
+        expect(walkerAt(s + CROSS_STEPS / 2, g, 0, GROUPS, true)).toBeCloseTo(0.5, 9);
+        expect(walkerAt(s + CROSS_STEPS, g, 0, GROUPS, true)).toBe(1);
+        expect(walkerAt(s + CROSS_STEPS + 1, g, 0, GROUPS, true)).toBeNull();
+        expect(groupStart(turn + GROUPS, true) - s).toBe(GROUPS * PASSIVE_GROUP_GAP);
+      }
+    }
+  });
+
+  it('more of them are out at once than while the page is scrolled', () => {
+    const out = (step: number, passive: boolean) => LANE_GROUPS.filter((_, g) => walkerAt(step, g, 0, GROUPS, passive) !== null).length;
+    const most = (passive: boolean) => Math.max(...Array.from({ length: 600 }, (_, i) => out(groupStart(8, passive) + i, passive)));
+    expect(most(false)).toBe(Math.ceil((CROSS_STEPS + 1) / GROUP_GAP));
+    expect(most(true)).toBe(Math.ceil((CROSS_STEPS + 1) / PASSIVE_GROUP_GAP));
+    expect(most(true)).toBeGreaterThan(most(false));
+  });
+
+  it('only every second group brings a fact, so each fact is up for longer than a scrolled one, not shorter', () => {
+    expect(PASSIVE_FACT_EVERY).toBe(2);
+    expect([0, 1, 2, 3, 4, 5, 6].map((k) => factBringer(k))).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect([0, 1, 2, 3, 4, 5, 6].map((k) => factBringer(k, true))).toEqual([0, 1, 2, 3, 5, 7, 9]);
+    for (let k = FIRST_PASSIVE_GROUP - 1; k < 30; k++) {
+      const up = groupStart(factBringer(k + 1, true), true) - groupStart(factBringer(k, true), true);
+      expect(up, `fact ${k}`).toBe(PASSIVE_FACT_EVERY * PASSIVE_GROUP_GAP);
+      expect(up).toBeGreaterThanOrEqual(GROUP_GAP);
+    }
+  });
+
+  it('a group that brings no fact walks past the words: the fact that is up keeps its far edge until the next bringer comes in', () => {
+    const passer = FIRST_PASSIVE_GROUP, bringer = factBringer(FIRST_PASSIVE_GROUP, true);
+    expect(bringer).toBe(passer + 1);
+    const up = (FIRST_PASSIVE_GROUP - 1) % FACTS; // the fact the last scrolled group brought
+    for (let step = groupStart(passer, true); step <= groupStart(bringer, true) + (SIZES[bringer % GROUPS] - 1) * MEMBER_GAP; step++) {
+      expect(factWipes(step, SIZES, FACTS, true)[up]?.from, `step ${step}`).toBeNull();
+    }
+    const first = groupStart(bringer, true) + (SIZES[bringer % GROUPS] - 1) * MEMBER_GAP + 1;
+    expect(factWipes(first, SIZES, FACTS, true)[up]!.from).toBeCloseTo(1 / CROSS_STEPS, 9);
+    expect(factWipes(first, SIZES, FACTS, true)[FIRST_PASSIVE_GROUP % FACTS]!.to).toBeCloseTo(1 / CROSS_STEPS, 9);
+  });
+
+  it('the facts still come in turn, and a group always brings the same one, round after round', () => {
+    const fact = new Map<number, number>();
+    for (let k = FIRST_PASSIVE_GROUP; k < 60; k++) {
+      const place = factBringer(k, true) % GROUPS;
+      if (fact.has(place)) expect(fact.get(place), `place ${place}`).toBe(k % FACTS);
+      fact.set(place, k % FACTS);
+    }
+    expect(new Set(fact.values()).size).toBe(FACTS);
+  });
+
+  it('scrolled, no walker is on the lane twice at once; left to itself two of them are for a moment, and only at its two ends', () => {
+    const slots = LANE_GROUPS.flatMap((group, g) => group.map((who, member) => ({ who, g, member })));
+    /** Where each walker is on the lane (strictly inside it) after `step` steps: one place each, unless he is out twice. */
+    const inside = (step: number, passive: boolean) => {
+      const at = new Map<number, number[]>();
+      for (const slot of slots) {
+        const p = walkerAt(step, slot.g, slot.member, GROUPS, passive);
+        if (p !== null && p > 0 && p < 1) at.set(slot.who, [...(at.get(slot.who) ?? []), p]);
+      }
+      return at;
+    };
+    for (let step = 0; step < groupStart(5 * GROUPS); step++) {
+      for (const [who, places] of inside(step, false)) expect(places, `walker ${who} at step ${step}`).toHaveLength(1);
+    }
+    const twice = new Set<number>();
+    let longest = 0, run = 0;
+    for (let step = 0; step < groupStart(5 * GROUPS, true); step++) {
+      let any = false;
+      for (const [who, places] of inside(step, true)) {
+        expect(places.length, `walker ${who} at step ${step}`).toBeLessThanOrEqual(2);
+        if (places.length < 2) continue;
+        any = true; twice.add(who);
+        // One has all but gone off the right, the other has only just come in on the left.
+        expect(Math.max(...places), `walker ${who} at step ${step}`).toBeGreaterThan(0.75);
+        expect(Math.min(...places), `walker ${who} at step ${step}`).toBeLessThan(0.25);
+      }
+      run = any ? run + 1 : 0;
+      longest = Math.max(longest, run);
+    }
+    expect([...twice].sort()).toEqual([1, 4]);
+    expect(longest / AUTO_STEPS_PER_SECOND).toBeLessThan(2); // (under two seconds at a time)
   });
 });

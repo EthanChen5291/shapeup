@@ -72,6 +72,15 @@ describe('SignUpWidget start step', () => {
     expect(screen.getByText('or').style.fontSize).toBe('13px');
   });
 
+  it('is set in Hanken Grotesk: the card re-points the app\'s sans to it, unless a face is being tried in its place', () => {
+    const { container } = render(<SignUpWidget onEnter={() => {}} />);
+    const card = container.querySelector('.signup-card') as HTMLElement;
+    expect(card.style.getPropertyValue('--font-dmsans')).toBe('var(--signup-font, var(--font-hanken), system-ui, sans-serif)');
+    // Everything in the card asks for that variable: the buttons through .font-sans, the note too.
+    expect(card.querySelector('.social-signin-btn')!.className).toContain('font-sans');
+    expect(card.querySelector('.signup-legal-note')!.className).toContain('font-sans');
+  });
+
   it('legal note names the Terms and Privacy Policy (linked) and the promotional emails, with no "free to start" line', () => {
     const { container } = render(<SignUpWidget onEnter={() => {}} />);
     const note = container.querySelector('.signup-legal-note') as HTMLElement;

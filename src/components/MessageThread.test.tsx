@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
 
-import MessageThread, { CURSOR_FACES, CUT_STRIP } from './MessageThread';
+import MessageThread, { CURSOR_FACES, CUT_STRIP, GLAD_STRIP, GLOOM_STRIP } from './MessageThread';
 
 const SENT = 'you describe it.';
 const RECEIVED = 'your barber hears something different...';
@@ -84,15 +84,101 @@ describe('MessageThread', () => {
       expect(bounce.querySelector<HTMLElement>('.doodle__before')!.style.getPropertyValue('--strip')).toBe('url(/landing_doodles/me.webp)');
       expect(bounce.querySelector<HTMLElement>('.doodle__after')!.style.getPropertyValue('--strip')).toBe('url(/landing_doodles/me-cut.webp)');
     });
-    it('marks his thought and its circles as gone when told, and never the barber\'s', () => {
+
+    it('a piece that was there and is not any more is marked as having left (so it can go, not blink out); one that has not come yet is not', () => {
+      const leftOf = (c: HTMLElement) => [...c.querySelectorAll('[data-left]')].map((el) => el.className);
+      // Loaded part-way: what has not come yet has no mark.
+      const view = render(<MessageThread sent="a" received="b" doodles stage={3} />);
+      expect(leftOf(view.container)).toEqual([]);
+      // On to the end, then scrolled back to the third beat: everything from the fourth on has left.
+      view.rerender(<MessageThread sent="a" received="b" doodles stage={8} />);
+      expect(leftOf(view.container)).toEqual([]);
+      view.rerender(<MessageThread sent="a" received="b" doodles stage={3} />);
+      expect(leftOf(view.container)).toEqual([
+        'msg-row msg-row--received',
+        'doodle__item doodle__bubble',
+        'doodle__item doodle__who', 'doodle__item doodle__dot doodle__dot--1', 'doodle__item doodle__dot doodle__dot--2', 'doodle__item doodle__bubble',
+      ]);
+      for (const el of view.container.querySelectorAll('[data-left]')) expect(el.getAttribute('data-on')).toBe('false');
+      // Back again, the marks go: they come as they first did.
+      view.rerender(<MessageThread sent="a" received="b" doodles stage={8} />);
+      expect(leftOf(view.container)).toEqual([]);
+    });
+
+    it('the cursor is marked as having left only once it has been up and the page is back before it', () => {
+      const view = render(<MessageThread sent="a" received="b" doodles stage={8} cursor="none" />);
+      const cursor = () => view.container.querySelector('.doodle__cursor')!;
+      expect(cursor().hasAttribute('data-left')).toBe(false);
+      view.rerender(<MessageThread sent="a" received="b" doodles stage={8} cursor="hand" />);
+      expect(cursor().hasAttribute('data-left')).toBe(false);
+      view.rerender(<MessageThread sent="a" received="b" doodles stage={8} cursor="none" />);
+      expect(cursor().hasAttribute('data-left')).toBe(true);
+    });
+
+    it('the blue over his face is a drawing laid over him, in step with him, and is marked to show only when told', () => {
+      expect(GLOOM_STRIP).toBe('me-gloom');
+      const drag = (gloom: boolean) => render(<MessageThread sent="a" received="b" doodles stage={8} cut gloom={gloom} />).container.querySelector('.doodle--me .doodle__drag') as HTMLElement;
+      const off = drag(false);
+      expect(off.getAttribute('data-gloom')).toBe('false');
+      const blue = off.querySelector('.doodle__bounce > .doodle__gloom') as HTMLElement; // inside what bounces and leans: it goes with him
+      expect(blue.className).toBe('boil doodle__gloom');
+      expect(blue.style.getPropertyValue('--strip')).toBe('url(/landing_doodles/me-gloom.webp)');
+      const cutDrawing = off.querySelector('.doodle__after') as HTMLElement;
+      expect(blue.style.getPropertyValue('--boil-delay')).toBe(cutDrawing.style.getPropertyValue('--boil-delay')); // redrawn on the same beat as he is
+      expect([...off.querySelector('.doodle__bounce')!.children].map((c) => c.className)).toEqual(['boil doodle__before', 'boil doodle__after', 'boil doodle__gloom']); // over both drawings of him
+      cleanup();
+      expect(drag(true).getAttribute('data-gloom')).toBe('true');
+      cleanup();
+      // By default (and for the barber) there is none of it.
+      const plain = render(<MessageThread sent="a" received="b" doodles stage={8} />).container;
+      expect(plain.querySelector('.doodle--me .doodle__drag')!.getAttribute('data-gloom')).toBe('false');
+      expect(plain.querySelectorAll('.doodle--barber .doodle__gloom')).toHaveLength(0);
+    });
+
+    it('the barber is pleased once the cut is on the client: his other drawing (eyes shut in a smile) is the one marked to show, in step with the first', () => {
+      expect(GLAD_STRIP).toBe('barber-happy');
+      const who = (cut: boolean) => render(<MessageThread sent="a" received="b" doodles stage={8} cut={cut} />).container.querySelector('.doodle--barber .doodle__who') as HTMLElement;
+      const before = who(false);
+      expect(before.getAttribute('data-glad')).toBe('false');
+      const drawings = [...before.querySelectorAll<HTMLElement>(':scope > .boil')];
+      expect(drawings.map((d) => d.className)).toEqual(['boil doodle__before', 'boil doodle__after']);
+      expect(drawings.map((d) => d.style.getPropertyValue('--strip'))).toEqual(['url(/landing_doodles/barber.webp)', 'url(/landing_doodles/barber-happy.webp)']);
+      // Both redraw on the same beat: swapped mid-way, his outline does not jump to another frame.
+      expect(drawings[1].style.getPropertyValue('--boil-delay')).toBe(drawings[0].style.getPropertyValue('--boil-delay'));
+      cleanup();
+      expect(who(true).getAttribute('data-glad')).toBe('true');
+    });
+    it('marks his two circles as gone when told (his thought is carried, not gone), and never the barber\'s', () => {
       const still = render(<MessageThread sent="a" received="b" doodles stage={8} />);
-      expect([...still.container.querySelectorAll('.doodle--me [data-gone]')].map((el) => el.getAttribute('data-gone'))).toEqual(['false', 'false', 'false']);
+      expect([...still.container.querySelectorAll('.doodle--me [data-gone]')].map((el) => el.getAttribute('data-gone'))).toEqual(['false', 'false']);
+      expect(still.container.querySelector('.doodle--me .doodle__bubble')!.getAttribute('data-carried')).toBe('false');
       still.unmount();
       const { container } = render(<MessageThread sent="a" received="b" doodles stage={8} thoughtGone />);
       const gone = [...container.querySelectorAll('.doodle--me [data-gone="true"]')];
-      expect(gone.map((el) => el.className)).toEqual(['doodle__item doodle__dot doodle__dot--1', 'doodle__item doodle__dot doodle__dot--2', 'doodle__item doodle__bubble']);
+      expect(gone.map((el) => el.className)).toEqual(['doodle__item doodle__dot doodle__dot--1', 'doodle__item doodle__dot doodle__dot--2']);
+      const bubble = container.querySelector('.doodle--me .doodle__bubble')!;
+      expect(bubble.getAttribute('data-carried')).toBe('true'); // his thought goes along with him
+      expect(bubble.hasAttribute('data-gone')).toBe(false);
       expect(container.querySelector('.doodle--me .doodle__who')!.hasAttribute('data-gone')).toBe(false); // he stays
-      expect(container.querySelectorAll('.doodle--barber [data-gone]')).toHaveLength(0);
+      expect(container.querySelectorAll('.doodle--barber [data-gone], .doodle--barber [data-carried]')).toHaveLength(0);
+    });
+    it('gives his thought one shine layer, lit only when told to shine (the thumbs-up alone does not light it), and the barber\'s thought none', () => {
+      const { container } = render(<MessageThread sent="a" received="b" doodles stage={8} />);
+      expect(container.querySelectorAll('.doodle--me .doodle__bubble > .doodle__shine')).toHaveLength(1);
+      expect(container.querySelectorAll('.doodle--barber .doodle__shine')).toHaveLength(0);
+      expect(container.querySelectorAll('.doodle--barber .doodle__bubble[data-shine], .doodle--barber .doodle__bubble[data-carried]')).toHaveLength(0);
+      cleanup();
+      const shine = (props: { shine?: boolean; cursor?: 'none' | 'hand' | 'grab' | 'scissors' | 'thumb' | 'gone' }) => {
+        const r = render(<MessageThread sent="a" received="b" doodles stage={8} {...props} />);
+        const v = r.container.querySelector('.doodle--me .doodle__bubble')!.getAttribute('data-shine');
+        r.unmount();
+        return v;
+      };
+      expect(shine({})).toBe('false');
+      for (const kind of ['none', 'hand', 'grab', 'scissors', 'thumb', 'gone'] as const) {
+        expect(shine({ cursor: kind }), `cursor ${kind} alone`).toBe('false');
+        expect(shine({ cursor: kind, shine: true }), `cursor ${kind} with shine`).toBe('true');
+      }
     });
 
     it('without doodles there is nothing to pick up', () => {
@@ -133,8 +219,8 @@ describe('MessageThread', () => {
         expect(el.querySelectorAll('.doodle__bubble')).toHaveLength(1);
       }
       const strips = (el: Element) => [...el.querySelectorAll<HTMLElement>('.boil')].map((b) => b.style.getPropertyValue('--strip'));
-      expect(strips(me)).toEqual(['me', 'me-cut', 'cursor-hand', 'cursor-grab', 'cursor-scissors', 'cursor-snip', 'cursor-thumb', 'dot', 'dot', 'bubble-want'].map((n) => `url(/landing_doodles/${n}.webp)`)); // him, him after the cut, the cursor's faces, his thought
-      expect(strips(barber)).toEqual(['barber', 'dot', 'dot', 'bubble-heard'].map((n) => `url(/landing_doodles/${n}.webp)`));
+      expect(strips(me)).toEqual(['me', 'me-cut', 'me-gloom', 'cursor-hand', 'cursor-grab', 'cursor-scissors', 'cursor-snip', 'cursor-thumb', 'dot', 'dot', 'bubble-want'].map((n) => `url(/landing_doodles/${n}.webp)`)); // him, him after the cut, the cursor's faces, his thought
+      expect(strips(barber)).toEqual(['barber', 'barber-happy', 'dot', 'dot', 'bubble-heard'].map((n) => `url(/landing_doodles/${n}.webp)`));
       expect(container.querySelector('.msg--sent')!.textContent).toBe(SENT);
       expect(container.querySelector('.msg--received')!.textContent).toBe(RECEIVED);
     });

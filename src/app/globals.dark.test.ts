@@ -15,7 +15,6 @@ function rule(selector: string): string {
 describe('dark-mode contrast overrides', () => {
   it.each([
     'html.dark .pill-tomato',
-    'html.dark .btn-export-data',
   ])('%s sets a light foreground color', (selector) => {
     expect(rule(selector)).toMatch(/color:\s*(#ff|var\(--denim-lt\))/);
   });
@@ -47,4 +46,3 @@ describe('hair-edit prompt box', () => {
     expect(block).toMatch(/overflow-wrap:\s*anywhere/);
   });
 });
-

@@ -9,6 +9,7 @@
 // winners into the page and delete the options that lost, and this file with them.
 
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 export interface HeroLabFont {
   id: string;
@@ -203,16 +204,21 @@ export const RULE_LINES = [
   { id: 'ink', label: 'Ink: heavy in the middle' },
 ];
 
-/** What the "ShapeUp is completely free!" box is filled with (data-ground on .free-box). */
-export const FREE_BOXES = [
-  { id: 'charcoal', label: 'Charcoal (current)' },
-  { id: 'denim', label: 'Blue shag rug' },
-  { id: 'swirl', label: 'Wave rug' },
-  { id: 'sky', label: 'Clouds' },
+/** The face of the hero's sign-up card (its buttons, the email box and the note under it; the
+    "or" between them stays mono). Each at 400: the card's words are not bold. */
+export const SIGNUP_FONTS: HeroLabFont[] = [
+  { id: 'hanken', label: 'Hanken Grotesk (current)', family: 'var(--font-hanken), system-ui, sans-serif', style: 'normal', weight: 400 },
+  { id: 'dm-sans', label: 'DM Sans', family: 'var(--font-dmsans-real), system-ui, sans-serif', style: 'normal', weight: 400 },
+  { id: 'geist', label: 'Geist (Vercel)', family: GEIST, style: 'normal', weight: 400 },
+  { id: 'system', label: 'System (SF Pro on a Mac)', family: '-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif', style: 'normal', weight: 400 },
+  { id: 'inter', label: 'Inter', family: sans('Inter'), style: 'normal', weight: 400 },
+  { id: 'montserrat', label: 'Montserrat', family: MONTSERRAT, style: 'normal', weight: 400 },
+  { id: 'instrument-sans', label: 'Instrument Sans', family: sans('Instrument Sans'), style: 'normal', weight: 400 },
+  { id: 'onest', label: 'Onest', family: sans('Onest'), style: 'normal', weight: 400 },
 ];
 
-export interface HeroLabChoice { headline: string; headFont: string; sub: string; subFont: string; how: string; demo: string; motion: string; ground: string; freeBox: string; story: string; statText: string; rule: string; laneLine: string }
-export const HERO_LAB_DEFAULT: HeroLabChoice = { headline: HEADLINES[0].id, headFont: HEAD_FONTS[0].id, sub: SUBTITLES[0].id, subFont: SUB_FONTS[0].id, how: HOW_IT_WORKS[0].id, demo: DEMO_STYLES[0].id, motion: DEMO_MOTIONS[0].id, ground: 'sky', freeBox: FREE_BOXES[0].id, story: STORIES[0].id, statText: STAT_TEXTS[0].id, rule: RULE_LINES[0].id, laneLine: LANE_LINES[0].id };
+export interface HeroLabChoice { headline: string; headFont: string; sub: string; subFont: string; how: string; demo: string; motion: string; ground: string; story: string; statText: string; rule: string; laneLine: string; signupFont: string }
+export const HERO_LAB_DEFAULT: HeroLabChoice = { headline: HEADLINES[0].id, headFont: HEAD_FONTS[0].id, sub: SUBTITLES[0].id, subFont: SUB_FONTS[0].id, how: HOW_IT_WORKS[0].id, demo: DEMO_STYLES[0].id, motion: DEMO_MOTIONS[0].id, ground: 'sky', story: STORIES[0].id, statText: STAT_TEXTS[0].id, rule: RULE_LINES[0].id, laneLine: LANE_LINES[0].id, signupFont: SIGNUP_FONTS[0].id };
 
 const ROWS: { key: keyof HeroLabChoice; title: string; options: { id: string; label: string }[] }[] = [
   { key: 'headline', title: 'Headline', options: HEADLINES },
@@ -223,11 +229,11 @@ const ROWS: { key: keyof HeroLabChoice; title: string; options: { id: string; la
   { key: 'demo', title: 'Demo style', options: DEMO_STYLES },
   { key: 'motion', title: 'Demo motion', options: DEMO_MOTIONS },
   { key: 'ground', title: 'Section ground', options: GROUNDS },
-  { key: 'freeBox', title: 'Free box', options: FREE_BOXES },
   { key: 'story', title: 'Problem story', options: STORIES },
   { key: 'statText', title: 'Stat words', options: STAT_TEXTS },
   { key: 'rule', title: 'Divider line', options: RULE_LINES },
   { key: 'laneLine', title: 'Ground line', options: LANE_LINES },
+  { key: 'signupFont', title: 'Sign-up font', options: SIGNUP_FONTS },
 ];
 
 /** The inline style that puts a lab font on an element (its size is separate: see `scale`). */
@@ -255,8 +261,6 @@ export interface HeroLabView {
   motion: string | undefined;
   /** What the problem section sits on: always an id from GROUNDS ("sky" as shipped). */
   ground: string;
-  /** The fill of the "completely free" box, or undefined for the shipped charcoal. */
-  freeBox: string | undefined;
   /** Show the drawings beside the problem section's message bubbles. */
   doodles: boolean;
   /** How the lane's words are set, or undefined for the shipped way. */
@@ -265,6 +269,8 @@ export interface HeroLabView {
   rule: string | undefined;
   /** The lane's ground line, or undefined for the shipped drawn one. */
   laneLine: string | undefined;
+  /** The sign-up card's font-family, or undefined for the shipped one. */
+  signupFont: string | undefined;
 }
 
 /** What the page should render for a choice. Everything is null for the default: the page as shipped. */
@@ -281,11 +287,11 @@ export function heroLabView(choice: HeroLabChoice): HeroLabView {
     // The scroll demo's motion, or nothing for the page's own (the demo that is pressed).
     motion: SCROLL_MOTIONS[pick(DEMO_MOTIONS, choice.motion)?.id ?? ''],
     ground: GROUNDS.some((g) => g.id === choice.ground) ? choice.ground : HERO_LAB_DEFAULT.ground,
-    freeBox: pick(FREE_BOXES, choice.freeBox)?.id,
     doodles: choice.story !== 'plain',
     statText: pick(STAT_TEXTS, choice.statText)?.id,
     rule: pick(RULE_LINES, choice.rule)?.id,
     laneLine: pick(LANE_LINES, choice.laneLine)?.id,
+    signupFont: pick(SIGNUP_FONTS, choice.signupFont)?.family,
   };
 }
 
@@ -339,9 +345,11 @@ export function useHeroLabChoice(on: boolean): HeroLabChoice {
  * the pick is still there after a reload. The page puts one up only while an option is being
  * chosen; take it down (and the options that lost) once it is.
  */
-export function HeroLabSwitch({ row: key, label }: { row: keyof HeroLabChoice; label: string }) {
+export function HeroLabSwitch({ row: key, label, slot = 0 }: { row: keyof HeroLabChoice; label: string; /** Its place from the top, when there is more than one switch up. */ slot?: number }) {
   const row = ROWS.find((r) => r.key === key);
   const [picked, setPicked] = useState(HERO_LAB_DEFAULT[key]);
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  useEffect(() => setHost(document.body), []);
   useEffect(() => {
     try {
       const id = (JSON.parse(window.localStorage.getItem(STORE) ?? 'null') as Partial<HeroLabChoice> | null)?.[key];
@@ -357,14 +365,18 @@ export function HeroLabSwitch({ row: key, label }: { row: keyof HeroLabChoice; l
     } catch { /* nothing to remember it in: the page still changes below, until a reload */ }
     window.dispatchEvent(new Event(CHANGED));
   };
-  return (
-    <div className="lab-switch" role="group" aria-label={label}>
+  // Put straight into <body>: wherever the page renders it, the sections around it (the nav, the
+  // hero, each with its own z-index) would otherwise lie over it and take its clicks.
+  if (!host) return null;
+  return createPortal(
+    <div className="lab-switch" role="group" aria-label={label} style={slot ? { top: 10 + slot * 42 } : undefined}>
       <span className="lab-switch__label">{label}</span>
       {row.options.map((option) => (
         <button key={option.id} type="button" className="lab-switch__option" aria-pressed={option.id === picked} title={option.label} onClick={() => pick(option.id)}>
           {option.label.split(':')[0]}
         </button>
       ))}
-    </div>
+    </div>,
+    host,
   );
 }

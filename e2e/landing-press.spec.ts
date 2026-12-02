@@ -125,7 +125,7 @@ for (const [name, size] of [['desktop', { width: 1280, height: 900 }], ['phone',
       expect(result.gap).toBeLessThan(0.06);
       expect(await rack(page)).toEqual({ count: 1, newest: `01${LOOKS[0]}` });
       // The next request is typed.
-      await expect(page.locator('.reel-box__text')).toHaveText('Big afro, jet black', { timeout: 10_000 });
+      await expect(page.locator('.reel-box__text')).toHaveText('Big jet black afro', { timeout: 10_000 });
     });
 
     test('five quick presses, 120 ms apart, end on the fifth look', async ({ page }) => {
@@ -138,20 +138,71 @@ for (const [name, size] of [['desktop', { width: 1280, height: 900 }], ['phone',
       await expect.poll(() => rack(page), { timeout: 5000 }).toEqual({ count: 5, newest: `05${LOOKS[4]}` });
       await expect.poll(async () => (await shown(page)).i, { timeout: 3000 }).toBe(5);
       await expect.poll(async () => (await shown(page)).paused, { timeout: 3000 }).toBe(false);
-      await expect(page.locator('.reel-box__text')).toHaveText('Man bun, tied up', { timeout: 10_000 }).catch(() => {});
+      await expect(page.locator('.reel-box__text')).toHaveText('Tied up man bun', { timeout: 10_000 }).catch(() => {});
       expect(await page.locator(SEND).getAttribute('aria-label')).toMatch(/^Send: /);
     });
 
     test('the tick and the send button are inside the viewport and big enough to press', async ({ page }) => {
       await open(page);
+      // On a phone both are a thumb's size (44px and up); and they are always the same size.
+      const least = size.width < 768 ? 44 : 28;
+      // (Measured at rest: the send button grows for a moment the first time it is seen.)
+      await expect(page.locator(SEND)).not.toHaveAttribute('data-spot', /.*/, { timeout: 5000 });
+      await page.waitForTimeout(500);
+      const [send, keep] = [(await page.locator(SEND).boundingBox())!, (await page.locator(KEEP).boundingBox())!];
+      expect(Math.abs(send.width - keep.width)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(send.height - keep.height)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(send.width - send.height)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs((send.y + send.height / 2) - (keep.y + keep.height / 2)), 'on one line').toBeLessThanOrEqual(1);
+      expect(keep.x - (send.x + send.width), 'apart, not touching').toBeGreaterThanOrEqual(6);
       for (const selector of [SEND, KEEP]) {
         const box = (await page.locator(selector).boundingBox())!;
-        expect(box.width, selector).toBeGreaterThanOrEqual(28);
-        expect(box.height, selector).toBeGreaterThanOrEqual(28);
+        expect(box.width, selector).toBeGreaterThanOrEqual(least);
+        expect(box.height, selector).toBeGreaterThanOrEqual(least);
         expect(box.x, selector).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width, selector).toBeLessThanOrEqual(size.width);
         expect(box.y, selector).toBeGreaterThanOrEqual(0);
         expect(box.y + box.height, selector).toBeLessThanOrEqual(size.height);
+      }
+    });
+
+    test('kept, "Saved" stands alone in the middle of where it and "Try another" will be; then Try another pops in and Saved slides over to its place', async ({ page }) => {
+      await open(page);
+      await turning(page);
+      await page.locator(SEND).click();
+      await expect.poll(async () => (await shown(page)).i, { timeout: 3000 }).toBe(1);
+      await page.locator(KEEP).click();
+      await expect(stage(page)).toHaveAttribute('data-sent', '', { timeout: 5000 });
+      const place = () => page.evaluate(() => {
+        const saved = document.querySelector('.reel-finale__saved')!.getBoundingClientRect(), again = document.querySelector('.reel-again')!;
+        return { savedMiddle: (saved.left + saved.right) / 2, savedLeft: saved.left, againRight: again.getBoundingClientRect().right, againSeen: Number(getComputedStyle(again).opacity) };
+      });
+      // Sent, but Try another not yet up: Saved is alone, and where the pair's middle will be.
+      const alone = await place();
+      expect(alone.againSeen).toBe(0);
+      await expect.poll(async () => (await place()).againSeen, { timeout: 4000 }).toBe(1);
+      await page.waitForTimeout(800); // the slide and the pop are over
+      const pair = await place();
+      expect(Math.abs(alone.savedMiddle - (pair.savedLeft + pair.againRight) / 2), 'alone, Saved was in the middle of the pair').toBeLessThanOrEqual(3);
+      expect(pair.savedMiddle, 'and then it went over to its own place, to the left').toBeLessThan(alone.savedMiddle - 20);
+      await expect(page.locator('.reel-again')).toHaveCSS('scale', 'none');
+      // "Try another": the two go out with the rest of the finale, as they stand (Try another is not
+      // hidden at once, Saved does not jump back to the middle): sampled every frame while it fades.
+      await page.locator('.reel-again').click();
+      const going = await page.evaluate(() => new Promise<{ fin: number; again: number; left: number }[]>((resolve) => {
+        const out: { fin: number; again: number; left: number }[] = [];
+        const frame = () => {
+          const fin = Number(getComputedStyle(document.querySelector('.reel-finale')!).opacity);
+          out.push({ fin, again: Number(getComputedStyle(document.querySelector('.reel-again')!).opacity), left: document.querySelector('.reel-finale__saved')!.getBoundingClientRect().left });
+          if (fin > 0.001 && out.length < 120) requestAnimationFrame(frame); else resolve(out);
+        };
+        frame();
+      }));
+      const fading = going.filter((g) => g.fin > 0.02);
+      expect(fading.length).toBeGreaterThan(0);
+      for (const g of fading) {
+        expect(g.again, 'Try another stays up while the finale fades').toBe(1);
+        expect(Math.abs(g.left - pair.savedLeft), 'Saved stays where it stood').toBeLessThanOrEqual(1);
       }
     });
 
@@ -192,7 +243,19 @@ for (const [name, size] of [['desktop', { width: 1280, height: 900 }], ['phone',
 
       await expect.poll(() => page.locator('.reel-delivered').evaluate((el) => getComputedStyle(el).opacity), { timeout: 5000 }).toBe('1');
       expect(await page.locator('.reel-canvas').evaluate((el) => getComputedStyle(el, '::before').opacity)).toBe('1');
+      // The blue of the bubble shows all round the video: a rim of at least 10px on a phone.
+      const rim = await page.evaluate(() => { const c = document.querySelector('.reel-canvas')!.getBoundingClientRect(), w = document.querySelector('.reel-window')!.getBoundingClientRect(); return [w.left - c.left, w.top - c.top, c.right - w.right, c.bottom - w.bottom]; });
+      for (const side of rim) expect(side).toBeGreaterThanOrEqual(size.width < 768 ? 10 : 5);
+      expect(Math.max(...rim) - Math.min(...rim)).toBeLessThanOrEqual(1);
       await expect(page.locator('.reel-finale__saved')).toHaveText('Saved');
+      // "Saved" and "Try another" are one size of pill: the same height, the same size of type, on one line.
+      // (Measured once Try another has popped in: it grows into place a beat after the finale is sent.)
+      await expect.poll(() => page.locator('.reel-again').evaluate((el) => getComputedStyle(el).opacity === '1' && el.getAnimations().length === 0), { timeout: 5000 }).toBe(true);
+      const pills = await page.evaluate(() => ['.reel-finale__saved', '.reel-again'].map((s) => { const el = document.querySelector(s)!, r = el.getBoundingClientRect(); return { top: r.top, height: r.height, type: getComputedStyle(el).fontSize }; }));
+      expect(Math.abs(pills[0].height - pills[1].height)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(pills[0].top - pills[1].top)).toBeLessThanOrEqual(0.5);
+      expect(pills[0].type).toBe(pills[1].type);
+      if (size.width < 768) expect(pills[0].height).toBeGreaterThanOrEqual(44);
       await expect(page.locator('.reel-finale__line')).toHaveText('Say hello to your token for success.');
       await expect(page.locator('.reel-finale .reel-ray')).toHaveCount(4);
       await expect(page.locator('.reel-finale .reel-wave')).toHaveCount(3);

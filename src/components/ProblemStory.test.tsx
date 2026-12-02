@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 
-import ProblemStory, { STORY_SCROLL } from './ProblemStory';
-import { AUTO_STEPS_PER_SECOND, CROSS_STEPS, CURSOR_GONE, DRAG, DROP_AT, GRAB_AT, HAND_COMES, MEMBER_GAP, RISE_AT, RISE_SPEED, SCISSORS_AT, SETTLE_STEP, SNIP_AT, STEPS_PER_SCREEN, THUMB_AT, STORY_BEATS, STORY_SCREENS, groupStart, walkerAt } from '@/lib/doodleStory';
+import ProblemStory, { REST_MS, STORY_SCROLL } from './ProblemStory';
+import { GLOOM_WAIT_MS, GLOOM_AT, AUTO_STEPS_PER_SECOND, CROSS_STEPS, CURSOR_GONE, DRAG, DROP_AT, FLOAT, GRAB_AT, HAND_COMES, MEMBER_GAP, RISE_AT, RISE_SPEED, SCISSORS_AT, SETTLE_STEP, SNIP_AT, STEPS_PER_SCREEN, SHINE_AT, THUMB_AT, STORY_BEATS, STORY_SCREENS, groupStart, walkerAt } from '@/lib/doodleStory';
 import { LANE_GROUPS } from '@/data/landingRunners';
 
 const SENT = 'you describe it.';
@@ -76,7 +76,7 @@ const vars = (c: HTMLElement) => ({
 });
 /** What the thread shows of the cut. */
 const cutNow = (c: HTMLElement) => ({
-  gone: c.querySelector('.doodle--me .doodle__bubble')!.getAttribute('data-gone'),
+  gone: c.querySelector('.doodle--me .doodle__dot--2')!.getAttribute('data-gone'),
   cursor: c.querySelector('.doodle__cursor')!.getAttribute('data-kind'),
   cut: c.querySelector('.doodle__drag')!.getAttribute('data-cut'),
 });
@@ -133,6 +133,106 @@ describe('ProblemStory', () => {
     const still = render(<ProblemStory sent={SENT} received={RECEIVED} />);
     expect(story(still.container).getAttribute('data-ready')).toBe('true');
     expect(story(still.container).getAttribute('data-mode')).toBe('still');
+  });
+
+  it('marks nothing as having left when the page first reads where it is (it was sent whole, and is then at its real place): only pieces the scroll has really shown and taken back', () => {
+    motion(false);
+    const c = render(<ProblemStory sent={SENT} received={RECEIVED} />).container as HTMLElement;
+    flush();
+    expect(stage(c)).not.toBe(String(STORY_BEATS.length)); // far below the window: nothing has come
+    expect(c.querySelectorAll('.msg-thread [data-left]')).toHaveLength(0);
+    at(STORY_BEATS[7] + 0.002); // the whole thread
+    expect(c.querySelectorAll('.msg-thread [data-left]')).toHaveLength(0);
+    at(STORY_BEATS[3] + 0.002); // back to his thought: the reply, the barber and what he pictured have left
+    expect([...c.querySelectorAll('.msg-thread [data-left]')].map((el) => el.className)).toEqual(['msg-row msg-row--received', 'doodle__item doodle__who', 'doodle__item doodle__dot doodle__dot--1', 'doodle__item doodle__dot doodle__dot--2', 'doodle__item doodle__bubble']);
+  });
+
+  describe('the blue over his face', () => {
+    const gloom = (c: HTMLElement) => c.querySelector('.doodle--me .doodle__drag')!.getAttribute('data-gloom');
+
+    it('comes by the scroll: not at the thumbs-up, there from GLOOM_AT, and gone again scrolled back before it', () => {
+      motion(false);
+      const c = render(<ProblemStory sent={SENT} received={RECEIVED} />).container as HTMLElement;
+      flush();
+      at(THUMB_AT - 0.01);
+      expect(gloom(c)).toBe('false');
+      at(GLOOM_AT - 0.002);
+      expect(gloom(c)).toBe('false');
+      at(GLOOM_AT + 0.002);
+      expect(gloom(c)).toBe('true');
+      at(THUMB_AT - 0.01);
+      expect(gloom(c)).toBe('false');
+    });
+
+    it('or by itself: left standing at the thumbs-up it comes after GLOOM_WAIT_MS with no scroll at all, and scrolled back before the thumbs-up that is forgotten', () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }); // (not the frames: the harness runs those)
+      motion(false);
+      const c = render(<ProblemStory sent={SENT} received={RECEIVED} />).container as HTMLElement;
+      flush();
+      at(THUMB_AT + 0.002); // the thumb is up; the scroll stops here, short of GLOOM_AT
+      expect(gloom(c)).toBe('false');
+      act(() => { vi.advanceTimersByTime(GLOOM_WAIT_MS - 50); });
+      flush();
+      expect(gloom(c)).toBe('false');
+      act(() => { vi.advanceTimersByTime(100); });
+      flush();
+      expect(gloom(c)).toBe('true');
+      at(THUMB_AT + 0.004); // a little more scroll: it stays
+      expect(gloom(c)).toBe('true');
+      at(THUMB_AT - 0.01); // back before the thumbs-up
+      expect(gloom(c)).toBe('false');
+      at(THUMB_AT - 0.02);
+      act(() => { vi.advanceTimersByTime(GLOOM_WAIT_MS * 3); }); // and no clock is left running to bring it back
+      flush();
+      expect(gloom(c)).toBe('false');
+    });
+
+    it('is still on him once the story has settled, and is not there at all with reduced motion', () => {
+      motion(false);
+      const c = render(<ProblemStory sent={SENT} received={RECEIVED} />).container as HTMLElement;
+      flush();
+      walked(SETTLE_STEP + 4);
+      expect(story(c).getAttribute('data-mode')).toBe('settled');
+      expect(gloom(c)).toBe('true');
+      cleanup();
+      motion(true);
+      const still = render(<ProblemStory sent={SENT} received={RECEIVED} />).container as HTMLElement;
+      expect(gloom(still)).toBe('false');
+    });
+  });
+
+  describe('on a touch screen', () => {
+    const touch = (type: string, fingers: number) => act(() => { const e = new Event(type); Object.defineProperty(e, 'touches', { value: { length: fingers } }); window.dispatchEvent(e); });
+
+    it('the story is not let go while the page is still moving (a thrown page would land at the foot of it): it plays on, and settles once the page has stood still with no finger down', () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] }); // (not the frames: the harness runs those)
+      motion(false);
+      const { container } = render(<ProblemStory sent={SENT} received={RECEIVED} />);
+      const c = container as HTMLElement;
+      flush();
+      touch('touchstart', 1);
+      walked(SETTLE_STEP + 4); // dragged past the point where it would settle, the finger still down
+      expect(story(c).getAttribute('data-mode')).toBe('scroll');
+      touch('touchend', 0); // let go: the page goes on by itself
+      flush();
+      walked(SETTLE_STEP + 30);
+      expect(story(c).getAttribute('data-mode')).toBe('scroll');
+      expect(outs(c).filter((o) => o === 'true').length).toBeGreaterThan(0); // still walking by the scroll
+      act(() => { vi.advanceTimersByTime(REST_MS - 40); });
+      flush();
+      expect(story(c).getAttribute('data-mode')).toBe('scroll'); // not yet at rest
+      act(() => { vi.advanceTimersByTime(80); });
+      flush();
+      expect(story(c).getAttribute('data-mode')).toBe('settled');
+    });
+
+    it('with no touch at all (a mouse wheel) it settles at once, as before', () => {
+      motion(false);
+      const { container } = render(<ProblemStory sent={SENT} received={RECEIVED} />);
+      flush();
+      walked(SETTLE_STEP + 4);
+      expect(story(container).getAttribute('data-mode')).toBe('settled');
+    });
   });
 
   describe('a reload', () => {
@@ -293,15 +393,16 @@ describe('ProblemStory', () => {
       for (const beat of STORY_BEATS) { at(beat < 0 ? beat + 0.03 : beat + 0.004); seen.push(stage(c)!); }
       expect(seen).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
       const back: string[] = [];
-      for (const beat of [...STORY_BEATS].reverse()) { at(beat - 0.01); back.push(stage(c)!); }
+      // (Just before each: the nearest two beats are under 0.01 of the story apart.)
+      for (const beat of [...STORY_BEATS].reverse()) { at(beat - 0.004); back.push(stage(c)!); }
       expect(back).toEqual(['7', '6', '5', '4', '3', '2', '1', '0']);
     });
 
-    it('plays the cut after the thread: a hand comes and drags him (his thought goes as it starts to), scissors snip, and the cursor goes', () => {
+    it('plays the cut after the thread: a hand comes and drags him (his circles go as it starts to, his thought is carried with him, and it flashes at the thumbs-up), scissors snip, and the cursor goes', () => {
       const { container } = render(<ProblemStory sent={SENT} received={RECEIVED} />);
       const c = container as HTMLElement;
       const now = () => ({
-        gone: c.querySelector('.doodle--me .doodle__bubble')!.getAttribute('data-gone'),
+        gone: c.querySelector('.doodle--me .doodle__dot--2')!.getAttribute('data-gone'),
         hand: Number(story(c).style.getPropertyValue('--hand-a')),
         drag: Number(story(c).style.getPropertyValue('--drag-a')),
         tilt: Number(story(c).style.getPropertyValue('--drag-tilt')),
@@ -337,6 +438,52 @@ describe('ProblemStory', () => {
       expect(vars(c).pin).toBe(`${PIN_TOP}px`);
       at(GRAB_AT - 0.01); // and scrolled back, it is undone
       expect(now()).toMatchObject({ drag: 0, cut: 'false', cursor: 'hand' });
+    });
+
+    it('carries his thought with him from the moment he is moved (it stays showing), and flashes it white from SHINE_AT (a little after the thumbs-up) until the cursor goes', () => {
+      const { container } = render(<ProblemStory sent={SENT} received={RECEIVED} />);
+      const c = container as HTMLElement;
+      const bubble = () => c.querySelector('.doodle--me .doodle__bubble')!;
+      const now = () => [bubble().getAttribute('data-on'), bubble().getAttribute('data-carried'), bubble().getAttribute('data-shine')];
+      at(GRAB_AT + 0.001);
+      expect(now()).toEqual(['true', 'false', 'false']); // held, not yet moving
+      at(DRAG[0] + 0.001);
+      expect(now()).toEqual(['true', 'true', 'false']);
+      expect(bubble().hasAttribute('data-gone')).toBe(false);
+      at(DROP_AT + 0.001);
+      expect(now()).toEqual(['true', 'true', 'false']);
+      at(THUMB_AT - 0.001);
+      expect(now()[2]).toBe('false');
+      at(THUMB_AT + 0.001);
+      expect(now()).toEqual(['true', 'true', 'false']); // the thumbs-up alone does not light it
+      at(SHINE_AT - 0.001);
+      expect(now()[2]).toBe('false');
+      at(SHINE_AT + 0.001);
+      expect(now()).toEqual(['true', 'true', 'true']);
+      at(CURSOR_GONE - 0.001);
+      expect(now()[2]).toBe('true');
+      at(CURSOR_GONE + 0.001);
+      expect(now()).toEqual(['true', 'true', 'false']);
+      at(SHINE_AT - 0.01); // scrolled back before it
+      expect(now()[2]).toBe('false');
+      at(DRAG[0] - 0.01); // scrolled back, he is not being moved
+      expect(now()).toEqual(['true', 'false', 'false']);
+    });
+
+    it('sets how far his thought has floated (--float-a, --float-o) as it scrolls: none before the drag, on its way when he is put down, all the way by the snip, and reset once settled', () => {
+      const { container } = render(<ProblemStory sent={SENT} received={RECEIVED} />);
+      const c = container as HTMLElement;
+      const f = (name: string) => story(c).style.getPropertyValue(name);
+      at(GRAB_AT + 0.001);
+      expect([f('--float-a'), f('--float-o')]).toEqual(['0.0000', '0.0000']);
+      at(DROP_AT);
+      expect(Number(f('--float-a'))).toBeGreaterThan(0);
+      expect(Number(f('--float-a'))).toBeLessThan(1);
+      expect(Number(f('--float-o'))).toBeGreaterThan(0);
+      at(SNIP_AT);
+      expect(f('--float-a')).toBe('1.0000');
+      expect(f('--float-o')).toBe('0.0000');
+      expect(FLOAT[1]).toBeLessThan(SNIP_AT);
     });
 
     it('holds the story where it pins until RISE_AT; then where it is held goes up with the scroll, RISE_SPEED px for a px, until the lane is in the middle of the window, and there it stays', () => {
@@ -423,7 +570,7 @@ describe('ProblemStory', () => {
       // (The settled lane keeps its own time: only that clock is faked, the frames are the stub above.)
       beforeEach(() => { vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] }); });
       const tick = (steps: number) => act(() => { for (let i = 0; i < steps; i++) vi.advanceTimersToNextTimer(); });
-      const placedAt = (step: number) => SLOTS.map((slot) => walkerAt(step, slot.g, slot.member, LANE_GROUPS.length) ?? 0);
+      const placedAt = (step: number) => SLOTS.map((slot) => walkerAt(step, slot.g, slot.member, LANE_GROUPS.length, true) ?? 0);
 
       it('is over once the walk reaches SETTLE_STEP, not a step before: the story is `settled` and the lane is left to itself', () => {
         const { container } = render(<ProblemStory sent={SENT} received={RECEIVED} />);
@@ -453,8 +600,10 @@ describe('ProblemStory', () => {
         expect(stage(c)).toBe(String(STORY_BEATS.length));
         for (const el of container.querySelectorAll('.msg-thread [data-on]')) expect(el.getAttribute('data-on')).toBe('true');
         expect(cutNow(c)).toEqual({ gone: 'false', cursor: 'none', cut: 'true' });
-        expect([...c.querySelectorAll('.doodle--me [data-gone]')].map((el) => el.getAttribute('data-gone'))).toEqual(['false', 'false', 'false']);
-        for (const name of ['--drag-a', '--drag-o', '--drag-tilt']) expect(story(c).style.getPropertyValue(name), name).toBe('0');
+        expect([...c.querySelectorAll('.doodle--me [data-gone]')].map((el) => el.getAttribute('data-gone'))).toEqual(['false', 'false']);
+        const bubble = c.querySelector('.doodle--me .doodle__bubble')!;
+        expect([bubble.getAttribute('data-carried'), bubble.getAttribute('data-shine')]).toEqual(['false', 'false']); // his thought is back over him, with no shine
+        for (const name of ['--drag-a', '--drag-o', '--drag-tilt', '--float-a', '--float-o']) expect(story(c).style.getPropertyValue(name), name).toBe('0');
       });
 
       it('settles for good: scrolled back up (or on down) it stays settled, nothing is read again, and it has let go of the scroll', () => {

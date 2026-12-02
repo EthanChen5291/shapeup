@@ -35,31 +35,33 @@ export default function SignUpWidget({ onEnter, large = false, onBeforeGoogleRed
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  // (`large`: the sign-in popups on the dashboard and the landing page; a little under the old
+  // 640px card, which filled too much of the window.)
   const s = {
-    cardMaxWidth:     large ? 640  : 432,
-    cardRadius:       large ? 28   : 24,
-    cardPadding:      large ? '40px 40px 32px' : '28px 28px 22px',
-    cardGap:          large ? 20   : 12,
-    inputFontSize:    large ? 22   : 15,
-    inputPadding:     large ? '18px 24px' : '13px 16px',
-    inputRadius:      large ? 16   : 12,
-    formGap:          large ? 14   : 10,
-    btnFontSize:      large ? 22   : 15,
-    btnPadding:       large ? '18px 0' : '13px 0',
-    btnRadius:        large ? 16   : 12,
-    googleFontSize:   large ? 20   : 16,
-    googlePadding:    large ? '18px 0' : '12px 0',
-    googleRadius:     large ? 16   : 12,
-    googleGap:        large ? 14   : 10,
-    googleIconSize:   large ? 24   : 18,
+    cardMaxWidth:     large ? 540  : 432,
+    cardRadius:       large ? 26   : 24,
+    cardPadding:      large ? '32px 34px 26px' : '28px 28px 22px',
+    cardGap:          large ? 16   : 12,
+    inputFontSize:    large ? 18   : 15,
+    inputPadding:     large ? '15px 20px' : '13px 16px',
+    inputRadius:      large ? 14   : 12,
+    formGap:          large ? 12   : 10,
+    btnFontSize:      large ? 18   : 15,
+    btnPadding:       large ? '15px 0' : '13px 0',
+    btnRadius:        large ? 14   : 12,
+    googleFontSize:   large ? 17   : 16,
+    googlePadding:    large ? '15px 0' : '12px 0',
+    googleRadius:     large ? 14   : 12,
+    googleGap:        large ? 12   : 10,
+    googleIconSize:   large ? 20   : 18,
     orFontSize:       large ? 13   : 13,
-    orGap:            large ? 14   : 10,
+    orGap:            large ? 12   : 10,
     noteFontSize:     large ? 13   : 12,
-    errorFontSize:    large ? 16   : 12,
-    backFontSize:     large ? 18   : 13,
-    titleFontSize:    large ? 22   : 15,
-    subtitleFontSize: large ? 18   : 13,
-    codeFontSize:     large ? 32   : 20,
+    errorFontSize:    large ? 14   : 12,
+    backFontSize:     large ? 15   : 13,
+    titleFontSize:    large ? 19   : 15,
+    subtitleFontSize: large ? 15   : 13,
+    codeFontSize:     large ? 28   : 20,
     dashBtnPadding:   large ? '22px 56px' : '18px 44px',
     dashBtnFontSize:  large ? 28   : 22,
     dashBtnRadius:    large ? 20   : 18,
@@ -300,7 +302,11 @@ export default function SignUpWidget({ onEnter, large = false, onBeforeGoogleRed
   );
 
   return (
-    <div style={{
+    // The card is set in Hanken Grotesk: everything in it asks for --font-dmsans (the app's sans),
+    // which is re-pointed here for the card alone. (--signup-font: a face tried in its place, in
+    // development; see SIGNUP_FONTS in components/HeroLab.)
+    <div className="signup-card" style={{
+      '--font-dmsans': 'var(--signup-font, var(--font-hanken), system-ui, sans-serif)',
       width: '100%',
       maxWidth: s.cardMaxWidth,
       background: 'var(--cream)',
@@ -311,7 +317,7 @@ export default function SignUpWidget({ onEnter, large = false, onBeforeGoogleRed
       display: 'flex',
       flexDirection: 'column',
       gap: s.cardGap,
-    }}>
+    } as React.CSSProperties}>
       {/* ── Verify email code ── */}
       {step === 'verify' && (
         <>
@@ -336,7 +342,7 @@ export default function SignUpWidget({ onEnter, large = false, onBeforeGoogleRed
             />
             {error && <p className="font-sans" style={{ fontSize: s.errorFontSize, color: 'var(--tomato)', margin: 0 }}>{t(error)}</p>}
             <button type="submit" disabled={submitting || code.length < 6} className="btn-tomato"
-              style={{ ...inputStyle, padding: s.btnPadding, background: undefined, border: 'none', fontFamily: 'var(--font-dmsans)', fontWeight: 700, fontSize: s.btnFontSize, opacity: submitting || code.length < 6 ? 0.5 : 1, cursor: submitting || code.length < 6 ? 'not-allowed' : 'pointer', transition: 'opacity 150ms ease', color: 'var(--cream)' }}>
+              style={{ ...inputStyle, padding: s.btnPadding, background: undefined, color: undefined, border: 'none', fontFamily: 'var(--font-dmsans)', fontWeight: 700, fontSize: s.btnFontSize, opacity: submitting || code.length < 6 ? 0.5 : 1, cursor: submitting || code.length < 6 ? 'not-allowed' : 'pointer', transition: 'opacity 150ms ease' }}>
               {submitting ? t('Verifying…') : `${t('Verify')} →`}
             </button>
           </form>
@@ -369,7 +375,7 @@ export default function SignUpWidget({ onEnter, large = false, onBeforeGoogleRed
             />
             {error && <p className="font-sans" style={{ fontSize: s.errorFontSize, color: 'var(--tomato)', margin: 0 }}>{t(error)}</p>}
             <button type="submit" disabled={submitting || code.length < 6} className="btn-tomato"
-              style={{ ...inputStyle, padding: s.btnPadding, background: undefined, border: 'none', fontFamily: 'var(--font-dmsans)', fontWeight: 700, fontSize: s.btnFontSize, opacity: submitting || code.length < 6 ? 0.5 : 1, cursor: submitting || code.length < 6 ? 'not-allowed' : 'pointer', transition: 'opacity 150ms ease', color: 'var(--cream)' }}>
+              style={{ ...inputStyle, padding: s.btnPadding, background: undefined, color: undefined, border: 'none', fontFamily: 'var(--font-dmsans)', fontWeight: 700, fontSize: s.btnFontSize, opacity: submitting || code.length < 6 ? 0.5 : 1, cursor: submitting || code.length < 6 ? 'not-allowed' : 'pointer', transition: 'opacity 150ms ease' }}>
               {submitting ? t('Verifying…') : `${t('Verify')} →`}
             </button>
           </form>

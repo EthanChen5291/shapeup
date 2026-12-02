@@ -7,7 +7,7 @@
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 /** How long the story stays pinned, in window heights of scroll. Every time below is a share of it. */
-export const STORY_SCREENS = 8.45;
+export const STORY_SCREENS = 9.17;
 /** A moment given in window heights of scroll past where the story pins, as a share of the story. */
 const at = (screens: number) => screens / STORY_SCREENS;
 const over = (from: number, to: number): [number, number] => [at(from), at(to)];
@@ -31,7 +31,11 @@ export function storyTime(top: number, pinTop: number, extra: number, viewport: 
     close together (the thought a touch after the circles), and once a thought is there it is
     left alone for a long pull before anything else happens. (The first circle comes 0.16 of a
     screen in: it was 0.27, and felt long; everything after it moved earlier by the same 0.11.) */
-export const STORY_BEATS = [-0.55, at(0.16), at(0.25), at(0.38), at(0.92), at(1.11), at(1.2), at(1.33)];
+/* (His two circles and the thought after them come about 15% quicker than they did: 0.08 and
+   0.11 of a screen apart, from 0.09 and 0.13; everything after moved earlier by the 0.03 saved.) */
+/* (The barber's own circles wait 0.34 of a screen after his reply, not 0.19: a beat for the
+   reply to be read before he starts to picture anything. Everything after moved later by that 0.15.) */
+export const STORY_BEATS = [-0.55, at(0.16), at(0.24), at(0.35), at(0.89), at(1.23), at(1.32), at(1.45)];
 
 /** How many beats have arrived at time `t`: 0 (nothing yet) to STORY_BEATS.length. */
 export function storyStage(t: number): number {
@@ -55,10 +59,10 @@ export function storyStage(t: number): number {
 
 /** The hand comes in to him between these times, takes hold at GRAB_AT, drags him between the
     DRAG times and lets go at DROP_AT. */
-export const HAND_COMES = over(1.73, 1.98);
-export const GRAB_AT = at(2.01);
-export const DRAG = over(2.04, 2.76);
-export const DROP_AT = at(2.79);
+export const HAND_COMES = over(1.85, 2.1);
+export const GRAB_AT = at(2.13);
+export const DRAG = over(2.16, 2.88);
+export const DROP_AT = at(2.91);
 /** A beat after letting go the hand is scissors; they hang there a good while (nearly half a
     screen of scroll) before they snip at SNIP_AT. A while after the cut (0.27 of a screen: it was
     0.54, and felt long) the cursor moves off him, a little to the left and a touch up (STEPS_ASIDE), and there it is
@@ -66,11 +70,28 @@ export const DROP_AT = at(2.79);
     CURSOR_GONE, just before the story starts up the window to the lane. */
 /* (From the snip to the thumbs-up is 0.68 of a screen: it was 0.52, and felt short; the wait
    before the cursor moves off him is what grew, to 0.43.) */
-export const SCISSORS_AT = at(2.96);
-export const SNIP_AT = at(3.43);
-export const STEPS_ASIDE = over(3.86, 4.08);
-export const THUMB_AT = at(4.11);
-export const CURSOR_GONE = at(4.62);
+export const SCISSORS_AT = at(3.08);
+export const SNIP_AT = at(3.55);
+export const STEPS_ASIDE = over(3.98, 4.2);
+export const THUMB_AT = at(4.23);
+/* (And 0.3 of a screen more after the shine before anything goes up the window: 0.89 from the
+   shine to the cursor going, which was 0.59.) */
+export const CURSOR_GONE = at(5.34);
+/** A little after the thumbs-up his thought catches the light (the stylesheet's doodle-shine), and
+    the thumb is held up for 0.3 of a screen longer than it was so that there is time to see it. */
+export const SHINE_AT = THUMB_AT + at(0.22);
+/** After the shine the blue comes over the client's face (he has seen the cut): from GLOOM_AT on,
+    for good. (components/ProblemStory also brings it on by itself when the page is left standing
+    at the thumbs-up for GLOOM_WAIT_MS: nobody has to scroll on to see it.) */
+export const GLOOM_AT = SHINE_AT + at(0.06);
+export const GLOOM_WAIT_MS = 700;
+export function gloomy(t: number): boolean {
+  return t >= GLOOM_AT;
+}
+/** Whether his thought is shining at time `t`: from SHINE_AT until the cursor goes. */
+export function shining(t: number): boolean {
+  return t >= SHINE_AT && t < CURSOR_GONE;
+}
 
 /** Slow, fast, slow, with no jolt at either end: the least-jerk path from 0 to 1. */
 const glide = (u: number) => { const p = clamp01(u); return p * p * p * (p * (6 * p - 15) + 10); };
@@ -82,6 +103,21 @@ const within = (t: number, [from, to]: [number, number]) => clamp01((t - from) /
 function reach(u: number, over: number, turn: number): number {
   const p = clamp01(u);
   return p < turn ? (1 + over) * glide((p / turn) ** 0.9) : 1 + over * (1 - glide((p - turn) / (1 - turn)));
+}
+
+/** His thought is not held to him while he is dragged: it comes after him in its own time and by
+    its own way. It sets out a little after he does, is still on its way when he is put down, and
+    drifts in beside him after (FLOAT); and it goes round by a wide bow of its own, to the other
+    side of the straight way (FLOAT_BOW, a share of the way's length). `along`: how much of its
+    way it has come, 0 to 1, slow to start and slow to arrive; `off`: how far to the side it is. */
+export const FLOAT: [number, number] = [DRAG[0] + at(0.12), DROP_AT + at(0.34)];
+export const FLOAT_BOW = 0.14;
+export function thoughtFloat(t: number): { along: number; off: number } {
+  const u = within(t, FLOAT);
+  // (The bow is eased the same way as the way along it: a plain sine of u still swung it sideways
+  // at full speed as it arrived, and it stopped dead. Through glide it eases out of the bow as it
+  // eases in beside him, and comes to rest.)
+  return { along: glide(u), off: FLOAT_BOW * Math.sin(Math.PI * glide(u)) };
 }
 
 /** Whether the client's thought (and its circles) has gone by time `t`: it goes, shrinking away,
@@ -155,7 +191,7 @@ export function snipped(t: number): boolean {
 /** From this time on the story goes up the window with the scroll, until the lane is in the
     middle of it and the thread has gone off the top: RISE_SPEED px up for each px scrolled (a
     little quicker than the page itself would go). */
-export const RISE_AT = at(4.67);
+export const RISE_AT = at(5.39);
 export const RISE_SPEED = 1.6;
 /** A walker takes this many steps for a window's height of scroll, and CROSS_STEPS to cross the window. */
 export const STEPS_PER_SCREEN = 62;
@@ -172,6 +208,15 @@ export const THIRD_WAIT = 26;
 export const SECOND_WAIT = 11;
 /** Left to itself the lane walks this many steps a second. */
 export const AUTO_STEPS_PER_SECOND = 9;
+/** Left to itself (`passive`: the story over, the lane on its own time) the groups walk closer
+    together: this many steps from one to the next, 30% less than GROUP_GAP. */
+export const PASSIVE_GROUP_GAP = Math.round(GROUP_GAP * 0.7);
+/** The first group to set out that close behind the one before it. It is the first that is not
+    out yet when the lane takes over (SETTLE_STEP), so nobody who is out moves at that moment. */
+export const FIRST_PASSIVE_GROUP = 4;
+/** That close, a group wiping the words over every time would leave no fact whole for long
+    enough to read: left to itself only every second group brings one (the others walk past). */
+export const PASSIVE_FACT_EVERY = 2;
 
 /** How many steps the walking has gone with the page scrolled `screens` window heights past
     where the lane came to the middle of the window. It is not held to the story's length: they
@@ -180,10 +225,20 @@ export function walkStep(screens: number): number {
   return Math.max(0, Math.floor(screens * STEPS_PER_SCREEN));
 }
 
-/** The step on which group `g` sets out (its first walker; the client is group 0). */
-export function groupStart(g: number): number {
+/** The step on which group `g` sets out (its first walker; the client is group 0). `passive`:
+    as the lane has it when left to itself: the same up to FIRST_PASSIVE_GROUP, closer from there. */
+export function groupStart(g: number, passive = false): number {
   const n = Math.max(0, g);
-  return 1 + n * GROUP_GAP + (n >= 1 ? SECOND_WAIT : 0) + (n >= 2 ? THIRD_WAIT : 0);
+  const apart = passive ? Math.min(n, FIRST_PASSIVE_GROUP - 1) : n; // (how many of them set out GROUP_GAP apart)
+  return 1 + apart * GROUP_GAP + (n - apart) * PASSIVE_GROUP_GAP + (n >= 1 ? SECOND_WAIT : 0) + (n >= 2 ? THIRD_WAIT : 0);
+}
+
+/** The last group to have set out by `step` (counted on and on), or -1 before the client has. */
+function lastGroupOut(step: number, passive: boolean): number {
+  // (No group sets out sooner than the smaller gap after the one before: a start to count down from.)
+  let g = Math.max(0, Math.floor(step / (passive ? PASSIVE_GROUP_GAP : GROUP_GAP)));
+  while (g > 0 && groupStart(g, passive) > step) g--;
+  return groupStart(g, passive) > step ? -1 : g;
 }
 
 /** How far across the window walker `member` of group `group` is after `step` steps: 0 (just off
@@ -192,10 +247,12 @@ export function groupStart(g: number): number {
     group `group + groups`, `group + 2 * groups`, ... of the groups counted on and on (which is
     how `groupStart` and the words' edges count them, so a walker and the edge he carries agree
     in every round, the third group's wait included). */
-export function walkerAt(step: number, group: number, member: number, groups: number): number | null {
-  const latest = Math.floor(step / (groups * GROUP_GAP));
-  for (let round = latest; round >= 0 && round >= latest - 1; round--) {
-    const own = step - groupStart(group + round * groups) - member * MEMBER_GAP;
+export function walkerAt(step: number, group: number, member: number, groups: number, passive = false): number | null {
+  // The group's last turn to have set out, and the one before it (he may still be crossing).
+  const latest = lastGroupOut(step, passive);
+  const turn = latest - ((((latest - group) % groups) + groups) % groups);
+  for (let g = turn; g >= 0 && g > turn - 2 * groups; g -= groups) {
+    const own = step - groupStart(g, passive) - member * MEMBER_GAP;
     if (own >= 0 && own <= CROSS_STEPS) return own / CROSS_STEPS;
   }
   return null;
@@ -204,8 +261,8 @@ export function walkerAt(step: number, group: number, member: number, groups: nu
 /** How far across the window the last walker of group `group` is after `step` steps, not held
     to 0..1: below 0 he has not come in yet, above 1 he has gone. Here the groups are counted on
     and on (0, 1, 2, ... without coming round), each of `size` walkers. */
-export function wiperAt(step: number, group: number, size: number): number {
-  return (step - groupStart(group) - (size - 1) * MEMBER_GAP) / CROSS_STEPS;
+export function wiperAt(step: number, group: number, size: number, passive = false): number {
+  return (step - groupStart(group, passive) - (size - 1) * MEMBER_GAP) / CROSS_STEPS;
 }
 
 /** What is to be seen of a fact: from the left it is shown up to the walker who is bringing it
@@ -214,19 +271,29 @@ export function wiperAt(step: number, group: number, size: number): number {
     and `fromLag` are those walkers' places in their groups. */
 export interface FactWipe { to: number | null; toLag: number; from: number | null; fromLag: number }
 
+/** The group that brings the `k`th fact (counted on and on): every group does, in turn; left to
+    itself (`passive`), from FIRST_PASSIVE_GROUP on, only every PASSIVE_FACT_EVERY-th. */
+export function factBringer(k: number, passive = false): number {
+  const last = FIRST_PASSIVE_GROUP - 1;
+  return !passive || k <= last ? k : last + (k - last) * PASSIVE_FACT_EVERY;
+}
+
 /** The words after `step` steps, for each of `count` facts: null (not there) or how much of it
     is. A group brings the next fact with it, round and round: its last walker is the edge, the
     new words on his left, the old ones still on his right. `sizes`: how many walk in each group
-    of the round (the round's length is a multiple of `count`, so a group always brings the same fact). */
-export function factWipes(step: number, sizes: number[], count: number): (FactWipe | null)[] {
+    of the round (the round's length is a multiple of `count`, so a group always brings the same
+    fact; left to itself, `passive`, that is every second group: see factBringer). */
+export function factWipes(step: number, sizes: number[], count: number, passive = false): (FactWipe | null)[] {
   const out: (FactWipe | null)[] = Array.from({ length: count }, () => null);
   const size = (g: number) => sizes[g % sizes.length];
-  const latest = Math.floor((step - groupStart(0)) / GROUP_GAP);
-  for (let g = latest; g >= 0 && g > latest - 2 * count; g--) {
-    if (out[g % count]) continue; // (a later group has brought this fact again)
-    const own = wiperAt(step, g, size(g)), next = wiperAt(step, g + 1, size(g + 1));
+  // (No fact is brought by a later group than its own number: a start to count down from.)
+  const latest = lastGroupOut(step, passive);
+  for (let k = latest; k >= 0 && k > latest - 2 * count; k--) {
+    if (out[k % count]) continue; // (a later group has brought this fact again)
+    const g = factBringer(k, passive), after = factBringer(k + 1, passive);
+    const own = wiperAt(step, g, size(g), passive), next = wiperAt(step, after, size(after), passive);
     if (own <= 0 || next >= 1) continue;
-    out[g % count] = { to: own >= 1 ? null : own, toLag: size(g) - 1, from: next <= 0 ? null : next, fromLag: size(g + 1) - 1 };
+    out[k % count] = { to: own >= 1 ? null : own, toLag: size(g) - 1, from: next <= 0 ? null : next, fromLag: size(after) - 1 };
   }
   return out;
 }

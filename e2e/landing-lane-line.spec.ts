@@ -73,18 +73,17 @@ for (const id of ['thin', 'plain', 'dry', 'ink']) {
   });
 }
 
-test('the ground is the drawn stroke as shipped; the switch lays the pen line in its place, white or black, across the whole window, and the pick outlasts a reload', async ({ page }) => {
+test('the ground is the drawn stroke as shipped; a stored pick lays the pen line in its place, white or black, across the whole window', async ({ page }) => {
   await settled(page);
   const lane = page.locator('.statlane');
-  const options = page.locator('.lab-switch__option');
-  await expect(options).toHaveText(['Drawn', 'Thin white', 'Thin black']);
-  await expect(options.nth(0)).toHaveAttribute('aria-pressed', 'true');
+  // (No switch for it on the page any more: a pick is made by storing it, as the lab allows in development.)
+  await expect(page.locator('.lab-switch')).toHaveCount(0);
   await expect(lane).toHaveAttribute('data-line', 'drawn');
   await expect(page.locator('.statlane__brush')).toHaveCount(0);
   expect(await page.locator('.statlane__ground').evaluate((el) => getComputedStyle(el).visibility)).toBe('visible');
 
-  for (const [name, id] of [['Thin white', 'thin'], ['Thin black', 'thin-black']] as const) {
-    await options.filter({ hasText: new RegExp(`^${name}$`) }).click();
+  for (const id of ['thin', 'thin-black'] as const) {
+    await page.evaluate((pick) => { localStorage.setItem('shapeup.heroLab.v3', JSON.stringify({ laneLine: pick })); window.dispatchEvent(new Event('shapeup:herolab')); }, id);
     await expect(lane).toHaveAttribute('data-line', id);
     const seen = await page.locator('.statlane__brush').evaluate((el) => {
       const [a, g] = [el.getBoundingClientRect(), document.querySelector('.statlane__ground')!.getBoundingClientRect()];
@@ -99,10 +98,6 @@ test('the ground is the drawn stroke as shipped; the switch lays the pen line in
     expect(seen.drawn).toBe('hidden'); // still there for the story to measure by, only unseen
     if (id === 'thin-black') expect(seen.filter).toContain('brightness(0)'); else expect(seen.filter).not.toContain('brightness(0)');
   }
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('shapeup.heroLab.v3')!).laneLine)).toBe('thin-black');
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  await expect(lane).toHaveAttribute('data-line', 'thin-black');
-  await expect(options.filter({ hasText: /^Thin black$/ })).toHaveAttribute('aria-pressed', 'true');
-  await options.filter({ hasText: /^Drawn$/ }).click();
+  await page.evaluate(() => { localStorage.removeItem('shapeup.heroLab.v3'); window.dispatchEvent(new Event('shapeup:herolab')); });
   await expect(lane).toHaveAttribute('data-line', 'drawn');
 });

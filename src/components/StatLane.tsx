@@ -33,7 +33,8 @@ export const FACTS: { figure: string; caption: string; note: string }[] = [
   { figure: '$56', caption: 'per avg haircut', note: 'Salon survey, 2023' },
 ];
 
-const strip = (name: string) => ({ '--strip': `url(/landing_doodles/${name}.webp)` }) as React.CSSProperties;
+// (Set on the element itself as well as named in --strip: see .boil in globals.css.)
+const strip = (name: string) => ({ '--strip': `url(/landing_doodles/${name}.webp)`, backgroundImage: `url(/landing_doodles/${name}.webp)` }) as React.CSSProperties;
 
 /** How the figure's words are set (data-text; globals.css): `stack`: the number large, its
     caption under it; `sentence`: one headline sentence with the number in the sent text's blue;
@@ -93,9 +94,12 @@ export default function StatLane({ still, walk, auto = false, text = 'stack', li
     return () => { io.disconnect(); stop(); };
   }, [auto, still]);
   const step = walk + own;
+  // Left to itself the groups walk closer together, and only every second one brings a fact
+  // (lib/doodleStory's `passive`). Up to the step it takes over on, both ways agree.
+  const passive = auto && !still;
   // The words: how much of each fact is there (lib/doodleStory's factWipes): a fact is brought
   // in from the left behind the last walker of its group, and wiped away by the next group's.
-  const wipes = factWipes(step, LANE_GROUPS.map((group) => group.length), FACTS.length);
+  const wipes = factWipes(step, LANE_GROUPS.map((group) => group.length), FACTS.length, passive);
 
   return (
     <div
@@ -126,7 +130,7 @@ export default function StatLane({ still, walk, auto = false, text = 'stack', li
           const runner = LANDING_RUNNERS[who];
           // How far across he is (--p), and which foot he is on: a step is a lean the other way.
           // (--lag: his place in his group, for a narrow window, where a step is a shorter way.)
-          const across = still ? null : walkerAt(step, g, member, LANE_GROUPS.length);
+          const across = still ? null : walkerAt(step, g, member, LANE_GROUPS.length, passive);
           // (Standing still, each walker is shown once: where he first comes in the round.)
           if (still && LANE_GROUPS.slice(0, g).some((earlier) => earlier.includes(who))) return null;
           return (
