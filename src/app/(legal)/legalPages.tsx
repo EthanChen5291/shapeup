@@ -10,7 +10,7 @@ export type LegalPage = {
 export const legalPages: Record<string, LegalPage> = {
   privacy: {
     title: 'Privacy Policy',
-    updated: '2026-06-08',
+    updated: '2026-12-01',
     body: (
       <>
         <p>
@@ -22,13 +22,18 @@ export const legalPages: Record<string, LegalPage> = {
           <li>Account data from Clerk, such as login identifiers and authentication metadata.</li>
           <li>Payment workflow data handled by Stripe. ShapeUp does not store full card numbers.</li>
           <li>Face photos, scan metadata, PLY files, and SPLAT files stored in AWS S3 for the haircut visualization workflow.</li>
-          <li>Hair-edit prompts and structured profile/parameter data sent to Google Gemini for AI edit and barber-spec generation.</li>
+          <li>
+            Hair-edit requests sent to an AI image model (Google Gemini) to make the edit: the face photo being edited,
+            a haircut reference photo if you add one, your prompt, and structured profile/parameter data. The model is
+            reached through Google directly or through fal (fal.ai), a service that runs the same model for us.
+          </li>
           <li>Essential cookies or similar technologies needed for authentication, security, payments, and app operation.</li>
         </ul>
         <h2>AI Processing</h2>
         <p>
-          ShapeUp currently sends edit-loop and barber-summary prompts to Google Gemini. Gemini&apos;s data use,
-          retention, and opt-out terms apply to this processing.
+          ShapeUp currently sends hair-edit requests (including the photo being edited) and barber-summary prompts
+          to Google Gemini, either through Google directly or through fal (fal.ai), which runs the same Gemini model
+          for us. Google&apos;s and fal&apos;s data use, retention, and opt-out terms apply to this processing.
         </p>
         <h2>Retention And Deletion</h2>
         <p>
@@ -146,7 +151,7 @@ export const legalPages: Record<string, LegalPage> = {
   },
   'biometric-notice': {
     title: 'Biometric Data Notice And Consent',
-    updated: '2026-11-02',
+    updated: '2026-12-01',
     body: (
       <>
         <p>
@@ -162,6 +167,14 @@ export const legalPages: Record<string, LegalPage> = {
           When you edit a haircut, we compare the new photo with your original before building the 3D preview. To do
           this, we briefly turn each face into a list of numbers, compare the two lists, and keep only the match score.
           The numbers are deleted right after. We never use this to identify you or to look you up.
+        </p>
+        <h2>Who Processes Your Photos</h2>
+        <p>
+          To make a haircut edit, the face photo you are editing (and a haircut reference photo, if you add one) is
+          sent to an AI image model, Google Gemini. We reach that model through Google directly or through fal
+          (fal.ai), a service that runs the same model for us. Face photos and 3D files are stored in AWS S3. We send
+          face photos to these providers only to produce your haircut preview, and their own terms apply to how they
+          handle them.
         </p>
         <h2>Consent</h2>
         <p>

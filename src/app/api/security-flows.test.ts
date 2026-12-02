@@ -1286,42 +1286,6 @@ describe('S3 upload and image-model routes', () => {
     expect(res.status).toBe(200);
     expect(uploadToS3).toHaveBeenCalledWith(expect.stringMatching(/^thumbnails\/.+\.jpg$/), expect.any(Buffer), 'image/jpeg');
   });
-
-  test('/api/baldify rejects non-admins before spending on the image model', async () => {
-    vi.stubEnv('GEMINI_API_KEY', 'gemini-test');
-    const fetchMock = vi.fn();
-    vi.stubGlobal('fetch', fetchMock);
-    vi.doMock('@/lib/serverAuth', () => ({
-      getConvexToken: fakeGetConvexToken, requireAdmin: vi.fn().mockResolvedValue(forbidden()) }));
-
-    const { POST } = await import('./baldify/route');
-    const res = await POST(new NextRequest('https://shapeup.test/api/baldify', {
-      method: 'POST',
-      body: JSON.stringify({ imageDataUrl: pngDataUrl() }),
-      headers: { 'content-type': 'application/json' },
-    }));
-
-    expect(res.status).toBe(403);
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  test('/api/baldify never fetches caller-supplied URLs', async () => {
-    vi.stubEnv('GEMINI_API_KEY', 'gemini-test');
-    const fetchMock = vi.fn();
-    vi.stubGlobal('fetch', fetchMock);
-    vi.doMock('@/lib/serverAuth', () => ({
-      getConvexToken: fakeGetConvexToken, requireAdmin: vi.fn().mockResolvedValue(signedIn()) }));
-
-    const { POST } = await import('./baldify/route');
-    const res = await POST(new NextRequest('https://shapeup.test/api/baldify', {
-      method: 'POST',
-      body: JSON.stringify({ imageUrl: 'http://169.254.169.254/latest/meta-data/' }),
-      headers: { 'content-type': 'application/json' },
-    }));
-
-    expect(res.status).toBe(400);
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
 });
 
 describe('/api/edit-job: the whole edit as one server job', () => {

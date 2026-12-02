@@ -21,6 +21,23 @@ const MODEL_NAME = 'gemini-3.1-flash-image-preview';
 const MAX_IMAGE_EDGE = 1024;
 const JPEG_QUALITY = 90;
 
+// ── Where the image model runs ──
+// `direct` (the default): the model's own API, with GEMINI_API_KEY. `hosted`: the same model
+// behind a hosting service's endpoint, with FAL_KEY (set IMAGE_EDIT_PROVIDER=hosted): for when
+// that is the account with credit. Either way the model gets the same photo(s) and prompt.
+// The direct API answers with the edited image and its EDIT_REPORT line; the hosted endpoint
+// was seen (real edits, 2026-12-01) to give the image only, so there the report is null.
+// Nothing reads the report but a log line.
+const HOSTED_EDIT_URL = 'https://fal.run/fal-ai/gemini-3.1-flash-image-preview/edit';
+/** The hosted endpoint's one safety dial, "1" (strictest) to "6". The direct call refuses only
+    what its filters rate HIGH (below); this is the nearest setting to that. */
+const HOSTED_SAFETY_TOLERANCE = '5';
+
+export type ImageEditProvider = 'direct' | 'hosted';
+export function imageEditProvider(): ImageEditProvider {
+  return process.env.IMAGE_EDIT_PROVIDER?.trim().toLowerCase() === 'hosted' ? 'hosted' : 'direct';
+}
+
 const safetySettings = [
   { category: HarmCategory.HARM_CATEGORY_HARASSMENT,        threshold: HarmBlockThreshold.BLOCK_ONLY_HIGH },
   { category: HarmCategory.HARM_CATEGORY_HATE_SPEECH,       threshold: HarmBlockThreshold.BLOCK_ONLY_HIGH },
@@ -204,10 +221,142 @@ export async function loadSourceImage({ imageUrl, origin, cookie, authorization 
   }
 }
 
+/** What either provider hands back: the picture, and whatever text came with it. */
+type RawEdit = { base64: string; mimeType: string; reportText: string };
+type EditCall = { source: ImagePart; reference: ImagePart | null; fullPrompt: string; timeoutMs?: number };
+
+/** The model's own API. 'blocked': its safety filters refused the photo or the request. */
+async function editDirect({ source, reference, fullPrompt, timeoutMs }: EditCall): Promise<RawEdit | 'blocked'> {
+  const model = genAI.getGenerativeModel({
+    model: MODEL_NAME,
+    // @ts-expect-error responseModalities not yet in type defs
+    generationConfig: { responseModalities: ['IMAGE', 'TEXT'] },
+    safetySettings,
+  }, timeoutMs ? { timeout: timeoutMs } : undefined);
+
+  const requestParts: Array<string | ImagePart> = [
+    'SOURCE PHOTO — preserve this person, framing, and identity:',
+    source,
+  ];
+  if (reference) {
+    requestParts.push('HAIRCUT REFERENCE — use only its hair as inspiration:', reference);
+  }
+  requestParts.push(fullPrompt);
+  const result = await model.generateContent(requestParts);
+
+  const candidates = result.response.candidates ?? [];
+  if (candidates.length === 0) {
+    console.error('[hair-edit] NO candidates returned! full response JSON:', JSON.stringify(result.response, null, 2));
+    const promptFeedback = (result.response as { promptFeedback?: { blockReason?: string } }).promptFeedback;
+    if (promptFeedback?.blockReason) return 'blocked';
+    throw new Error('model returned 0 candidates');
+  }
+
+  const candidate = candidates[0];
+  console.log('[hair-edit] candidate[0] finishReason:', candidate.finishReason);
+  if (candidate.finishReason === 'SAFETY') {
+    console.error('[hair-edit] blocked by safety filters — safetyRatings:', JSON.stringify(candidate.safetyRatings));
+    return 'blocked';
+  }
+
+  const parts = candidate.content?.parts ?? [];
+  let reportText = '';
+  for (const p of parts as unknown[]) {
+    const part = p as Record<string, unknown>;
+    if ('text' in part && part.text) reportText += part.text + '\n';
+  }
+  const imagePart = parts.find((p: { inlineData?: { data: string } }) => p.inlineData?.data);
+  if (!imagePart?.inlineData?.data) {
+    console.error('[hair-edit] NO image part in response! Full response:', JSON.stringify(result.response, null, 2));
+    throw new Error('model returned no image — see server logs for full response');
+  }
+  return { base64: imagePart.inlineData.data, mimeType: imagePart.inlineData.mimeType ?? 'image/png', reportText };
+}
+
+/** Whether the hosted endpoint's error answer is a content refusal (not a fault of ours or its
+    own): a 422 whose `detail` lists a `content_policy_violation`. */
+function isContentRefusal(status: number, body: unknown): boolean {
+  const detail = (body as { detail?: unknown } | null)?.detail;
+  return status === 422 && Array.isArray(detail) && detail.some((d) => (d as { type?: unknown } | null)?.type === 'content_policy_violation');
+}
+
+/** What kind of error the hosted endpoint answered with, for the log: its `type`s only. The
+    body itself is never logged: a validation error echoes the input back, photos included. */
+function hostedErrorKind(body: unknown): string {
+  const b = body as { detail?: unknown; error_type?: unknown } | null;
+  if (Array.isArray(b?.detail)) return b.detail.map((d) => String((d as { type?: unknown } | null)?.type ?? 'unknown')).join(', ').slice(0, 120);
+  if (typeof b?.error_type === 'string') return b.error_type.slice(0, 120);
+  return 'unknown';
+}
+
+/** The hosted account runs only so many requests at once and answers 429 to one more (it does
+    not queue them here): the call waits this long and asks again, until its time is up. */
+const HOSTED_BUSY_WAIT_MS = 2000;
+const HOSTED_BUSY_TRIES = 8;
+
+/**
+ * The same model behind the hosted endpoint. The photos go as data URLs and the picture comes
+ * back the same way (sync_mode), and the endpoint is told not to keep the request or its
+ * output (X-Fal-Store-IO): a selfie is not left on a third service. Nothing of the photos or
+ * the key is logged.
+ */
+async function editHosted({ source, reference, fullPrompt, timeoutMs }: EditCall): Promise<RawEdit | 'blocked'> {
+  const key = process.env.FAL_KEY;
+  if (!key) throw new Error('hosted image model is not configured (no FAL_KEY)');
+  const dataUrl = (part: ImagePart) => `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`;
+  // The direct call labels each photo as it hands it over; here they go as a list, so the
+  // prompt says which is which.
+  const labels = reference
+    ? 'IMAGE 1 is the SOURCE PHOTO — preserve this person, framing, and identity.\nIMAGE 2 is the HAIRCUT REFERENCE — use only its hair as inspiration.'
+    : 'The attached image is the SOURCE PHOTO — preserve this person, framing, and identity.';
+  const signal = timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined;
+
+  const request = {
+    method: 'POST',
+    headers: { Authorization: `Key ${key}`, 'content-type': 'application/json', 'X-Fal-Store-IO': '0' },
+    body: JSON.stringify({
+      prompt: `${labels}\n\n${fullPrompt}`,
+      image_urls: [dataUrl(source), ...(reference ? [dataUrl(reference)] : [])],
+      num_images: 1,
+      output_format: 'png',
+      safety_tolerance: HOSTED_SAFETY_TOLERANCE,
+      sync_mode: true,
+    }),
+    signal,
+  };
+  let res = await fetch(HOSTED_EDIT_URL, request);
+  for (let tries = 1; res.status === 429 && tries < HOSTED_BUSY_TRIES; tries++) {
+    console.warn(`[hair-edit] hosted model is busy (429), asking again (${tries})`);
+    await new Promise((resolve) => setTimeout(resolve, HOSTED_BUSY_WAIT_MS));
+    signal?.throwIfAborted();
+    res = await fetch(HOSTED_EDIT_URL, request);
+  }
+  const body: unknown = await res.json().catch(() => null);
+  if (!res.ok) {
+    if (isContentRefusal(res.status, body)) {
+      console.error('[hair-edit] hosted model refused the request on content grounds');
+      return 'blocked';
+    }
+    throw new Error(`hosted image model answered ${res.status} (${hostedErrorKind(body)})`);
+  }
+
+  const answer = body as { images?: { url?: unknown }[]; description?: unknown } | null;
+  const url = answer?.images?.[0]?.url;
+  if (typeof url !== 'string' || !url) throw new Error('hosted image model returned no image');
+  const reportText = typeof answer?.description === 'string' ? answer.description : '';
+  const inline = /^data:([^;,]+);base64,([\s\S]+)$/.exec(url);
+  if (inline) return { base64: inline[2], mimeType: inline[1], reportText };
+  // (Asked for inline; if a link comes back all the same, fetch the picture from it.)
+  const picture = await fetch(url, { signal });
+  if (!picture.ok) throw new Error(`hosted image model's picture could not be fetched (${picture.status})`);
+  return { base64: Buffer.from(await picture.arrayBuffer()).toString('base64'), mimeType: picture.headers.get('content-type') ?? 'image/png', reportText };
+}
+
 /**
  * Ask the image model for the edited photo plus its one-line EDIT_REPORT.
  * `prompt` is the client's raw request (scrubbed here: it is hostile input
  * inside our prompt). `timeoutMs` bounds the model call; default: the SDK's.
+ * Which service runs the model: see imageEditProvider.
  */
 export async function generateHairEdit({ source, reference, prompt, currentProfile, timeoutMs }: {
   source: ImagePart;
@@ -218,56 +367,16 @@ export async function generateHairEdit({ source, reference, prompt, currentProfi
 }): Promise<{ ok: true; base64: string; mimeType: string; editReport: EditReport | null } | HairEditFailure> {
   const t0 = Date.now();
   const cleanPrompt = prompt.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
-  let reportText = '';
+  const provider = imageEditProvider();
   try {
-    const model = genAI.getGenerativeModel({
-      model: MODEL_NAME,
-      // @ts-expect-error responseModalities not yet in type defs
-      generationConfig: { responseModalities: ['IMAGE', 'TEXT'] },
-      safetySettings,
-    }, timeoutMs ? { timeout: timeoutMs } : undefined);
-
-    const fullPrompt = buildEditPrompt(cleanPrompt, slimGeometry(currentProfile), reference !== null);
-    const requestParts: Array<string | ImagePart> = [
-      'SOURCE PHOTO — preserve this person, framing, and identity:',
-      source,
-    ];
-    if (reference) {
-      requestParts.push('HAIRCUT REFERENCE — use only its hair as inspiration:', reference);
-    }
-    requestParts.push(fullPrompt);
-    const result = await model.generateContent(requestParts);
-    console.log(`[hair-edit] model responded in ${Date.now() - t0}ms`);
-
-    const candidates = result.response.candidates ?? [];
-    if (candidates.length === 0) {
-      console.error('[hair-edit] NO candidates returned! full response JSON:', JSON.stringify(result.response, null, 2));
-      const promptFeedback = (result.response as { promptFeedback?: { blockReason?: string } }).promptFeedback;
-      if (promptFeedback?.blockReason) return { ok: false, status: 422, error: SAFETY_BLOCKED_ERROR };
-      throw new Error('model returned 0 candidates');
-    }
-
-    const candidate = candidates[0];
-    console.log('[hair-edit] candidate[0] finishReason:', candidate.finishReason);
-    if (candidate.finishReason === 'SAFETY') {
-      console.error('[hair-edit] blocked by safety filters — safetyRatings:', JSON.stringify(candidate.safetyRatings));
-      return { ok: false, status: 422, error: SAFETY_BLOCKED_ERROR };
-    }
-
-    const parts = candidate.content?.parts ?? [];
-    for (const p of parts as unknown[]) {
-      const part = p as Record<string, unknown>;
-      if ('text' in part && part.text) reportText += part.text + '\n';
-    }
-    const imagePart = parts.find((p: { inlineData?: { data: string } }) => p.inlineData?.data);
-    if (!imagePart?.inlineData?.data) {
-      console.error('[hair-edit] NO image part in response! Full response:', JSON.stringify(result.response, null, 2));
-      throw new Error('model returned no image — see server logs for full response');
-    }
+    const call: EditCall = { source, reference, fullPrompt: buildEditPrompt(cleanPrompt, slimGeometry(currentProfile), reference !== null), timeoutMs };
+    const edit = provider === 'hosted' ? await editHosted(call) : await editDirect(call);
+    console.log(`[hair-edit] model (${provider}) responded in ${Date.now() - t0}ms`);
+    if (edit === 'blocked') return { ok: false, status: 422, error: SAFETY_BLOCKED_ERROR };
     // EDIT_REPORT sidecar (untrusted — strictly parsed).
-    const editReport = parseEditReport(reportText);
+    const editReport = parseEditReport(edit.reportText);
     console.log('[hair-edit] editReport:', editReport ? JSON.stringify(editReport) : 'NONE (model skipped the sidecar)');
-    return { ok: true, base64: imagePart.inlineData.data, mimeType: imagePart.inlineData.mimeType ?? 'image/png', editReport };
+    return { ok: true, base64: edit.base64, mimeType: edit.mimeType, editReport };
   } catch (err) {
     console.error('[hair-edit] generation THREW:', (err as Error)?.constructor?.name, (err as Error)?.message);
     return { ok: false, status: 500, error: 'Image generation failed' };

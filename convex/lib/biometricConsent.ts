@@ -2,7 +2,7 @@
 // (dashboard dialog, scan camera checkbox). No Convex functions live here.
 
 /** The notice users accept today. Bump it whenever the notice's purposes change. */
-export const BIOMETRIC_CONSENT_VERSION = "biometric-notice-2026-11-02";
+export const BIOMETRIC_CONSENT_VERSION = "biometric-notice-2026-12-01";
 
 /**
  * First notice that discloses the edit identity check (selfie vs edited image,
