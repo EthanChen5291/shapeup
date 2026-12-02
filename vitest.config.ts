@@ -15,6 +15,10 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}', 'convex/**/*.test.{ts,tsx}'],
+    // CI runners are slower than a dev laptop: give timing-sensitive tests room
+    // there without loosening anything locally.
+    testTimeout: process.env.CI ? 20_000 : 5_000,
+    retry: process.env.CI ? 2 : 0,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json-summary'],

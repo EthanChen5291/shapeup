@@ -5,9 +5,10 @@
 **Real-Time 3D Haircut Experimentation**
 
 [![Site](https://img.shields.io/badge/site-tryshapeup.cc-b5533c.svg)](https://tryshapeup.cc)
-[![Tests](https://img.shields.io/badge/tests-313%20passing-green.svg)](#quality-checks)
+[![CI](https://github.com/EthanChen5291/ShapeUp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/EthanChen5291/ShapeUp/actions/workflows/ci.yml)
 [![Stack](https://img.shields.io/badge/stack-Next.js%20%C2%B7%20Convex%20%C2%B7%20three.js-black.svg)](#how-it-works)
 [![Security](https://img.shields.io/badge/security-policy-lightgrey.svg)](.github/SECURITY.md)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 </div>
 
@@ -117,3 +118,7 @@ Current state on `main`: typecheck clean, 39 Vitest files with 313 tests passing
 ## Acknowledgements
 
 Single-image head reconstruction builds on [FaceLift](https://github.com/weijielyu/FaceLift). Rendering uses [three.js](https://threejs.org) and [react-three-fiber](https://github.com/pmndrs/react-three-fiber); the stack is [Next.js](https://nextjs.org), [Convex](https://convex.dev), [Clerk](https://clerk.com). ShapeUp was first built at HackPrinceton as `shapeup-hackprinceton`.
+
+## License
+
+The code in this repository is released under the [MIT License](LICENSE). Third-party models and weights it calls, including FaceLift, are not part of this repository and keep their own licenses.
