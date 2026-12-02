@@ -364,7 +364,13 @@ test.describe('landing: problem section and how-it-works heading', () => {
     await storyAt(page, SNIP_AT + 0.002);
     const snip = await now();
     expect(snip).toMatchObject({ shown: ['scissors'], cut: 'true' });
-    expect(Math.abs((snip.cursor.x - put.cursor.x))).toBeLessThan(2); // the snip is where the hand held him
+    // The snip is where the hand held him, but for the nudge it gave before it was scissors
+    // (lib/landing/doodleStory's NUDGE): a little to the left and a little down, no more.
+    const nudged = { x: snip.cursor.x - put.cursor.x, y: snip.cursor.y - put.cursor.y };
+    expect(nudged.x, 'nudged a little to the left').toBeLessThan(-3);
+    expect(nudged.x, 'only a little').toBeGreaterThan(-25);
+    expect(nudged.y, 'and a little down').toBeGreaterThan(2);
+    expect(nudged.y, 'only a little').toBeLessThan(25);
     const cutHair = await hair();
     expect(cutHair).toMatchObject({ before: 'hidden', after: 'visible' });
     expect(cutHair.strip).toContain('/landing_doodles/me-cut.webp');
