@@ -299,6 +299,19 @@ describe('heroLabView', () => {
     expect(heroLabView({ ...HERO_LAB_DEFAULT, signupFont: 'gone' }).signupFont).toBeUndefined();
   });
 
+  it('ships IBM Plex Mono for the "Press send" cue (chosen 2026-12-02), with no row left for picking its face', () => {
+    expect(Object.keys(HERO_LAB_DEFAULT)).not.toContain('cueFont');
+    expect(heroLabView(HERO_LAB_DEFAULT)).not.toHaveProperty('cueFont');
+    const css = readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8');
+    expect(css).not.toContain('.reel-cue-font');
+    expect(css).toMatch(/\.reel-cue \{[^}]*font-family: var\(--font-plex-mono\), "IBM Plex Mono", ui-monospace, monospace;[^}]*letter-spacing: 0\.12em;/);
+    // Loaded by next/font in the root layout (not from the lab's Google sheet).
+    const layout = readFileSync(join(process.cwd(), 'src/app/layout.tsx'), 'utf8');
+    expect(layout).toMatch(/IBM_Plex_Mono\(\{[^}]*variable: '--font-plex-mono'/);
+    expect(layout).toContain('${plexMono.variable}');
+    expect(HERO_LAB_FONTS_CSS).not.toContain('IBM+Plex+Mono');
+  });
+
   it('a second switch sits under the first (slot), not on top of it', () => {
     render(<><HeroLabSwitch row="laneLine" label="Ground line" /><HeroLabSwitch row="signupFont" label="Sign-up font" slot={1} /></>);
     const [first, second] = [...document.body.querySelectorAll<HTMLElement>(':scope > .lab-switch')];

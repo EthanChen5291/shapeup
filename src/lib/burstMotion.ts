@@ -1,27 +1,15 @@
-// How the finale's streamers come in (components/HowItWorksReel: ReelBurst), for the motions
-// other than the first one ("current", which lives in globals.css as reel-wave-in).
+// How the lines of the finale's celebration (components/FinaleAccents) move: trim-path motion,
+// as After Effects' "Trim Paths" does it.
 //
-// A streamer is one dash pattern on a path a hundred long: a piece from its tail to its front, a
-// gap, and a dot. Each motion here is three curves over time, all only ever rising, so every part
-// of the streamer only ever goes forwards along its path and nothing about its shape or weight
-// changes: the front of the piece, its tail, and the gap the dot has opened ahead of the front.
+// A line is one dash pattern on a path a hundred long: a piece from its tail to its front, a gap,
+// and a dot. Its motion is three curves over time, all only ever rising, so every part of it only
+// ever goes forwards along its path and nothing about its shape or weight changes: the front of
+// the piece, its tail, and the gap a dot has opened ahead of the front.
 //
-// These motions follow Google's logo animation (a recording the owner supplied; measured frame by
+// The motion follows Google's logo animation (a recording the owner supplied; measured frame by
 // frame on 2026-12-01): the strokes are out at full speed within a few frames, the tail chases the
-// front, so a stroke is long while it is quick and short once it slows ("start chases end" in
-// After Effects' trim paths), and they slow to a stop with no bounce back.
-
-export type BurstMotion = 'current' | 'snap' | 'snap-short' | 'two-beat';
-
-export const BURST_MOTIONS: { id: BurstMotion; label: string; note: string }[] = [
-  { id: 'current', label: 'Current', note: 'Grows out from nothing over a second and settles long.' },
-  { id: 'snap', label: 'Snap', note: 'Out at full speed at once, long while quick, settles long.' },
-  { id: 'snap-short', label: 'Snap, settles short', note: 'As Snap, but each settles as a short piece, like the Google strokes.' },
-  { id: 'two-beat', label: 'Two beats', note: 'A burst, a slow drift, then a second whip into place.' },
-];
-
-/** Where a streamer comes to rest, along its path of a hundred: the tail and front of its piece, and the dot. */
-export const REST = { long: { tail: 22, front: 80, dot: 88 }, short: { tail: 54, front: 80, dot: 88 } } as const;
+// front, so a stroke is long while it is quick and short once it slows ("start chases end"), and
+// they slow to a stop with no bounce back.
 
 /** From 0 to 1 over `span` ms, at full speed at once and slowing to a stop: an exponential decay
     of speed with time constant `tau` ms, cut off at `span` and scaled to end at exactly 1. */
@@ -42,35 +30,6 @@ export type Curves = {
   dot?: boolean;
 };
 
-/** Eased in and out (a hand drawing a stroke: speeding up, then slowing to a stop), 0 to 1 over `span` ms. */
-export function drawOut(ms: number, span: number): number {
-  const u = Math.min(1, Math.max(0, ms / span));
-  return u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2;
-}
-
-/** The three curves of each motion, in path units (a hundredth of the path) against ms. */
-function curves(motion: Exclude<BurstMotion, 'current'>): Curves {
-  const rest = motion === 'snap-short' ? REST.short : REST.long;
-  const opened = rest.dot - rest.front;
-  if (motion === 'two-beat') {
-    // Two pushes: the first takes it 60% of the way, it drifts, and the second takes it home.
-    const second = 360;
-    const push = (ms: number, lag: number, tau: number) => 0.6 * snapOut(ms - lag, tau, 520) + 0.4 * snapOut(ms - second - lag, tau, 640 - lag);
-    return {
-      duration: 1000,
-      front: (ms) => rest.front * push(ms, 0, 70),
-      tail: (ms) => rest.tail * push(ms, 70, 110),
-      gap: (ms) => opened * snapOut(ms - 520, 110, 480),
-    };
-  }
-  return {
-    duration: 760,
-    front: (ms) => rest.front * snapOut(ms, 90, 760),
-    tail: (ms) => rest.tail * snapOut(ms - 60, 150, 700),
-    gap: (ms) => opened * snapOut(ms - 180, 150, 580),
-  };
-}
-
 /** The moments sampled for a motion's keyframes (ms): close together while it is quick. */
 function moments(duration: number): number[] {
   const out = [0];
@@ -89,11 +48,6 @@ export function trimFrames(c: Curves): { ms: number; tail: number; front: number
   });
 }
 
-/** The dash pattern at each sampled moment of one of the streamer motions. Exposed for tests. */
-export function burstFrames(motion: Exclude<BurstMotion, 'current'>): { ms: number; tail: number; front: number; dot: number }[] {
-  return trimFrames(curves(motion));
-}
-
 // (A dash pattern: the piece, the gap, the dot (round caps make a dot of no length), and nothing after.)
 const pattern = (f: { tail: number; front: number; dot: number }) => `${fixed(f.front - f.tail)} ${fixed(f.dot - f.front)} 0.01 300`;
 /** Keyframes that run a line (a path a hundred long) through `c`, and the pattern it rests on.
@@ -107,26 +61,4 @@ export function trimKeyframes(name: string, c: Curves, creep = 0): { keyframes: 
   const seen = (f: { tail: number; front: number; dot: number }) => (f.front < 0.05 ? 0 : c.dot || f.dot - f.tail > 0.05 ? 1 : 0);
   const steps = frames.map((f) => `${fixed((f.ms / c.duration) * 100)}% { stroke-dasharray: ${pattern(f)}; stroke-dashoffset: ${offset(f)}; opacity: ${seen(f)}; }`).join(' ');
   return { keyframes: `@keyframes ${name} { ${steps} }`, rest: `stroke-dasharray: ${pattern(last)}; stroke-dashoffset: ${offset(last)}; opacity: ${seen(last)};` };
-}
-
-export function burstDuration(motion: Exclude<BurstMotion, 'current'>): number {
-  return curves(motion).duration;
-}
-
-/** The CSS for a motion: its keyframes, its resting dash pattern, and the white strokes' snap.
-    Scoped to the burst's own [data-motion]; the stage's [data-sent] starts it, as for the first motion. */
-export function burstMotionCss(motion: Exclude<BurstMotion, 'current'>): string {
-  const duration = burstDuration(motion);
-  const name = `reel-wave-${motion}`;
-  const trim = trimKeyframes(name, curves(motion), 10);
-  const scope = `.reel-rays[data-motion="${motion}"]`;
-  return [
-    trim.keyframes,
-    `${scope} .reel-wave path, ${scope} .reel-under path { ${trim.rest} }`,
-    // Launched close together (Google's strokes leave the dot on the same frame; a stagger of a few tens of ms keeps them apart).
-    `.reel-stage[data-sent] ${scope} .reel-wave path, .reel-stage[data-sent] ${scope} .reel-under path { animation: ${name} ${duration}ms linear calc(700ms + var(--wait) * 0.35) backwards; }`,
-    // The white strokes snap out too: Material's emphasized decelerate, over a quarter of a second.
-    `.reel-stage[data-sent] ${scope} .reel-ray path { animation: reel-ray-in 260ms cubic-bezier(0.05, 0.7, 0.1, 1) calc(520ms + var(--wait) * 0.4) backwards; }`,
-    `@media (prefers-reduced-motion: reduce) { .reel-stage[data-sent] ${scope} .reel-wave path, .reel-stage[data-sent] ${scope} .reel-under path, .reel-stage[data-sent] ${scope} .reel-ray path { animation: none; } }`,
-  ].join('\n');
 }

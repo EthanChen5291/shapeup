@@ -22,167 +22,60 @@
 // (The lab's older motions move the head by the scroll instead. They use the landing's uneven
 // clips, never played: the stage shows whichever frame the position calls for.)
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useIsMobile } from '@/hooks/useMediaQuery';
 import { autoScroll, clipTimeAt, follow, rackFrame, rackLength, rackOutro, rackPlace, rackStops, rackY, STEADY_FINALE_TURN, STEADY_TURN, type ReelMotion } from '@/lib/demoScript';
-import { BURST_MOTIONS, burstMotionCss, type BurstMotion } from '@/lib/burstMotion';
-import { CONCEPTS, ConceptStyle, WordAccent } from '@/components/FinaleAccents';
+import { FinaleBurst, FinaleStyle } from '@/components/FinaleAccents';
 import { useT } from '@/lib/i18n';
 
 /** The cuts tried, in order: the request typed for each, the clip of him wearing it, and the
     short name it goes on the rack under. Plain ones first, the boldest last. */
 export const REEL_LOOKS = [
   // Ordered so that neighbours look nothing alike: length, curl and colour change every time.
-  { clip: 'face1k', label: 'Side part', message: 'Give me a clean side part' },
-  { clip: 'face1l', label: 'Twists', message: 'Two-strand twists' },
-  { clip: 'face1d', label: 'Silver', message: 'Silver slicked back hair' },
-  { clip: 'face1f', label: 'Long curls', message: 'Shoulder length curls' },
-  { clip: 'face1b', label: 'Platinum', message: 'Messy platinum blonde' },
-  { clip: 'face1j', label: 'Wolf cut', message: 'Ash blonde wolf cut' },
-  { clip: 'face1g', label: 'Man bun', message: 'Tied up man bun' },
-  { clip: 'face1c', label: 'Curly mop', message: 'Curly mop on top' },
-  { clip: 'face1v', label: 'Long straight', message: 'Long and straight' },
-  { clip: 'face1q', label: 'Bro flow', message: 'Swept back bro flow' },
-  { clip: 'face1i', label: 'Afro', message: 'Big jet black afro' },
-  { clip: 'face1s', label: 'Wavy fringe', message: 'Light brown wavy fringe' },
-  { clip: 'face1h', label: 'Locs', message: 'Locs past my shoulders' },
-  { clip: 'face1t', label: 'Side fringe', message: 'Side-swept fringe' },
-  { clip: 'face1m', label: 'Surfer waves', message: 'Sun-bleached surfer waves' },
-  { clip: 'face1n', label: 'Perm', message: 'Jet black loose perm' },
-  { clip: 'face1x', label: 'Half-up bun', message: 'Half up in a bun' },
-  { clip: 'face1u', label: 'Curtains', message: 'Tucked back curtains' },
-  { clip: 'face1o', label: 'Shag', message: 'Shaggy layers' },
-  { clip: 'face1w', label: 'Long layers', message: 'Light brown long layers' },
-  { clip: 'face1p', label: 'Ash fringe', message: 'Ash grey messy fringe' },
-  { clip: 'face1a', label: 'Straight part', message: 'Straight middle part' },
-  { clip: 'face1y', label: 'Buzz cut', message: 'Buzz it all off' },
+  { clip: 'face1k', label: 'side part', message: 'give me a clean side part' },
+  { clip: 'face1l', label: 'twists', message: 'two-strand twists' },
+  { clip: 'face1d', label: 'silver', message: 'silver slicked back hair' },
+  { clip: 'face1f', label: 'long curls', message: 'shoulder length curls' },
+  { clip: 'face1b', label: 'platinum', message: 'messy platinum blonde' },
+  { clip: 'face1j', label: 'wolf cut', message: 'ash blonde wolf cut' },
+  { clip: 'face1g', label: 'man bun', message: 'tied up man bun' },
+  { clip: 'face1c', label: 'curly mop', message: 'curly mop on top' },
+  { clip: 'face1v', label: 'long straight', message: 'long and straight' },
+  { clip: 'face1q', label: 'bro flow', message: 'swept back bro flow' },
+  { clip: 'face1i', label: 'afro', message: 'big jet black afro' },
+  { clip: 'face1s', label: 'wavy fringe', message: 'light brown wavy fringe' },
+  { clip: 'face1h', label: 'locs', message: 'locs past my shoulders' },
+  { clip: 'face1t', label: 'side fringe', message: 'side-swept fringe' },
+  { clip: 'face1m', label: 'surfer waves', message: 'sun-bleached surfer waves' },
+  { clip: 'face1n', label: 'perm', message: 'jet black loose perm' },
+  { clip: 'face1x', label: 'half-up bun', message: 'half up in a bun' },
+  { clip: 'face1u', label: 'curtains', message: 'tucked back curtains' },
+  { clip: 'face1o', label: 'shag', message: 'shaggy layers' },
+  { clip: 'face1w', label: 'long layers', message: 'light brown long layers' },
+  { clip: 'face1p', label: 'ash fringe', message: 'ash grey messy fringe' },
+  { clip: 'face1a', label: 'straight part', message: 'straight middle part' },
+  { clip: 'face1y', label: 'buzz cut', message: 'buzz it all off' },
   // The last one is the one the demo ends on and presents: a cut that sits well on him. (Its
   // steady clip is the long one, STEADY_FINALE_TURN seconds a turn, so the slow turn is smooth.)
-  { clip: 'face1r', label: 'Curly middle part', message: 'Actually, a curly middle part' },
+  { clip: 'face1r', label: 'curly middle part', message: 'actually, a curly middle part' },
 ];
 /** The clips, his own hair first. The steady motion plays the even turns in /landing_reel; the
     others pick frames out of the uneven ones in /landing_face1, where every clip's still is. */
 export const CLIP_NAMES = ['face1', ...REEL_LOOKS.map((look) => look.clip)];
 const clipOf = (name: string, motion: ReelMotion) => `${motion === 'steady' ? '/landing_reel' : '/landing_face1'}/${name}.mp4`;
 export const stillOf = (name: string) => `/landing_face1/${name}.jpg`;
-/** The finale's burst: white brush strokes beside the line, each drawn along +x from its inner
-    end (`at`, turned `turn` degrees), `far` being how far it drifts outward by the section's end
-    and `wait` the beat before it comes in. Units are the stage's (a hundredth of its width). */
-const RAYS = [
-  { at: '30.6 14.4', turn: 13, far: 2.4, wait: 0, d: 'M0 -0.35Q3 -0.75 6.4 -1Q7.3 -0.9 7.4 0Q7.3 0.85 6.5 0.9Q3 0.55 0.1 0.4Q-0.3 0.05 0 -0.35Z' },
-  { at: '26 24', turn: 39, far: 3.2, wait: 90, d: 'M0 -0.5Q0.5 -0.9 1.2 -0.7Q4.5 -0.2 7.8 -1Q8.7 -0.8 8.7 0.1Q8.6 1 7.6 1.1Q3.6 0.9 0.2 0.5Q-0.3 0.1 0 -0.5Z' },
-  { at: '33.4 30.1', turn: 43, far: 5.4, wait: 230, d: 'M0 -0.3Q1.2 -1.2 2.6 -1.3Q3.2 -0.4 3.1 0.9Q1.6 1.1 0.2 0.6Z' },
-  { at: '12.5 26', turn: 83, far: 2.8, wait: 170, d: 'M0 -0.45Q0.5 -0.7 1 -0.5Q5 -0.9 8.6 -0.95Q9.4 -0.7 9.4 0Q9.3 0.75 8.6 0.8Q4.5 0.6 0.6 0.5Q-0.2 0.2 0 -0.45Z' },
-];
-/** The celebration over the burst: three flat streamers, one along each of the longer strokes,
-    plain as a motion-graphics accent. Each is a path longer than what is ever seen of it: a piece
-    travels out along it, only ever forwards, a little longer while it is quick and shorter as it
-    slows (its shape and weight never change, only how much of the path it covers); near the end
-    its tip comes away from it and goes on ahead as a dot. Then it rests, creeping on toward the
-    path's end. `drift` is how far the whole streamer has moved by then. Same units as RAYS.
-    A streamer winds round its white stroke: it goes over it at one crossing and behind it at the
-    next. `under` is the stretches of the path (of its hundred) that pass behind the white: each
-    takes in a whole crossing with room to spare, so the streamer changes sides off the white,
-    where nothing shows (the blue one's takes in the short stroke as well, which lies against the
-    end of the long one's crossing). The crossings were measured over the whole drift (--out 0 to
-    1); a path or stroke that is moved needs them measured again. */
-const WAVES = [
-  { colour: '#ff7ea8', wait: 0, drift: [2.2, 0.4], under: [[57.5, 74]], d: 'M26.6 17.4C28.4 18.3 30.2 18.2 31.6 17C33.2 15.6 33.8 12.8 35.4 12.6C37 12.4 37.6 15 38.4 16.8C39.2 18.6 40.2 19.2 41.2 18.2C41.9 17.5 42.3 16.6 42.9 16' },
-  { colour: '#7fb1ff', wait: 110, drift: [2.4, 1.8], under: [[36, 67.5]], d: 'M24.6 26.4C25.4 24.6 27.6 23.6 29.6 24.6C32 25.8 32.2 29.4 34.6 30.2C36.8 30.9 38.4 29.6 39.4 28C39.9 27.2 40.4 26.6 41 26.2C41.6 25.8 42.2 25.5 42.9 25.4' },
-  { colour: '#f06af2', wait: 220, drift: [0.3, 2.6], under: [[42, 55.5]], d: 'M12.6 22.6C11.2 22.8 10 24 10.6 25.4C11.4 27.2 16.8 26.2 17 28.6C17.2 31 10.8 30.2 10.6 32.6C10.4 35 16.4 33.8 17 36C17.4 37.4 16 38.2 14.6 38C13.8 37.9 13.2 38.6 13.2 39.6' },
-];
-/** Ways of drawing the streamers, for the dev-only lab (/lab/burst) to compare; the page uses 'drawn'.
-    `weave`: whether they wind round the strokes (else they all lie on top); `weights`: each one's
-    line weight (the default is 1.15). */
-export const BURST_SHAPES = [
-  { id: 'drawn', label: 'Wound round', weave: true, weights: undefined },
-  { id: 'flat', label: 'On top', weave: false, weights: undefined },
-  { id: 'weights', label: 'Three weights', weave: true, weights: [1.45, 0.95, 0.7] },
-] as const;
-export type BurstShape = (typeof BURST_SHAPES)[number]['id'];
-/** The masks' reach (all of the burst, with room for its drift) and how wide they cut along a path (the streamer is 1.15 wide). */
-const MASK_BOX = { x: -10, y: -10, width: 70, height: 70 };
-const MASK_WIDTH = 1.9;
-/** A stretch of a path a hundred long, as a dash pattern: nothing, a gap up to it, the stretch, and no more. */
-const stretch = (from: number, to: number) => `0 ${from} ${to - from} 100`;
-
-/** The finale's burst and its streamers (RAYS, WAVES), drawn beside the closing line. They come
-    in once the stage is [data-sent] and move outward with its --out; see .reel-rays in globals.css.
-    Every streamer is drawn twice, the same piece moving in step: once behind the white strokes
-    (.reel-under), where only its `under` stretches are drawn (and a little past each end, so the
-    two copies meet under cover of each other), and once in front (.reel-wave) with those
-    stretches left out. The masks travel with their streamer. `motion` is how they come in
-    (lib/burstMotion). */
-export function ReelBurst({ shape: shapeProp = 'drawn', motion: motionProp = 'current' }: { shape?: BurstShape; motion?: BurstMotion }) {
-  const id = `reel-burst-${useId().replace(/:/g, '')}`;
-  const shape = BURST_SHAPES.find((s) => s.id === shapeProp) ?? BURST_SHAPES[0];
-  const motion = BURST_MOTIONS.find((m) => m.id === motionProp)?.id ?? 'current';
-  const streamer = (wave: (typeof WAVES)[number], i: number, layer: 'under' | 'wave') => (
-    <g key={wave.colour} className={`reel-${layer}`} style={{ color: wave.colour, '--wait': `${wave.wait}ms`, '--dx': wave.drift[0], '--dy': wave.drift[1], ...(shape.weights ? { '--w': shape.weights[i] } : {}) } as React.CSSProperties}>
-      {/* (The mask is on a group of its own inside the one that drifts, so that it drifts too.) */}
-      <g mask={shape.weave ? `url(#${id}-${layer}-${i})` : undefined}><path d={wave.d} pathLength={100} /></g>
-    </g>
-  );
-  return (
-    <svg className="reel-rays" viewBox="0 0 40 37" aria-hidden="true" data-motion={motion} data-shape={shape.id}>
-      {motion !== 'current' && <style>{burstMotionCss(motion)}</style>}
-      {shape.weave && (
-        <defs>
-          {WAVES.map((wave, i) => [
-            <mask key={`under-${i}`} id={`${id}-under-${i}`} maskUnits="userSpaceOnUse" {...MASK_BOX}>
-              {wave.under.map(([from, to]) => <path key={from} d={wave.d} pathLength={100} fill="none" stroke="#fff" strokeWidth={MASK_WIDTH} strokeDasharray={stretch(from - 2, to + 2)} />)}
-            </mask>,
-            <mask key={`wave-${i}`} id={`${id}-wave-${i}`} maskUnits="userSpaceOnUse" {...MASK_BOX}>
-              <rect {...MASK_BOX} fill="#fff" />
-              {wave.under.map(([from, to]) => <path key={from} d={wave.d} pathLength={100} fill="none" stroke="#000" strokeWidth={MASK_WIDTH} strokeDasharray={stretch(from, to)} />)}
-            </mask>,
-          ])}
-        </defs>
-      )}
-      {shape.weave && WAVES.map((wave, i) => streamer(wave, i, 'under'))}
-      {RAYS.map((ray) => (
-        <g key={ray.at} transform={`translate(${ray.at}) rotate(${ray.turn})`}>
-          <g className="reel-ray" style={{ '--far': ray.far, '--wait': `${ray.wait}ms` } as React.CSSProperties}><path d={ray.d} /></g>
-        </g>
-      ))}
-      {WAVES.map((wave, i) => streamer(wave, i, 'wave'))}
-    </svg>
-  );
-}
-
-/** The finale's celebrations: the streamers round the white strokes (ReelBurst), or one of the
-    concepts drawn on the line's last word (FinaleAccents). The lab (/lab/burst) compares them. */
-export const CELEBRATIONS: { id: string; label: string; note: string }[] = [
-  { id: 'streamers', label: 'Streamers (now)', note: 'The hand-drawn streamers wound round white brush strokes.' },
-  ...CONCEPTS.map(({ id, label, note }) => ({ id, label, note })),
-];
-export type FinalePick = { concept?: string; shape?: BurstShape; motion?: BurstMotion };
-/** In development, the lab's pick (localStorage, set from /lab/burst) stands in for the defaults, so a pick can be seen on the page itself. */
-export const BURST_PICK = 'shapeup.burstLab.pick';
-function useLabPick(on: boolean): FinalePick {
-  const [pick, setPick] = useState<FinalePick>({});
-  useEffect(() => {
-    if (!on || process.env.NODE_ENV === 'production') return;
-    try { setPick(JSON.parse(localStorage.getItem(BURST_PICK) ?? '{}')); } catch { /* none */ }
-  }, [on]);
-  return pick;
-}
-
-/** The finale's closing line and its celebration. The line's last word is in a box of its own
-    (.reel-finale__last), so a concept can be drawn on it. `lab`: show exactly what is asked for
-    (the lab's previews), not the development pick. */
-export function FinaleCelebration({ text, concept: conceptProp = 'streamers', shape, motion, lab = false }: { text: string; lab?: boolean } & FinalePick) {
-  const pick = useLabPick(!lab);
-  const asked = lab ? { concept: conceptProp, shape, motion } : { concept: pick.concept ?? conceptProp, shape: pick.shape ?? shape, motion: pick.motion ?? motion };
-  const concept = CONCEPTS.find((c) => c.id === asked.concept);
+/** The finale's closing line and its celebration: the line's last word is in a box of its own
+    (.reel-finale__last), and the orbit that leads into a pop (components/FinaleAccents) is drawn
+    on it, centred on its full stop. */
+export function FinaleCelebration({ text }: { text: string }) {
   const cut = text.lastIndexOf(' ') + 1;
   return (
     <>
       <span className="reel-finale__line">
         {text.slice(0, cut)}
-        <span className="reel-finale__last">{text.slice(cut)}{concept && <WordAccent concept={concept} />}</span>
+        <span className="reel-finale__last">{text.slice(cut)}<FinaleBurst /></span>
       </span>
-      {concept ? <ConceptStyle concept={concept} /> : <ReelBurst shape={asked.shape} motion={asked.motion} />}
+      <FinaleStyle />
     </>
   );
 }

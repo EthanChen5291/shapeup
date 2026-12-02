@@ -19,7 +19,7 @@ const stops = rackStops(COUNT, MOTION);
 const OUTRO = rackOutro(MOTION);
 const placeAt = (y: number) => rackPlace(stops, y, OUTRO);
 const yAt = (place: number) => rackY(stops, place, OUTRO);
-const FIRST = 'Give me a clean side part';
+const FIRST = 'give me a clean side part';
 const stage = (page: Page) => page.locator('.reel-stage');
 const LAB_KEY = 'shapeup.heroLab.v3';
 const LAST_CLIP = 'face1r';
@@ -134,7 +134,7 @@ test.describe('landing: how it works reel', () => {
       await expect.poll(async () => (await snapshot(page)).typed, { timeout: 10_000 }).toBe(FIRST);
       await goTo(page, yAt(1.02)); // the cut is on and named
       await expect.poll(async () => (await snapshot(page)).lines, { timeout: 15_000 }).toBe(1);
-      expect((await snapshot(page)).newest).toContain('Side part');
+      expect((await snapshot(page)).newest).toContain('side part');
       await expect.poll(async () => (await snapshot(page)).typed, { timeout: 5000 }).not.toBe(FIRST);
       await expect(page.locator('.reel-lift')).toHaveCount(0);
     });
@@ -189,7 +189,7 @@ test.describe('landing: how it works reel', () => {
 
     test('each stop passed names a cut: 1, 8 and 24 lines after the first, eighth and last', async ({ page }) => {
       await open(page);
-      for (const [stop, lines, newest] of [[0, 1, 'Side part'], [7, 8, 'Curly mop'], [23, 24, 'Curly middle part']] as const) {
+      for (const [stop, lines, newest] of [[0, 1, 'side part'], [7, 8, 'curly mop'], [23, 24, 'curly middle part']] as const) {
         await goTo(page, stops[stop] + 0.01);
         // The stage trails the scroll by well under a second, however far it was flicked.
         await expect.poll(async () => (await snapshot(page)).lines, { timeout: 5000 }).toBe(lines);
@@ -289,7 +289,7 @@ test.describe('landing: how it works reel', () => {
       await expect(page.locator('.reel')).toHaveAttribute('data-mode', 'still');
       expect(await page.evaluate(() => document.querySelector('.reel')!.getBoundingClientRect().height / innerHeight)).toBeLessThan(1.5);
       await expect.poll(async () => { const s = await snapshot(page); return { lines: s.lines, rise: s.rise }; }, { timeout: 6000 }).toEqual({ lines: 24, rise: 1 });
-      expect((await snapshot(page)).newest).toContain('Curly middle part');
+      expect((await snapshot(page)).newest).toContain('curly middle part');
       await expect(page.locator('.reel-stage')).toHaveAttribute('data-finale', '');
       expect(await page.locator('.reel-stage').evaluate((el) => (el as HTMLElement).style.getPropertyValue('--fin'))).toBe('1');
       await expect(page.locator('.reel-finale__line')).toHaveText('Say hello to your token for success.');
@@ -374,7 +374,7 @@ test.describe('landing: how it works reel', () => {
 
     test('scrolling on changes the cut on show and the rack\'s newest label, forwards and back', async ({ page }) => {
       await open(page);
-      for (const [stop, newest] of [[0, 'Side part'], [2, 'Silver'], [8, 'Long straight']] as const) {
+      for (const [stop, newest] of [[0, 'side part'], [2, 'silver'], [8, 'long straight']] as const) {
         await goTo(page, sStops[stop] + 0.02);
         await expect.poll(async () => (await snapshot(page)).lines, { timeout: 8000 }).toBe(stop + 1);
         await expect.poll(async () => (await snapshot(page)).drawn, { timeout: 15_000 }).toEqual([stop + 1]);
@@ -382,7 +382,7 @@ test.describe('landing: how it works reel', () => {
       }
       await goTo(page, sStops[1] + 0.02);
       await expect.poll(async () => (await snapshot(page)).drawn, { timeout: 15_000 }).toEqual([2]);
-      expect((await snapshot(page)).newest).toContain('Twists');
+      expect((await snapshot(page)).newest).toContain('twists');
       await goTo(page, 0);
       await expect.poll(async () => (await snapshot(page)).drawn, { timeout: 15_000 }).toEqual([0]);
       expect((await snapshot(page)).lines).toBe(0);
@@ -394,30 +394,30 @@ test.describe('landing: how it works reel', () => {
       await expect(page.locator('.reel-stage')).toHaveAttribute('data-finale', '', { timeout: 15_000 });
       await expect.poll(() => page.locator('.reel-stage').evaluate((el) => (el as HTMLElement).style.getPropertyValue('--fin')), { timeout: 15_000 }).toBe('1');
       // The cut it ends on is the curly middle part (named last on the rack); the chip only says it is kept.
-      await expect(page.locator('.reel-line').last()).toContainText('Curly middle part');
+      await expect(page.locator('.reel-line').last()).toContainText('curly middle part');
       await expect(page.locator('.reel-finale__saved')).toHaveText('Saved');
       await expect(page.locator('.reel-finale__line')).toHaveText('Say hello to your token for success.');
       await expect.poll(async () => (await snapshot(page)).drawn, { timeout: 15_000 }).toEqual([COUNT]);
-      expect((await snapshot(page)).newest).toContain('Curly middle part');
+      expect((await snapshot(page)).newest).toContain('curly middle part');
       // Back out of it, the rack returns.
       await goTo(page, sStops[COUNT - 1] - 0.3);
       await expect(page.locator('.reel-stage')).not.toHaveAttribute('data-finale', '', { timeout: 15_000 });
     });
 
-    test('at the end of the section it is sent: the blue bubble, "Delivered", and the rays fly outward; scrolling back removes it', async ({ page }) => {
+    test('at the end of the section it is sent: the blue bubble, "Delivered", and the celebration pops at the full stop; scrolling back removes it', async ({ page }) => {
       await open(page);
       // The finale is in 0.45 screens after the last cut (0.15 to settle, 0.3 to clear), 0.65 from the end.
       await goTo(page, sEnd - 0.55);
       await expect.poll(() => page.locator('.reel-stage').evaluate((el) => (el as HTMLElement).style.getPropertyValue('--fin')), { timeout: 15_000 }).toBe('1');
       await expect(page.locator('.reel-stage')).toHaveAttribute('data-sent', '');
-      const ray = page.locator('.reel-ray').first();
       await expect.poll(() => page.locator('.reel-delivered').evaluate((el) => getComputedStyle(el).opacity), { timeout: 5000 }).toBe('1');
-      const early = (await ray.boundingBox())!.x;
+      // The pop's strokes (after the orbit's four comets) are out and resting round the full stop.
+      const stroke = page.locator('.reel-finale__last .reel-accent path').nth(4);
+      await expect.poll(() => stroke.evaluate((el) => getComputedStyle(el).opacity), { timeout: 5000 }).toBe('1');
       await goTo(page, sEnd - 0.01);
       await expect(page.locator('.reel-stage')).toHaveAttribute('data-sent', '');
       await expect.poll(() => page.locator('.reel-delivered').evaluate((el) => getComputedStyle(el).opacity), { timeout: 5000 }).toBe('1');
       expect(await page.locator('.reel-canvas').evaluate((el) => getComputedStyle(el, '::before').opacity)).toBe('1');
-      await expect.poll(async () => (await ray.boundingBox())!.x, { timeout: 5000 }).toBeGreaterThan(early + 1);
       // Back above the finale: not sent any more.
       await goTo(page, sStops[COUNT - 1] - 0.3);
       await expect(page.locator('.reel-stage')).not.toHaveAttribute('data-sent', '', { timeout: 15_000 });

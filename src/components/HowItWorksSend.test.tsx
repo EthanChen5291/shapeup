@@ -331,14 +331,10 @@ describe('HowItWorksSend', () => {
     expect(finale.querySelector('.reel-finale__saved')!.textContent).toBe('Saved');
     expect(finale.querySelector('.reel-finale__line')!.textContent).toBe('Say hello to your token for success.');
     expect(screen.getByRole('button', { name: 'Try another' })).toBeTruthy();
-    expect(finale.querySelectorAll('svg.reel-rays g.reel-ray')).toHaveLength(4);
-    const waves = [...finale.querySelectorAll('g.reel-wave')];
-    expect(waves).toHaveLength(3);
-    for (const wave of waves) {
-      expect(wave.querySelectorAll('path')).toHaveLength(1);
-      expect(wave.querySelector('path')!.getAttribute('pathLength')).toBe('100');
-      expect(wave.querySelectorAll('circle')).toHaveLength(0);
-    }
+    // The celebration: the orbit into a pop, drawn on the line's last word (its lines a hundred long each, trimmed in CSS).
+    const burst = finale.querySelector('.reel-finale__last svg.reel-accent')!;
+    expect(burst.querySelectorAll('path.reel-accent__line').length).toBeGreaterThan(10);
+    for (const path of burst.querySelectorAll('path')) expect(path.getAttribute('pathLength')).toBe('100');
     expect(container.querySelector('.reel-canvas .reel-delivered')!.textContent).toBe('Delivered');
     // The box is hidden from readers, the cut on show is the last one sent, and the slow clip is asked for.
     expect(container.querySelector('.reel-boxwrap')!.getAttribute('aria-hidden')).toBe('true');

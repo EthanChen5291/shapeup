@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { SITE_URL } from '@/lib/site';
 import { ClerkProvider } from '@clerk/nextjs';
-import { Fraunces, DM_Sans, Geist, Hanken_Grotesk, JetBrains_Mono, Montserrat, Overpass } from 'next/font/google';
+import { Fraunces, DM_Sans, Geist, Hanken_Grotesk, IBM_Plex_Mono, JetBrains_Mono, Montserrat, Overpass } from 'next/font/google';
 import { ConvexClerkProvider } from '@/components/ConvexClerkProvider';
 import { PostHogProvider } from '@/components/PostHogProvider';
 import { GhostHandoffProvider } from '@/components/GhostHandoff';
@@ -58,6 +58,8 @@ const geist = Geist({
 // The lettering on the landing's signs (the lane's facts): the open reading of the US highway signs' alphabet.
 // (Not preloaded: the signs are several screens down the landing page, and the browser fetches
 // the face as soon as the page is laid out anyway, without holding up what is on screen first.)
+// The "Press send" cue under the landing demo's send button (.reel-cue); below the fold, so not preloaded.
+const plexMono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['500'], variable: '--font-plex-mono', display: 'swap', preload: false });
 const overpass = Overpass({ subsets: ['latin'], weight: ['800', '900'], variable: '--font-overpass', display: 'swap', preload: false });
 const hanken = Hanken_Grotesk({
   subsets: ['latin'],
@@ -108,7 +110,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       signInFallbackRedirectUrl="/dashboard"
       signUpFallbackRedirectUrl="/dashboard"
     >
-      <html lang="en" className={`${fraunces.variable} ${dmSans.variable} ${jetbrains.variable} ${montserrat.variable} ${geist.variable} ${hanken.variable} ${overpass.variable}`} suppressHydrationWarning>
+      <html lang="en" className={`${fraunces.variable} ${dmSans.variable} ${jetbrains.variable} ${montserrat.variable} ${geist.variable} ${hanken.variable} ${overpass.variable} ${plexMono.variable}`} suppressHydrationWarning>
         <head>
           {/* Apply the stored (or default dark) theme before first paint so app routes never flash light. */}
           <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />

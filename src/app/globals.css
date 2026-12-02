@@ -1969,68 +1969,15 @@ html { --font-dmsans-real: var(--font-dmsans); }
   font-size: 1.5cqi; font-weight: 600; letter-spacing: -0.01em; line-height: 1; color: rgba(60, 60, 67, 0.62);
 }
 .reel-stage[data-sent] .reel-delivered { opacity: 1; translate: 0 0; transition: opacity 240ms ease-out 420ms, translate 320ms var(--reel-out) 420ms; }
-/* The burst beside the line: white brush strokes that shoot out from their inner ends, growing
-   along their length, only ever outward, then settle (each after its own beat, --wait), and from there creep outward as the page
-   is scrolled to the section's end (--out, 0 to 1; each by its own --far). */
-.reel-rays { position: absolute; left: 0; top: 0; width: 40cqi; height: 37cqi; overflow: visible; pointer-events: none; fill: #fff; filter: drop-shadow(0 0.12cqi 0.3cqi rgba(92, 62, 30, 0.14)); }
-.reel-ray { transform: translateX(calc(var(--out, 0) * var(--far) * 1px)); }
-.reel-ray path { transform: scaleX(0); }
-.reel-stage[data-sent] .reel-ray path { transform: none; animation: reel-ray-in 520ms cubic-bezier(0.16, 1, 0.3, 1) calc(520ms + var(--wait)) backwards; }
-@keyframes reel-ray-in { from { transform: scaleX(0); } }
-/* The finale's other celebrations (FinaleAccents), drawn on the closing line's last word. Their
-   own keyframes come with them; here only where they sit. `end`: centred on the full stop, a unit
-   0.16 of the font size; `word`: stretched over the word's box. */
+/* The finale's celebration (components/FinaleAccents): an orbit that leads into a pop, drawn on
+   the closing line's last word, centred on its full stop (a unit 0.16 of the font size). Its own
+   keyframes come with it; here only where it sits. */
 .reel-finale__last { position: relative; white-space: nowrap; }
-.reel-accent { position: absolute; overflow: visible; pointer-events: none; }
-.reel-accent[data-place="end"] { left: calc(100% - 0.11em); top: 0.94em; width: 1.6em; height: 1.6em; translate: 0 0; }
-.reel-accent[data-place="word"] { left: 0; top: 0; width: 100%; height: 100%; }
-.reel-accent[data-behind] { z-index: -1; }
+.reel-accent { position: absolute; left: calc(100% - 0.11em); top: 0.94em; width: 1.6em; height: 1.6em; overflow: visible; pointer-events: none; }
 .reel-accent__line { fill: none; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
-.reel-accent__star { opacity: 0; scale: 0; transform-box: fill-box; transform-origin: center; }
-/* The burst lab (dev only, /lab/burst): finale copies side by side. */
-.burst-lab { min-height: 100vh; padding: 28px 32px 60px; background: #efe6d6; color: #1f1a17; font: 15px/1.45 var(--font-geist), system-ui, sans-serif; }
-.burst-lab h1 { margin: 0 0 6px; font-size: 22px; font-weight: 700; }
-.burst-lab p { margin: 0 0 16px; max-width: 70ch; color: #6b5d4f; }
-.burst-lab h2 { margin: 30px 0 12px; font-size: 17px; font-weight: 700; }
-.burst-lab__bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 18px; }
-.burst-lab__bar > span { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: rgba(31, 26, 23, 0.07); }
-.burst-lab button { min-height: 36px; padding: 6px 14px; border: 0; border-radius: 999px; background: #fffaf2; color: #1f1a17; font: inherit; font-weight: 600; cursor: pointer; }
-.burst-lab button[aria-pressed="true"] { background: #1f1a17; color: #fffaf2; }
-.burst-lab button:focus-visible { outline: 2px solid #1f1a17; outline-offset: 2px; }
-.burst-lab__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); gap: 18px; }
-.burst-lab__card { margin: 0; padding: 14px; border-radius: 16px; background: linear-gradient(#f7efe0, #ece5d8); }
-.burst-lab__card figcaption { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; margin-bottom: 6px; }
-.burst-lab__card figcaption span { grid-column: 1; color: #6b5d4f; font-size: 13px; }
-.burst-lab__card figcaption button { grid-row: 1 / span 2; grid-column: 2; }
-.burst-lab__window { position: relative; overflow: hidden; }
-.burst-lab__stage { position: absolute; left: 0; top: 0; aspect-ratio: auto; height: 640px; transform-origin: 0 0; }
-.burst-lab__stage .burst-lab__finale { left: 3%; top: 5%; }
-/* The streamers over the burst. A streamer's path is a hundred long (pathLength) and one dash
-   pattern on it is the whole streamer: a long piece, a gap, and a piece of no length whose round
-   ends make a dot. It only ever goes forwards, and in one movement: it comes out along the path
-   and slows to a stop, the gap opening as it goes, so the dot is its own tip coming away and
-   going on ahead. (It used to do that in four steps, each with its own start and stop, and
-   grew past its length and came back: that read as a jitter at the end.) At rest the piece
-   covers 22 to 80 and the dot sits at 88; from there
-   all of it creeps on toward the path's end, and drifts outward, with --out. One flat colour
-   each, one weight, round ends; the path's shape never changes.
-   A streamer winds round its white stroke: the same piece is drawn behind the strokes too
-   (.reel-under), and each copy is masked to its own stretches of the path (ReelBurst).
-   Other ways of coming in (lib/burstMotion) bring their own keyframes, scoped by [data-motion]. */
-.reel-wave, .reel-under { transform: translate(calc(var(--out, 0) * var(--dx) * 1px), calc(var(--out, 0) * var(--dy) * 1px)); }
-.reel-wave path, .reel-under path {
-  fill: none; stroke: currentColor; stroke-width: var(--w, 1.15); stroke-linecap: round; stroke-linejoin: round; opacity: 0;
-  stroke-dasharray: 58 8 0.01 300; stroke-dashoffset: calc(-22px - var(--out, 0) * 10px);
-}
-.reel-stage[data-sent] .reel-wave path, .reel-stage[data-sent] .reel-under path { opacity: 1; animation: reel-wave-in 1000ms cubic-bezier(0.22, 1, 0.36, 1) calc(820ms + var(--wait)) backwards; }
-@keyframes reel-wave-in {
-  from { stroke-dasharray: 0.01 0 0.01 300; stroke-dashoffset: 0px; opacity: 0; }
-  6% { opacity: 1; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .reel-stage[data-sent] .reel-wave path, .reel-stage[data-sent] .reel-under path { animation: none; }
   .reel-stage[data-sent] .reel-finale__saved, .reel-stage[data-sent] .reel-again { animation: none; }
-  .reel-stage[data-sent] .reel-canvas, .reel-stage[data-sent] .reel-ray path { animation: none; }
+  .reel-stage[data-sent] .reel-canvas { animation: none; }
   .reel-stage[data-finale] .reel-canvas { transition: none; }
   .reel-stage[data-sent] .reel-delivered { transition: none; }
 }
@@ -2091,7 +2038,7 @@ html { --font-dmsans-real: var(--font-dmsans); }
 /* Under the box until the first cut has landed. */
 .reel-cue {
   position: absolute; left: 2.4cqi; top: calc(100% + 1.3cqi); white-space: nowrap; opacity: 0; transition: opacity 260ms ease;
-  font-family: var(--font-jetbrains), ui-monospace, monospace; font-size: 1.2cqi; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(31, 26, 23, 0.55);
+  font-family: var(--font-plex-mono), "IBM Plex Mono", ui-monospace, monospace; font-size: 1.2cqi; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(31, 26, 23, 0.55);
 }
 .reel-cue::after { content: "↓"; display: inline-block; margin-left: 0.8cqi; animation: reel-nudge 1.4s ease-in-out infinite; }
 @keyframes reel-nudge { 50% { translate: 0 0.5cqi; } }
@@ -2232,7 +2179,7 @@ button.reel-send:hover svg.reel-ring { scale: 0.89; }
   .reel-finale__saved { gap: 1.3cqi; padding: 1.1cqi 4.4cqi 1.1cqi 3.4cqi; font-size: 3.6cqi; }
   .reel-finale__saved svg { width: 3.8cqi; height: 3.8cqi; }
   .reel-finale__line { font-size: 7.2cqi; }
-  .reel-rays { display: none; }
+  .reel-accent { display: none; }
   .reel-canvas::after { bottom: -2.2cqi; width: 6.2cqi; height: 8.45cqi; }
   .reel-delivered { top: calc(100% + 2.6cqi); right: 1cqi; font-size: 2.9cqi; }
   .reel-line { --pitch: 5.6cqi; --drop: 10cqi; font-size: 8cqi; }

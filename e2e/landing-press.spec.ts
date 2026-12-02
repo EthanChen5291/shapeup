@@ -5,10 +5,10 @@ import { expect, test, type Page } from '@playwright/test';
 // head. The tick beside the box keeps the cut and ends on the finale. The scroll demo it replaced
 // is e2e/landing-reel.spec.ts (a lab choice).
 
-const LOOKS = ['Side part', 'Twists', 'Silver', 'Long curls', 'Platinum'];
+const LOOKS = ['side part', 'twists', 'silver', 'long curls', 'platinum'];
 /** What is typed in the prompt box: its letters, as they come. (The box also holds a hidden copy of the whole request, .reel-box__ghost, which it is fitted by: not that.) */
 const typed = (page: Page) => page.locator('.reel-box__text .reel-char').evaluateAll((letters) => letters.map((letter) => letter.textContent).join(''));
-const FIRST_MESSAGE = 'Give me a clean side part';
+const FIRST_MESSAGE = 'give me a clean side part';
 const SEND = '.reel-box .reel-send';
 const KEEP = '.reel-keep';
 const stage = (page: Page) => page.locator('.reel-stage');
@@ -127,7 +127,7 @@ for (const [name, size] of [['desktop', { width: 1280, height: 900 }], ['phone',
       expect(result.gap).toBeLessThan(0.06);
       expect(await rack(page)).toEqual({ count: 1, newest: `01${LOOKS[0]}` });
       // The next request is typed.
-      await expect.poll(() => typed(page), { timeout: 10_000 }).toBe('Two-strand twists');
+      await expect.poll(() => typed(page), { timeout: 10_000 }).toBe('two-strand twists');
     });
 
     test('five quick presses, 120 ms apart, end on the fifth look', async ({ page }) => {
@@ -140,7 +140,7 @@ for (const [name, size] of [['desktop', { width: 1280, height: 900 }], ['phone',
       await expect.poll(() => rack(page), { timeout: 5000 }).toEqual({ count: 5, newest: `05${LOOKS[4]}` });
       await expect.poll(async () => (await shown(page)).i, { timeout: 3000 }).toBe(5);
       await expect.poll(async () => (await shown(page)).paused, { timeout: 3000 }).toBe(false);
-      await expect.poll(() => typed(page), { timeout: 10_000 }).toBe('Tied up man bun').catch(() => {});
+      await expect.poll(() => typed(page), { timeout: 10_000 }).toBe('tied up man bun').catch(() => {});
       expect(await page.locator(SEND).getAttribute('aria-label')).toMatch(/^Send: /);
     });
 
@@ -208,7 +208,7 @@ for (const [name, size] of [['desktop', { width: 1280, height: 900 }], ['phone',
       }
     });
 
-    test('keep: sent, Delivered, the blue bubble, and the slow clip of the cut turning; its streamer only ever goes forward and its dot comes away', async ({ page }) => {
+    test('keep: sent, Delivered, the blue bubble, and the slow clip of the cut turning; the celebration\'s lines only ever go forward', async ({ page }) => {
       await open(page);
       await turning(page);
       await page.locator(SEND).click();
@@ -217,12 +217,12 @@ for (const [name, size] of [['desktop', { width: 1280, height: 900 }], ['phone',
       await expect(stage(page)).toHaveAttribute('data-finale', '');
       await expect(stage(page)).toHaveAttribute('data-sent', '', { timeout: 5000 });
       if (size.width < 700) {
-        // On a phone the burst and its streamers are not drawn (they are in the markup, hidden).
-        expect(await page.locator('.reel-rays').evaluate((el) => getComputedStyle(el).display)).toBe('none');
+        // On a phone the celebration is not drawn (it is in the markup, hidden).
+        expect(await page.locator('.reel-accent').evaluate((el) => getComputedStyle(el).display)).toBe('none');
       } else {
-        // Sample the first streamer every frame for 2.6 s from the moment it is sent.
+        // Sample one of the pop's strokes (the first line after the orbit's four comets) every frame for 2.6 s from the moment it is sent.
         const samples = await page.evaluate(() => new Promise<{ off: number; dash: number[] }[]>((resolve) => {
-          const path = document.querySelector('.reel-wave path') as SVGPathElement;
+          const path = document.querySelectorAll('.reel-accent path')[4] as SVGPathElement;
           const out: { off: number; dash: number[] }[] = [];
           const began = performance.now();
           const frame = () => {
@@ -239,7 +239,9 @@ for (const [name, size] of [['desktop', { width: 1280, height: 900 }], ['phone',
           const was = edges(samples[i - 1]), now = edges(samples[i]);
           for (let k = 0; k < 3; k++) expect(now[k], `edge ${k} at frame ${i}`).toBeGreaterThanOrEqual(was[k] - 0.05);
         }
-        expect(samples[samples.length - 1].dash[1], 'the dot has come away').toBeGreaterThan(5);
+        // It comes to rest as a short pill: a piece of under a fifth of its path.
+        expect(samples[samples.length - 1].dash[0]).toBeGreaterThan(5);
+        expect(samples[samples.length - 1].dash[0]).toBeLessThan(20);
 
       }
 
@@ -259,24 +261,9 @@ for (const [name, size] of [['desktop', { width: 1280, height: 900 }], ['phone',
       expect(pills[0].type).toBe(pills[1].type);
       if (size.width < 768) expect(pills[0].height).toBeGreaterThanOrEqual(44);
       await expect(page.locator('.reel-finale__line')).toHaveText('Say hello to your token for success.');
-      await expect(page.locator('.reel-finale .reel-ray')).toHaveCount(4);
-      await expect(page.locator('.reel-finale .reel-wave')).toHaveCount(3);
-      await expect(page.locator('.reel-finale .reel-wave circle')).toHaveCount(0);
-      await expect(page.locator('.reel-finale .reel-wave path')).toHaveCount(3);
-      // Each streamer winds round its white stroke: a second copy of it is drawn behind the strokes,
-      // in step with the one in front (same dash pattern at the same moment), and both are masked.
-      await expect(page.locator('.reel-finale .reel-under path')).toHaveCount(3);
-      const copies = await page.evaluate(() => {
-        const dash = (el: Element) => { const css = getComputedStyle(el); return `${css.strokeDasharray} / ${css.strokeDashoffset} / ${css.opacity}`; };
-        const fronts = [...document.querySelectorAll('.reel-finale .reel-wave path')];
-        const backs = [...document.querySelectorAll('.reel-finale .reel-under path')];
-        return fronts.map((front, i) => ({
-          same: dash(front) === dash(backs[i]),
-          masked: [front, backs[i]].every((path) => !!path.parentElement!.getAttribute('mask')),
-          behind: !!(backs[i].compareDocumentPosition(document.querySelector('.reel-finale .reel-ray')!) & Node.DOCUMENT_POSITION_FOLLOWING),
-        }));
-      });
-      for (const copy of copies) expect(copy).toEqual({ same: true, masked: true, behind: true });
+      // The celebration is drawn on the line's last word, and the streamers it replaced are gone.
+      await expect(page.locator('.reel-finale .reel-finale__last svg.reel-accent')).toHaveCount(1);
+      await expect(page.locator('.reel-finale .reel-rays')).toHaveCount(0);
       // The slow clip of the kept cut (2.4 s for the first look) is on show and turning, slowed.
       await expect.poll(() => page.evaluate(() => {
         const slow = document.querySelector<HTMLVideoElement>('video.reel-clip[data-slow]')!;
@@ -327,3 +314,14 @@ for (const [name, size] of [['desktop', { width: 1280, height: 900 }], ['phone',
     });
   });
 }
+
+// The cue's lettering: IBM Plex Mono, chosen on 2026-12-02 (the switch that offered faces for it is gone).
+test('the "Press send" cue is set in IBM Plex Mono, and there is no switch for its face any more', async ({ page }) => {
+  await page.goto('/');
+  const cue = page.locator('.reel-cue--press');
+  await expect(cue).toBeAttached({ timeout: 25_000 });
+  // (next/font names the face after the family, and the stylesheet names the family itself as a fallback.)
+  await expect.poll(() => cue.evaluate((el) => getComputedStyle(el).fontFamily), { timeout: 25_000 }).toMatch(/Plex Mono/i);
+  expect(await cue.evaluate((el) => getComputedStyle(el).fontFamily)).not.toMatch(/JetBrains/i);
+  await expect(page.getByRole('group', { name: 'Press send font' })).toHaveCount(0);
+});
