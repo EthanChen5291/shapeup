@@ -59,3 +59,26 @@ describe('the story in a very large window', () => {
     expect(css.slice(at, css.indexOf('\n}\n', at))).toContain('.story__headline { font-size: clamp(2.8rem, 2.3vw, 4rem); }');
   });
 });
+
+describe('the view following the client down', () => {
+  it('lifts the thread as he is dragged (never lowers it), like the wavy edge', () => {
+    const rule = css.match(/\.story \.msg-thread \{ --lift: calc\(var\(--lift-at, 0\) \* ([\d.]+)em\); translate: 0 calc\(-1 \* var\(--lift\)\); \}/);
+    expect(rule).not.toBeNull();
+    const em = Number(rule![1]);
+    expect(em).toBeGreaterThan(0);
+    expect(em).toBeLessThan(4);
+  });
+
+  it('puts the client, the hand on him and his thought back down by as much, so the lift does not carry them', () => {
+    expect(css).toContain('.story .doodle--me { translate: 0 var(--lift, 0); }');
+  });
+
+  it('stretches the texts and the barber upwards from their feet as they go up, by how fast (only taller, never narrower), and never the client', () => {
+    const rule = css.match(/\.story \.msg-thread--doodles \.msg, \.story \.doodle--barber \{ --stretch: calc\(var\(--lift-stretch, 0\) \* ([\d.]+)\); scale: 1 calc\(1 \+ var\(--stretch\)\); \}/);
+    expect(rule).not.toBeNull();
+    expect(Number(rule![1])).toBeGreaterThan(0);
+    expect(Number(rule![1])).toBeLessThan(0.15);
+    expect(css).toContain('.story .msg-thread--doodles .msg { transform-origin: 50% 100%; }');
+    expect(css).not.toMatch(/\.doodle--me[^{]*\{[^}]*--lift-stretch/);
+  });
+});

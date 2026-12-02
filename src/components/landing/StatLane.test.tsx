@@ -42,7 +42,7 @@ const plainFigures = (c: HTMLElement) => {
   for (const figure of c.querySelectorAll('.statlane__figure')) expect(figure.children).toHaveLength(0); // just the words
 };
 /** Only the lane's own clock is faked: the frames are the stub above. */
-const fakeClock = () => vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+const fakeClock = () => vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
 const STEP_MS = 1000 / AUTO_STEPS_PER_SECOND;
 
 describe('StatLane', () => {
@@ -505,6 +505,21 @@ describe('StatLane', () => {
       pOf(c).forEach((p, i) => expect(p, `runner ${i} a second on`).toBeCloseTo(placed(SETTLE_STEP + AUTO_STEPS_PER_SECOND)[i], 9));
       tick(1);
       pOf(c).forEach((p, i) => expect(p, `runner ${i} a step later`).toBeCloseTo(placed(SETTLE_STEP + AUTO_STEPS_PER_SECOND + 1)[i], 9));
+    });
+
+    it('keeps one pace when the page is too busy for its ticks: the steps are the clock\'s, a missed tick is made up on the next', () => {
+      fakeClock();
+      const { container } = render(<StatLane still={false} walk={SETTLE_STEP} auto />);
+      const c = container as HTMLElement;
+      // A busy page: the clock runs on a second while no tick gets to run (the time passes, the timers do not).
+      act(() => { vi.setSystemTime(Date.now() + 1000); });
+      pOf(c).forEach((p, i) => expect(p, `runner ${i}, before a tick`).toBeCloseTo(placed(SETTLE_STEP)[i], 9));
+      // The next tick that runs (a step later) puts them where the clock says, a second of steps on
+      // (the fake clock reads whole milliseconds), not one step on.
+      act(() => { vi.advanceTimersToNextTimer(); });
+      const steps = Math.floor(Math.floor(1000 + STEP_MS) / STEP_MS);
+      expect(steps).toBeGreaterThanOrEqual(AUTO_STEPS_PER_SECOND);
+      pOf(c).forEach((p, i) => expect(p, `runner ${i}, after the first tick`).toBeCloseTo(placed(SETTLE_STEP + steps)[i], 9));
     });
 
     it('on its own time a walker changes foot on every second step (he goes nearly twice as fast as it did, and does not rock twice as fast)', () => {

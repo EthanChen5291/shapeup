@@ -1088,7 +1088,7 @@ html.dark .pill-tomato {
 /* Pinned while its extra scroll runs out (both set by the script); with reduced motion, not. */
 /* (A spacer after the pin, not padding: a pinned box can only travel inside its parent's
    content.) */
-.story[data-mode="scroll"]::after { content: ""; display: block; height: var(--story-extra, 740vh); }
+.story[data-mode="scroll"]::after { content: ""; display: block; height: var(--story-extra, 762vh); }
 .story[data-mode="scroll"] .story__pin { position: sticky; top: var(--pin-top, 12px); }
 /* (While the thread plays the lane is out of sight below the window: the script opens a gap
    above it, at the foot of the headline (not a margin on the lane: that would fold into the headline's own). And when the story is over, `settled`, it is unpinned for good and the script
@@ -1254,7 +1254,7 @@ html { --font-dmsans-real: var(--font-dmsans); }
    his body); it drags him the way --dx/--dy, down and to the left (--drag-a along it, --drag-o
    bowed to one side of it), and he leans as he goes (--drag-tilt, about the point he is held
    by); then it is scissors, which snip there: he bounces (data-cut) and his hair is the cut. */
-.doodle--me { --dx: -12em; --dy: 5.3em; --rx: 5.5em; --ry: 2.6em; --hold-x: 2.2em; --hold-y: 5.1em; --cursor: 1.8em; --ax: -1.7em; --ay: -0.5em; }
+.doodle--me { --dx: -12em; --dy: 5.3em; --rx: 5.5em; --ry: 2.6em; --hold-x: 2.2em; --hold-y: 5.1em; --cursor: 1.8em; --ax: -1.7em; --ay: -0.5em; --nx: -0.4em; --ny: 0.35em; }
 /* The two circles of his thought go as the hand starts to move him (data-gone): each shrinks
    away, slow to start, quick through the middle, slow at the end, in a handful of held poses
    like the rest (about sixteen a second), and is gone in under half a second, the nearer one
@@ -1331,11 +1331,15 @@ html { --font-dmsans-real: var(--font-dmsans); }
 .doodle__cursor {
   /* (The pointing hand's fingertip, a little left of the middle of its box and near its top, is on the point he is held by.) */
   position: absolute; left: calc(var(--hold-x) - var(--cursor) * 0.44); top: calc(var(--hold-y) - var(--cursor) * 0.1); width: var(--cursor); height: var(--cursor); z-index: 4; display: block;
-  /* Its way in (--hand-a of --rx/--ry left to come, bowed by --hand-o), and, after the cut, its
-     small move off him before the thumbs-up (--aside-a along --ax/--ay, bowed by --aside-o). */
+  /* Its way in (--hand-a of --rx/--ry left to come, bowed by --hand-o); let go of him, its nudge
+     left and down before it is scissors (--nudge-a along --nx/--ny, bowed by --nudge-o); and,
+     after the cut, its small move off him before the thumbs-up (--aside-a along --ax/--ay, bowed
+     by --aside-o). The move off takes the nudge back as it goes, so the thumb ends where it did. */
+  --nudge-x: calc(var(--nudge-a, 0) * var(--nx, 0em) + var(--nudge-o, 0) * var(--ny, 0em));
+  --nudge-y: calc(var(--nudge-a, 0) * var(--ny, 0em) - var(--nudge-o, 0) * var(--nx, 0em));
   translate:
-    calc(var(--hand-a, 0) * var(--rx) + var(--hand-o, 0) * var(--ry) + var(--aside-a, 0) * var(--ax) + var(--aside-o, 0) * var(--ay))
-    calc(var(--hand-a, 0) * var(--ry) - var(--hand-o, 0) * var(--rx) + var(--aside-a, 0) * var(--ay) - var(--aside-o, 0) * var(--ax));
+    calc(var(--hand-a, 0) * var(--rx) + var(--hand-o, 0) * var(--ry) + (1 - var(--aside-a, 0)) * var(--nudge-x) + var(--aside-a, 0) * var(--ax) + var(--aside-o, 0) * var(--ay))
+    calc(var(--hand-a, 0) * var(--ry) - var(--hand-o, 0) * var(--rx) + (1 - var(--aside-a, 0)) * var(--nudge-y) + var(--aside-a, 0) * var(--ay) - var(--aside-o, 0) * var(--ax));
 }
 .cursor { position: absolute; inset: 0; display: block; visibility: hidden; }
 /* (The scissors are shown a size larger than the hands; the thumbs-up drawing fills its frame, so it needs no more than its box.) */
@@ -1389,7 +1393,7 @@ html { --font-dmsans-real: var(--font-dmsans); }
   /* (Its way there crosses the corner of the reply: it goes behind the texts, not over their
      words. He and the cursor are above both.) */
   .msg-thread--doodles .msg-row { position: relative; z-index: 1; }
-  .doodle--me { --dx: -2em; --dy: 7.9em; --rx: 3em; --ry: 2em; --hold-x: 5.5em; --hold-y: 3.45em; --cursor: 1.45em; --ax: -1.4em; --ay: -0.4em; }
+  .doodle--me { --dx: -2em; --dy: 7.9em; --rx: 3em; --ry: 2em; --hold-x: 5.5em; --hold-y: 3.45em; --cursor: 1.45em; --ax: -1.4em; --ay: -0.4em; --nx: -0.32em; --ny: 0.28em; }
   .doodle__drag .doodle__who { transform-origin: 1.8em 3.05em; }
   .doodle--barber { right: auto; left: 0; bottom: auto; top: 100%; width: 7.4em; height: 4.2em; margin: -0.3em 0 0; }
   .doodle--barber .doodle__who { right: auto; left: 0; }
@@ -1699,19 +1703,38 @@ html { --font-dmsans-real: var(--font-dmsans); }
    not fade then. It is held from the moment its top is just above the window, so the change is not seen.) */
 .problem-band[data-wave-held] > .wave-cut:not(.wave-cut--flip) { -webkit-mask: none; mask: none; }
 /* As the client is dragged down (--follow, 0 to 1: lib/doodleStory's followAt) the view follows
-   him: the edge goes up and out of the window (its height and its shadow's), and the thread comes
-   down a little, all of it, as if it had come down with him. Both by the scroll, so both ways. */
+   him: the edge goes up and out of the window (its height and its shadow's), and the thread goes
+   up a little with it (by --lift-at, lib/doodleStory's liftAt: done a little sooner), all of it, the way the world goes up past a view that is following him
+   down (not down with him). Both by the scroll, so both ways. */
 .problem-band > .wave-cut:not(.wave-cut--flip) { translate: 0 calc(-1 * var(--reach) - var(--follow, 0) * (var(--wave-h) + 24px)); }
-.story .msg-thread { translate: 0 calc(var(--follow, 0) * 0.45em); }
+/* (Not the client: he, the hand on him and his thought are in the thread, and are put back down by
+   as much, so only the hand's drag moves them.) */
+.story .msg-thread { --lift: calc(var(--lift-at, 0) * 2.9em); translate: 0 calc(-1 * var(--lift)); }
+.story .doodle--me { translate: 0 var(--lift, 0); }
+/* And as it goes up it stretches, a little, upwards from its foot, as something falling does, so
+   it reads as going down the page (--lift-stretch, lib/doodleStory's liftStretch: by how fast it
+   is going; none at rest). The texts and the barber each, not the thread: the client is in it.
+   (The bubbles, not their rows: the rows' pop-in holds their scale.) */
+.story .msg-thread--doodles .msg, .story .doodle--barber { --stretch: calc(var(--lift-stretch, 0) * 0.07); scale: 1 calc(1 + var(--stretch)); }
+.story .msg-thread--doodles .msg { transform-origin: 50% 100%; }
+.story .doodle--barber { transform-origin: 50% 100%; }
 /* Before the story's script is up (a page scrolled straight down after a reload, before it has
    loaded) nothing tells the edge where to be held, and it would scroll away with the paper and
    jump back when the script came. So until the story is ready the stylesheet holds it at the
    window's top itself (only where there is a script to come), and on the story's first reading
    it glides from there to where the story holds it (data-wave-easing, set for that moment). */
+/* (Not on a reload that will find the story already played out: html[data-story-past], set as
+   the HTML is read by ProblemStory's STORY_PAST_SCRIPT. There the story is not pinned, and an
+   edge held in the window would only vanish when the script came.) */
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .problem-band:has(.story[data-mode="scroll"]:not([data-ready])) > .wave-cut:not(.wave-cut--flip) { top: 0px; }
+  html:not([data-story-past]) .problem-band:has(.story[data-mode="scroll"]:not([data-ready])) > .wave-cut:not(.wave-cut--flip) { top: 0px; }
 }
-.problem-band[data-wave-easing] > .wave-cut:not(.wave-cut--flip) { transition: top 400ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.problem-band > .wave-cut:not(.wave-cut--flip) { transition: opacity 220ms ease; }
+.problem-band[data-wave-easing] > .wave-cut:not(.wave-cut--flip) { transition: top 400ms cubic-bezier(0.2, 0.8, 0.2, 1), translate 400ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+/* (With the page already where the client is dragged or further, the edge is on its way out of
+   the window: it fades where the stylesheet held it, and only once it is quite gone (the move
+   waits a little past the fade) goes to where it belongs; it fades back in there, if any of it is in the window, as the moment ends.) */
+.problem-band[data-wave-fading] > .wave-cut:not(.wave-cut--flip) { opacity: 0; transition: opacity 160ms ease, top 0s 200ms, translate 0s 200ms; }
 .problem[data-ground="sky"] { padding-top: 72px; --pb-ink: #10243c; }
 .problem[data-ground="sky"] .msg-thread { --msg-grey: #fff; }
 

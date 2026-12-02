@@ -103,15 +103,29 @@ export default function StatLane({ still, walk, auto = false, text = 'plate', li
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);
   // Left to itself, the lane counts its own steps on top of the scroll's (only while it is on screen).
+  // They are counted by the clock, not by ticks: a tick the page was too busy for (it is, just as
+  // the lane takes over, while the page is still being scrolled and the story read on every scroll)
+  // is made up on the next, so they walk at one pace, not slowly at first and then at full speed.
   const [own, setOwn] = useState(0);
+  const ownRef = useRef(0);
   useEffect(() => {
     if (!auto || still) return;
+    const stepMs = 1000 / AUTO_STEPS_PER_SECOND;
     let timer = 0;
-    const start = () => { if (!timer) timer = window.setInterval(() => setOwn((n) => n + 1), 1000 / AUTO_STEPS_PER_SECOND); };
+    const start = () => {
+      if (timer) return;
+      // (Back on screen it goes on from the steps it had: the clock is counted from as long ago as they took.)
+      const from = Date.now() - ownRef.current * stepMs;
+      // (A step a tick, or as many as the clock says have gone if that is more.)
+      timer = window.setInterval(() => {
+        ownRef.current = Math.max(ownRef.current + 1, Math.floor((Date.now() - from) / stepMs));
+        setOwn(ownRef.current);
+      }, stepMs);
+    };
     const stop = () => { window.clearInterval(timer); timer = 0; };
     // (When it stops being left to itself, scrolled back before the story let go, its own steps go
     // with it: the scroll has them again from where it has them.)
-    const end = () => { stop(); setOwn(0); };
+    const end = () => { stop(); ownRef.current = 0; setOwn(0); };
     if (typeof IntersectionObserver === 'undefined' || !ref.current) { start(); return end; }
     const io = new IntersectionObserver(([entry]) => (entry.isIntersecting ? start() : stop()));
     io.observe(ref.current);

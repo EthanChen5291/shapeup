@@ -3,9 +3,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   followAt,
+  liftAt,
+  liftStretch,
+  FLOAT_DELAY,
+  LIFT_SHARE,
   GLOOM_AT, GLOOM_WAIT_MS, gloomy,
   AUTO_STEPS_PER_SECOND, CROSS_STEPS, CURSOR_GONE, DRAG, DROP_AT, FIRST_PASSIVE_GROUP, FLOAT, FLOAT_BOW, GRAB_AT, GROUP_GAP, PASSER_AHEAD, PASSER_EVERY, PASSIVE_FACT_EVERY, PASSIVE_GROUP_GAP, HAND_COMES, MEMBER_GAP, RISE_AT, RISE_SPEED, SCISSORS_AT, SECOND_WAIT, SETTLE_STEP, SHINE_AT, SNIP_AT, STEPS_ASIDE, THIRD_WAIT, THUMB_AT, STEPS_PER_SCREEN, STORY_BEATS, STORY_SCREENS,
-  cursorAt, dragAt, factBringer, factWipes, groupStart, passerBehind, passerStart, handComing, shining, snipped, stepAside, storyStage, storyTime, thoughtFloat, thoughtGone, walkStep, walkerAt, wiperAt, SETTLE_HOLD_STEPS,
+  cursorAt, dragAt, nudgeAt, NUDGE, factBringer, factWipes, groupStart, passerBehind, passerStart, handComing, shining, snipped, stepAside, storyStage, storyTime, thoughtFloat, thoughtGone, walkStep, walkerAt, wiperAt, SETTLE_HOLD_STEPS,
   SECOND_LATE, SIGN_ACROSS, secondPace, setsOut,
 } from './doodleStory';
 import { LANE_GROUPS } from '@/data/landingRunners';
@@ -91,17 +95,19 @@ describe('the order of the story', () => {
     for (let i = 1; i < order.length; i++) expect(order[i], `step ${i}`).toBeGreaterThan(order[i - 1]);
     expect(HAND_COMES[0]).toBeLessThan(GRAB_AT);
   });
-  it('the cursor goes just before the rise: 5.25 screens in, the rise at 5.3, 15% less scroll from the thumbs-up to the rise than before (1.16 screens, now 0.99)', () => {
-    expect(CURSOR_GONE * STORY_SCREENS).toBeCloseTo(5.25, 9);
-    expect(RISE_AT * STORY_SCREENS).toBeCloseTo(5.3, 9);
+  it('the cursor goes just before the rise: 5.47 screens in, the rise at 5.52, 15% less scroll from the thumbs-up to the rise than before (1.16 screens, now 0.99)', () => {
+    expect(CURSOR_GONE * STORY_SCREENS).toBeCloseTo(5.47, 9);
+    expect(RISE_AT * STORY_SCREENS).toBeCloseTo(5.52, 9);
     expect((RISE_AT - THUMB_AT) * STORY_SCREENS).toBeCloseTo(1.16 * 0.85, 1);
     expect((CURSOR_GONE - SHINE_AT) * STORY_SCREENS).toBeCloseTo(0.72, 9);
     expect(cursorAt(RISE_AT)).toBe('thumb'); // the thumb is still up as the story goes up the window
   });
-  it('the story is 7.4 window heights long: 1.68 less than it was (the scroll the second and third facts used to take, less the longer hold on the first)', () => {
-    expect(STORY_SCREENS).toBe(7.4);
-    // (The lane used to take over at the third group, 183 steps in, and be held 16; now at the client, 63, and held SETTLE_HOLD_STEPS.)
-    expect(9.08 - STORY_SCREENS).toBeCloseTo((183 + 16 - SETTLE_STEP - SETTLE_HOLD_STEPS) / STEPS_PER_SCREEN, 1);
+  it('the story is 7.62 window heights long: 1.68 less than it was (the scroll the second and third facts used to take, less the longer hold on the first), and 0.22 more for the longer waits around the move aside', () => {
+    expect(STORY_SCREENS).toBe(7.62);
+    // (The lane used to take over at the third group, 183 steps in, and be held 16; then at the client, 63, and held 30.
+    // The hold has since grown to SETTLE_HOLD_STEPS inside the slack the story already had, so its length did not change.)
+    expect(9.08 + 0.22 - STORY_SCREENS).toBeCloseTo((183 + 16 - SETTLE_STEP - 30) / STEPS_PER_SCREEN, 1);
+    expect(SETTLE_HOLD_STEPS).toBeGreaterThan(30);
     // The stylesheet holds the page that tall before the script has run (its fallback for --story-extra).
     expect(readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8')).toContain(`height: var(--story-extra, ${Math.round(STORY_SCREENS * 100)}vh);`);
   });
@@ -461,9 +467,9 @@ describe('factWipes', () => {
 });
 
 describe('SETTLE_HOLD_STEPS', () => {
-  it('is a pause on the first fact that can be felt: about half a screen of scroll (a quarter less than the 40 steps it was)', () => {
-    expect(SETTLE_HOLD_STEPS).toBe(30);
-    expect(SETTLE_HOLD_STEPS / 40).toBe(0.75);
+  it('is a pause on the first fact that can be felt: about half a screen of scroll (15% more than the 30 steps it was, to a whole step)', () => {
+    expect(SETTLE_HOLD_STEPS).toBe(35);
+    expect(SETTLE_HOLD_STEPS).toBe(Math.round(30 * 1.15));
     expect(SETTLE_HOLD_STEPS / STEPS_PER_SCREEN).toBeGreaterThan(0.4);
     expect(SETTLE_HOLD_STEPS / STEPS_PER_SCREEN).toBeLessThan(0.6);
   });
@@ -624,8 +630,9 @@ describe('the cut', () => {
 describe('the move aside before the thumbs-up', () => {
   it('comes a while after the cut and is done before the thumbs-up pops', () => {
     expect(STEPS_ASIDE[0]).toBeGreaterThan(SNIP_AT);
-    expect((STEPS_ASIDE[0] - SNIP_AT) * STORY_SCREENS).toBeCloseTo(0.43, 9); // the delay before it moves
-    expect((THUMB_AT - SNIP_AT) * STORY_SCREENS).toBeCloseTo(0.68, 9); // snip to thumbs-up: it was 0.52 (30% more)
+    expect((STEPS_ASIDE[0] - SNIP_AT) * STORY_SCREENS).toBeCloseTo(0.53, 9); // the delay before it moves (it was 0.43)
+    expect((THUMB_AT - STEPS_ASIDE[1]) * STORY_SCREENS).toBeCloseTo(0.15, 9); // still after its move before the thumbs-up (it was 0.03)
+    expect((THUMB_AT - SNIP_AT) * STORY_SCREENS).toBeCloseTo(0.9, 9); // snip to thumbs-up: it was 0.52, then 0.68
     expect(STEPS_ASIDE[1]).toBeGreaterThan(STEPS_ASIDE[0]);
     expect(THUMB_AT).toBeGreaterThan(STEPS_ASIDE[1]);
     expect(cursorAt(STEPS_ASIDE[1])).toBe('scissors'); // it moves as scissors, then is a thumbs-up
@@ -878,5 +885,57 @@ describe('followAt', () => {
     const mid = followAt((DRAG[0] + DRAG[1]) / 2 + step) - followAt((DRAG[0] + DRAG[1]) / 2);
     expect(followAt(DRAG[0] + step)).toBeLessThan(mid);
     expect(1 - followAt(DRAG[1] - step)).toBeLessThan(mid);
+  });
+});
+
+describe('liftAt', () => {
+  it('goes from 0 to 1 like followAt but quicker: ahead of it all the way, and done by LIFT_SHARE of the drag', () => {
+    expect(liftAt(DRAG[0])).toBe(0);
+    expect(liftAt(DRAG[0] + LIFT_SHARE * (DRAG[1] - DRAG[0]))).toBe(1);
+    expect(liftAt(DRAG[1])).toBe(1);
+    let last = 0;
+    for (let i = 1; i < 100; i++) {
+      const t = DRAG[0] + ((DRAG[1] - DRAG[0]) * i) / 100;
+      expect(liftAt(t)).toBeGreaterThanOrEqual(last);
+      expect(liftAt(t)).toBeGreaterThanOrEqual(followAt(t));
+      last = liftAt(t);
+    }
+  });
+});
+
+describe('nudgeAt', () => {
+  it('moves the hand a little after it lets go and is done before it is scissors: a hair past and back, on a slight arc', () => {
+    expect(NUDGE[0]).toBeGreaterThan(DROP_AT);
+    expect(NUDGE[1]).toBeLessThan(SCISSORS_AT);
+    expect(cursorAt((NUDGE[0] + NUDGE[1]) / 2)).toBe('hand');
+    expect(nudgeAt(NUDGE[0])).toEqual({ along: 0, off: 0 });
+    expect(nudgeAt(NUDGE[1]).along).toBeCloseTo(1, 6);
+    expect(nudgeAt(NUDGE[1]).off).toBeCloseTo(0, 6);
+    expect(nudgeAt(SNIP_AT)).toEqual(nudgeAt(NUDGE[1]));
+    const samples = Array.from({ length: 101 }, (_, i) => nudgeAt(NUDGE[0] + ((NUDGE[1] - NUDGE[0]) * i) / 100));
+    expect(Math.max(...samples.map((p) => p.along))).toBeGreaterThan(1);
+    expect(Math.max(...samples.map((p) => Math.abs(p.off)))).toBeGreaterThan(0.05);
+    expect(Math.max(...samples.map((p) => Math.abs(p.off)))).toBeLessThan(0.3);
+  });
+});
+
+describe('liftStretch', () => {
+  it('is none at rest, most when the lift is quickest, and back to none as it stops', () => {
+    const end = DRAG[0] + LIFT_SHARE * (DRAG[1] - DRAG[0]);
+    expect(liftStretch(DRAG[0] - 0.01)).toBe(0);
+    expect(liftStretch(DRAG[0])).toBe(0);
+    expect(liftStretch((DRAG[0] + end) / 2)).toBeCloseTo(1, 6);
+    expect(liftStretch(end)).toBe(0);
+    expect(liftStretch(DROP_AT)).toBe(0);
+    const third = DRAG[0] + (end - DRAG[0]) / 3;
+    expect(liftStretch(third)).toBeGreaterThan(0.3);
+    expect(liftStretch(third)).toBeLessThan(1);
+  });
+});
+
+describe('FLOAT_DELAY', () => {
+  it('has the thought set out after him by 0.084 of a screen (30% less than it was)', () => {
+    expect(FLOAT_DELAY).toBeCloseTo(0.084 / STORY_SCREENS, 9);
+    expect(FLOAT[0]).toBeCloseTo(DRAG[0] + FLOAT_DELAY, 9);
   });
 });

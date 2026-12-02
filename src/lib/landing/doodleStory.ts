@@ -7,7 +7,7 @@
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 /** How long the story stays pinned, in window heights of scroll. Every time below is a share of it. */
-export const STORY_SCREENS = 7.4;
+export const STORY_SCREENS = 7.62;
 /** A moment given in window heights of scroll past where the story pins, as a share of the story. */
 const at = (screens: number) => screens / STORY_SCREENS;
 const over = (from: number, to: number): [number, number] => [at(from), at(to)];
@@ -68,15 +68,20 @@ export const DROP_AT = at(2.99);
     0.54, and felt long) the cursor moves off him, a little to the left and a touch up (STEPS_ASIDE), and there it is
     a thumbs-up, held up to him. It stays up for a good half screen of scroll and goes at
     CURSOR_GONE, just before the story starts up the window to the lane. */
-/* (From the snip to the thumbs-up is 0.68 of a screen: it was 0.52, and felt short; the wait
-   before the cursor moves off him is what grew, to 0.43.) */
+/* (From the snip to the thumbs-up is 0.9 of a screen: it was 0.52, and felt short, then 0.68;
+   the wait before the cursor moves off him is what grew, to 0.43 and then 0.53, and the scissors
+   are now still a while after their move before they are the thumbs-up, 0.15 (it was 0.03). The
+   story grew by as much, 0.22, so all after the thumbs-up is as it was.) */
+/** Let go of him, the hand shifts a little to the left and down (NUDGE, a person settling it
+    before the cut, not a move anywhere) and it is there that it becomes the scissors. */
+export const NUDGE = over(3.02, 3.14);
 export const SCISSORS_AT = at(3.16);
 export const SNIP_AT = at(3.63);
-export const STEPS_ASIDE = over(4.06, 4.28);
-export const THUMB_AT = at(4.31);
+export const STEPS_ASIDE = over(4.16, 4.38);
+export const THUMB_AT = at(4.53);
 /* (And 0.3 of a screen more after the shine before anything goes up the window: 0.89 from the
    shine to the cursor going, which was 0.59.) */
-export const CURSOR_GONE = at(5.25);
+export const CURSOR_GONE = at(5.47);
 /** A little after the thumbs-up his thought catches the light (the stylesheet's doodle-shine), and
     the thumb is held up for 0.3 of a screen longer than it was so that there is time to see it. */
 export const SHINE_AT = THUMB_AT + at(0.22);
@@ -110,7 +115,9 @@ function reach(u: number, over: number, turn: number): number {
     drifts in beside him after (FLOAT); and it goes round by a wide bow of its own, to the other
     side of the straight way (FLOAT_BOW, a share of the way's length). `along`: how much of its
     way it has come, 0 to 1, slow to start and slow to arrive; `off`: how far to the side it is. */
-export const FLOAT: [number, number] = [DRAG[0] + at(0.12), DROP_AT + at(0.34)];
+/* (How long after him it sets out: 0.084 of a screen of scroll, which was 0.12 and felt slow.) */
+export const FLOAT_DELAY = at(0.084);
+export const FLOAT: [number, number] = [DRAG[0] + FLOAT_DELAY, DROP_AT + at(0.34)];
 export const FLOAT_BOW = 0.14;
 export function thoughtFloat(t: number): { along: number; off: number } {
   const u = within(t, FLOAT);
@@ -123,9 +130,25 @@ export function thoughtFloat(t: number): { along: number; off: number } {
 /** How far the view has followed him down while he is dragged, 0 to 1, over the DRAG times:
     slow to start, slow to arrive, and no further than all the way (it does not run past and come
     back as his drag does). As it goes the paper's wavy edge over the story goes up out of the
-    window, and the thread settles a little lower, as if it had all come down with him. */
+    window, and the thread goes up a little, as everything else does past a view following him down. */
 export function followAt(t: number): number {
   return glide(within(t, DRAG));
+}
+
+/** How far the thread has been lifted as he is dragged down, 0 to 1: like followAt, slow to start
+    and slow to arrive, but quicker, done by LIFT_SHARE of the drag (the rest of the drag it waits). */
+export const LIFT_SHARE = 0.85;
+const LIFT: [number, number] = [DRAG[0], DRAG[0] + LIFT_SHARE * (DRAG[1] - DRAG[0])];
+export function liftAt(t: number): number {
+  return glide(within(t, LIFT));
+}
+
+/** How stretched the thread is as it is lifted, 0 to 1: as quick as it is going up, by the same
+    least-jerk curve (0 at rest, 1 halfway, when it goes fastest). The stylesheet stretches it
+    upwards, as things falling are, so it looks to be going down the page while it goes up. */
+export function liftStretch(t: number): number {
+  const u = within(t, LIFT);
+  return 16 * u * u * (1 - u) * (1 - u);
 }
 
 /** Whether the client's thought (and its circles) has gone by time `t`: it goes, shrinking away,
@@ -148,6 +171,15 @@ export function handComing(t: number): { along: number; off: number } {
 export function stepAside(t: number): { along: number; off: number } {
   const done = reach(within(t, STEPS_ASIDE), 0.05, 0.8);
   return { along: done, off: 0.12 * Math.sin(Math.PI * Math.min(1, done)) };
+}
+
+/** Where the hand is on its little nudge before it is scissors: `along` it (0 to 1, a hair past
+    and back), and `off` to one side (a share of it: a slight arc, and not quite steady). */
+export function nudgeAt(t: number): { along: number; off: number } {
+  const u = within(t, NUDGE);
+  const along = reach(u, 0.08, 0.72);
+  const unsteady = Math.sin(Math.PI * u) * 0.04 * Math.sin(2 * Math.PI * 1.7 * u + 0.6);
+  return { along, off: 0.18 * Math.sin(Math.PI * Math.min(1, along)) + unsteady };
 }
 
 /** How fast `reach` is going at its quickest, for the lean below. */
@@ -199,7 +231,7 @@ export function snipped(t: number): boolean {
 /** From this time on the story goes up the window with the scroll, until the lane is in the
     middle of it and the thread has gone off the top: RISE_SPEED px up for each px scrolled (a
     little quicker than the page itself would go). */
-export const RISE_AT = at(5.3);
+export const RISE_AT = at(5.52);
 export const RISE_SPEED = 1.6;
 /** A walker takes this many steps for a window's height of scroll, and CROSS_STEPS to cross the window. */
 export const STEPS_PER_SCREEN = 62;
@@ -379,5 +411,5 @@ export const SETTLE_STEP = groupStart(0) + Math.round(CROSS_STEPS * SETTLE_ACROS
 /** And the page is held a little longer, this many steps of scroll (about half a screen),
     with the lane already on its own time, before the story lets go and the page scrolls on: a
     pause on the first fact, long enough to be felt. (It was 16, a quarter of a screen; the owner
-    asked for more, twice, and then for a quarter less: 40 became 30.) */
-export const SETTLE_HOLD_STEPS = 30;
+    asked for more, twice, then for a quarter less: 40 became 30; then for 15% more: 35.) */
+export const SETTLE_HOLD_STEPS = 35;

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 
-import ProblemStory, { REST_MS, STORY_SCROLL, WAVE_EASE_MS } from './ProblemStory';
+import ProblemStory, { REST_MS, STORY_PAST_SCRIPT, STORY_SCROLL, WAVE_EASE_MS } from './ProblemStory';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { GLOOM_WAIT_MS, GLOOM_AT, AUTO_STEPS_PER_SECOND, CROSS_STEPS, CURSOR_GONE, DRAG, DROP_AT, FLOAT, GRAB_AT, HAND_COMES, MEMBER_GAP, RISE_AT, RISE_SPEED, SCISSORS_AT, SETTLE_HOLD_STEPS, SETTLE_STEP, SNIP_AT, STEPS_PER_SCREEN, SHINE_AT, THUMB_AT, STORY_BEATS, STORY_SCREENS, groupStart, walkerAt, setsOut, wiperAt } from '@/lib/landing/doodleStory';
@@ -509,13 +509,18 @@ describe('ProblemStory', () => {
       expect(band.hasAttribute('data-wave-held')).toBe(false);
       at(0.3);
       expect(band.hasAttribute('data-wave-held')).toBe(true);
-      // As he is dragged down it follows him (--follow: the edge goes up out of the window, the thread comes down a little).
+      // As he is dragged down it follows him (--follow: the edge goes up out of the window, the thread goes up a little).
       const follow = () => band.style.getPropertyValue('--follow');
       at(DRAG[0] - 0.01);
       expect(follow()).toBe('0.0000');
       at((DRAG[0] + DRAG[1]) / 2);
       expect(Number(follow())).toBeGreaterThan(0.2);
       expect(Number(follow())).toBeLessThan(0.8);
+      // The thread's lift (--lift-at) is a little quicker: further along by the middle, done before the drag is.
+      const lift = () => Number(band.style.getPropertyValue('--lift-at'));
+      expect(lift()).toBeGreaterThan(Number(follow()));
+      at(DRAG[0] + 0.9 * (DRAG[1] - DRAG[0]));
+      expect(lift()).toBe(1);
       at(DROP_AT);
       expect(follow()).toBe('1.0000');
       at(RISE_AT);
@@ -530,6 +535,7 @@ describe('ProblemStory', () => {
       expect(wave()).toBe('');
       expect(band.hasAttribute('data-wave-held')).toBe(false);
       expect(follow()).toBe('');
+      expect(band.style.getPropertyValue('--lift-at')).toBe('');
       unmount();
     });
 
@@ -542,9 +548,47 @@ describe('ProblemStory', () => {
       expect(band.hasAttribute('data-wave-easing')).toBe(false);
       // The stylesheet's hold is for a story the script has not taken up yet, and the glide is shorter than the moment it is allowed.
       const css = readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8');
-      expect(css).toContain('.problem-band:has(.story[data-mode="scroll"]:not([data-ready])) > .wave-cut:not(.wave-cut--flip) { top: 0px; }');
+      expect(css).toContain('html:not([data-story-past]) .problem-band:has(.story[data-mode="scroll"]:not([data-ready])) > .wave-cut:not(.wave-cut--flip) { top: 0px; }');
       const ms = Number(css.match(/\[data-wave-easing\] > \.wave-cut:not\(\.wave-cut--flip\) \{ transition: top (\d+)ms/)![1]);
       expect(ms).toBeLessThan(WAVE_EASE_MS);
+    });
+
+    it('loaded where the client is being dragged or further (the edge on its way out of the window), fades the edge out and back instead of gliding it a long way', () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      top = PIN_TOP - ((DRAG[0] + DRAG[1]) / 2) * EXTRA; // mid-drag
+      const { container } = render(<div className="problem-band"><ProblemStory sent={SENT} received={RECEIVED} /></div>);
+      const band = container.querySelector<HTMLElement>('.problem-band')!;
+      expect(band.hasAttribute('data-wave-fading')).toBe(true);
+      expect(band.hasAttribute('data-wave-easing')).toBe(false);
+      act(() => { vi.advanceTimersByTime(WAVE_EASE_MS); });
+      expect(band.hasAttribute('data-wave-fading')).toBe(false);
+      const css = readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8');
+      // (It moves only once it has faded out: the jump to its place waits for the fade.)
+      const fade = css.match(/\[data-wave-fading\] > \.wave-cut:not\(\.wave-cut--flip\) \{ opacity: 0; transition: opacity (\d+)ms ease, top 0s (\d+)ms, translate 0s (\d+)ms; \}/)!;
+      expect(fade).not.toBeNull();
+      expect(Number(fade[2])).toBeGreaterThan(Number(fade[1])); // (a little past the fade: at its very end it can still just be seen)
+      expect(Number(fade[3])).toBeGreaterThan(Number(fade[1]));
+    });
+
+    it('marks, as the HTML is read, a reload that will find the story played out (so the stylesheet does not hold the edge for it), and clears the mark once its script is up', () => {
+      const html = document.documentElement;
+      const run = (type: string) => {
+        html.removeAttribute('data-story-past');
+        vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ type } as PerformanceNavigationTiming]);
+        new Function(STORY_PAST_SCRIPT)();
+        return html.hasAttribute('data-story-past');
+      };
+      sessionStorage.setItem('shapeup.story.past', '1');
+      expect(run('reload')).toBe(true);
+      expect(run('back_forward')).toBe(true);
+      expect(run('navigate')).toBe(false);
+      sessionStorage.removeItem('shapeup.story.past');
+      expect(run('reload')).toBe(false);
+      vi.restoreAllMocks();
+      // The story, once its script is up, takes the mark away (it has done its work).
+      html.setAttribute('data-story-past', '');
+      render(<ProblemStory sent={SENT} received={RECEIVED} />);
+      expect(html.hasAttribute('data-story-past')).toBe(false);
     });
 
     it('lets go of the wavy edge when it is taken off the page mid-story', () => {
