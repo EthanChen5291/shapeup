@@ -68,7 +68,7 @@ export default function BiometricConsentDialog({ onAccept, onCancel }: Biometric
         </div>
 
         <p className="font-sans text-[14px] text-[var(--char)] leading-relaxed">
-          We use your face photo to build your 3D haircut preview. When you edit a cut, we also check the result still looks like you, and keep only a match score. We never sell or share your face data.
+          We use your face photo to build your 3D haircut preview. When you edit a cut, we also check the result still looks like you, and keep only a match score. We never sell your face data. It only goes to the services that build your preview.
         </p>
 
         <ul className="font-sans text-[13px] text-[var(--smoke)] leading-relaxed list-none flex flex-col gap-2">

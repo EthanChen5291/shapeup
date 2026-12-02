@@ -635,4 +635,47 @@ describe('clipAngleAt', () => {
   it('undoes clipTimeAt: clipAngleAt(clipTimeAt(a)) is a, for a from 0 to 1', () => {
     for (const a of sweep(0, 1, 200)) expect(clipAngleAt(clipTimeAt(a))).toBeCloseTo(a, 2);
   });
+
+  // The head's speed through a clip, in turns per clip, over a short stretch of it.
+  const speedAt = (time: number, span = 0.005) => (clipAngleAt(Math.min(1, time + span)) - clipAngleAt(Math.max(0, time - span))) / (Math.min(1, time + span) - Math.max(0, time - span));
+  it('never stops at the face: the head is slowest there, and still a good part of its mean speed', () => {
+    const speeds = sweep(0, 1, 400).map((time) => speedAt(time));
+    const slowest = Math.min(...speeds);
+    expect(speedAt(0)).toBeCloseTo(slowest, 2);
+    expect(speedAt(1)).toBeCloseTo(slowest, 2);
+    expect(slowest).toBeGreaterThan(0.35); // of a mean speed of 1: a 1.2 s turn passes the face at over 100 degrees a second
+    expect(Math.max(...speeds) / slowest).toBeLessThan(6);
+  });
+  it('goes past the face in slow motion, at a steady pace: level over the tenth of the clip either side of it', () => {
+    const face = speedAt(0);
+    for (const time of [0.02, 0.05, 0.08, 0.1, 0.9, 0.92, 0.95, 0.98]) expect(speedAt(time) / face).toBeLessThan(1.06);
+  });
+  it('takes the half of the turn that faces the visitor 15% slower than the curve alone would, and the far side of the back as the curve has it', () => {
+    // The curve alone (speed 1 + 4·sin^4 over its own time): how long it spends on each part of the turn.
+    const steps = 20000;
+    const speed = Array.from({ length: steps }, (_, k) => 1 + 4 * Math.sin((Math.PI * (k + 0.5)) / steps) ** 4);
+    const whole = speed.reduce((sum, v) => sum + v, 0);
+    let turned = 0, front = 0, far = 0; // steps spent within a quarter turn of the face, and beyond three eighths
+    for (const v of speed) {
+      const angle = (turned + v / 2) / whole;
+      const off = Math.min(angle, 1 - angle);
+      if (off < 0.25) front += 1; else if (off > 0.375) far += 1;
+      turned += v;
+    }
+    // The clips, in the same unit: a clip is longer than the curve by what the slower front adds.
+    const clipFront = 2 * clipTimeAt(0.25);
+    const clipFar = clipTimeAt(0.625) - clipTimeAt(0.375);
+    const longer = (clipFront / clipFar) / ((front / 0.85) / far);
+    expect(longer).toBeCloseTo(1, 2);
+    // Which makes a turn of 82 frames out of the curve's 72 (1.2 s), to within half a frame.
+    const length = 72 * ((front / steps) / clipFront) / 0.85;
+    expect(Math.abs(length - 82)).toBeLessThan(0.5);
+  });
+  it('is quickest round the back of the head, and changes speed smoothly all the way (no sudden turn in the curve)', () => {
+    const speeds = sweep(0, 1, 400).map((time) => speedAt(time));
+    expect(speedAt(0.5)).toBeCloseTo(Math.max(...speeds), 2);
+    // From one moment to the next the speed never changes by more than a small share of its range.
+    const range = Math.max(...speeds) - Math.min(...speeds);
+    for (let k = 1; k < speeds.length; k++) expect(Math.abs(speeds[k] - speeds[k - 1])).toBeLessThan(range * 0.02);
+  });
 });

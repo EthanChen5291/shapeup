@@ -10,10 +10,6 @@ export const SETTINGS_STORAGE_KEY = 'shapeup_settings';
 // signed-out user can still have `theme: 'dark'` persisted in localStorage).
 export const LIGHT_ONLY_ROUTES: ReadonlySet<string> = new Set(['/', '/contact']);
 
-export function isTheme(v: unknown): v is Theme {
-  return v === 'light' || v === 'dark' || v === 'system';
-}
-
 /** Decide whether `<html>` should carry the `dark` class. Pure; shared by the
  * React effect and the pre-paint script (keep `THEME_INIT_SCRIPT` in sync). */
 export function resolveDark(theme: Theme, pathname: string, systemDark: boolean): boolean {

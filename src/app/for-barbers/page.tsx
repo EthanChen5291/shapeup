@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import '@/lib/preloadFraunces'; // this page's headline is set in the display serif: fetch it early here
 import ForBarbersPage from '@/components/ForBarbersPage';
 
 export const metadata: Metadata = {
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
     title: 'ShapeUp for barbers',
     description:
       'Free page for your clients, with a fitting room attached. Print the QR for your mirror.',
-    url: 'https://tryshapeup.cc/for-barbers',
+    url: '/for-barbers',
   },
 };
 

@@ -53,6 +53,21 @@ describe('isBlankFrame', () => {
     expect(isBlankFrame(data)).toBe(false);
   });
 
+  it('flags a frame with only a small glow in it: a few stray splats, about 2% of the picture', () => {
+    // (Seen on a real cut: the thumbnail was saved while almost nothing of the head was drawn.)
+    const data = frame(128, 128, (x, y) => {
+      const dx = x - 70, dy = y - 96, d2 = dx * dx + dy * dy;
+      return d2 < 10 * 10 ? [240 - d2, 225 - d2, 200 - d2, 255] : [0, 0, 0, 0];
+    });
+    expect(isBlankFrame(data, { stride: 1 })).toBe(true);
+    // A head a quarter of that frame's size, far from the camera, is still a picture (about 8%).
+    const small = frame(128, 128, (x, y) => {
+      const dx = x - 64, dy = y - 64;
+      return dx * dx + dy * dy < 21 * 21 ? [180 + dx, 140 + dy, 110, 255] : [0, 0, 0, 0];
+    });
+    expect(isBlankFrame(small, { stride: 1 })).toBe(false);
+  });
+
   it('still flags a frame where only a stray pixel or two is lit', () => {
     const data = frame(64, 64, (x, y) => (x === 3 && y === 3 ? [255, 255, 255, 255] : [0, 0, 0, 0]));
     expect(isBlankFrame(data, { stride: 1 })).toBe(true);

@@ -10,6 +10,7 @@ export default function DeleteMyDataPage() {
     <LegalShell
       title="Delete My Data"
       updated="2026-06-08"
+      path="/delete-my-data"
     >
       <p>
         Use this page to request deletion of your ShapeUp account and related app data. This flow is intended to remove

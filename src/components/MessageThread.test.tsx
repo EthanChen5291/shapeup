@@ -289,4 +289,21 @@ describe('MessageThread', () => {
       add.mockRestore();
     });
   });
+  it('the cursor is at the client\'s side while the story plays, and at the barber\'s once it is over (thumbBy): the same cursor, once, and nothing else moved', () => {
+    const playing = render(<MessageThread sent="a" received="b" doodles stage={8} cursor="thumb" cut />);
+    expect(playing.container.querySelectorAll('.doodle__cursor')).toHaveLength(1);
+    expect(playing.container.querySelector('.doodle--me .doodle__drag > .doodle__cursor')!.getAttribute('data-kind')).toBe('thumb');
+    expect(playing.container.querySelector('.doodle--barber .doodle__cursor')).toBeNull();
+    const others = (c: HTMLElement) => [...c.querySelectorAll('.doodle > *, .doodle__drag > *')].filter((el) => !el.classList.contains('doodle__cursor')).map((el) => el.className);
+    const before = others(playing.container as HTMLElement);
+    playing.unmount();
+    const over = render(<MessageThread sent="a" received="b" doodles stage={8} cursor="thumb" cut thumbBy="barber" />);
+    expect(over.container.querySelectorAll('.doodle__cursor')).toHaveLength(1);
+    const thumb = over.container.querySelector('.doodle--barber > .doodle__cursor')!;
+    expect(thumb.getAttribute('data-kind')).toBe('thumb');
+    expect(thumb.hasAttribute('data-left')).toBe(false);
+    expect(thumb.querySelectorAll('.cursor .boil')).toHaveLength(5); // every face, as at his side
+    expect(over.container.querySelector('.doodle--me .doodle__cursor')).toBeNull();
+    expect(others(over.container as HTMLElement)).toEqual(before);
+  });
 });

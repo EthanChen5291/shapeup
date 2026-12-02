@@ -6,9 +6,11 @@ import { useMutation } from 'convex/react';
 import { useUser, useClerk } from '@clerk/nextjs';
 import { api } from '@convex/_generated/api';
 import { BarberMascot, BouncyButton } from '@/components/AppUI';
+import { Wordmark } from '@/components/Wordmark';
 import { PricingPopup } from '@/components/PricingPopup';
 import { FREE_MODE } from '@/lib/freeMode';
 import { startCheckout } from '@/lib/checkout';
+import { useT, type TFunction } from '@/lib/i18n';
 
 /* Topics mirror convex/contact.ts CONTACT_TOPICS. Each one routes the message
    internally and tells the sender we know what they're here for. */
@@ -34,22 +36,24 @@ const QUICK_LINKS: { label: string; desc: string; href: string }[] = [
   { label: 'Privacy policy', desc: 'Exactly what we store, and what we never do with it.', href: '/privacy' },
 ];
 
-const FAQS: { q: string; a: React.ReactNode }[] = [
+// Answers are functions of `t` because the hook can't run at module level.
+const FAQS: { q: string; a: (t: TFunction) => React.ReactNode }[] = [
   {
     q: 'How fast will I hear back?',
-    a: <>We read everything and reply within <strong>3 business days</strong>.</>,
+    a: (t) => <>{t('We read everything and reply within')} <strong>{t('3 business days')}</strong>.</>,
   },
   {
     q: 'How do I delete my photo and data?',
-    a: <>Head to <Link href="/delete-my-data" className="contact-inline-link">delete my data</Link> to remove everything yourself, or message us with &ldquo;Privacy &amp; data&rdquo; selected and we&rsquo;ll handle it.</>,
+    a: (t) => <>{t('Head to')} <Link href="/delete-my-data" className="contact-inline-link">{t('delete my data')}</Link> {t('to remove everything yourself, or message us with')} &ldquo;{t('Privacy & data')}&rdquo; {t('selected and we’ll handle it.')}</>,
   },
   {
     q: 'Do you work with barbershops?',
-    a: <>We&rsquo;d love to. Choose &ldquo;Barbershop / partnership&rdquo; and tell us about your shop — we read every one of these personally.</>,
+    a: (t) => <>{t('We’d love to. Choose')} &ldquo;{t('Barbershop / partnership')}&rdquo; {t('and tell us about your shop — we read every one of these personally.')}</>,
   },
 ];
 
 export default function ContactPage() {
+  const t = useT();
   const submitMessage = useMutation(api.contact.submitMessage);
   const { isSignedIn } = useUser();
   const { openSignIn } = useClerk();
@@ -114,7 +118,7 @@ export default function ContactPage() {
       setStatus('done');
     } catch (err) {
       setStatus('error');
-      setErrorMsg(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      setErrorMsg(err instanceof Error ? err.message : t('Something went wrong. Please try again.'));
     }
   };
 
@@ -122,12 +126,10 @@ export default function ContactPage() {
     <main className="landing contact-page relative min-h-screen overflow-x-clip">
       <div className="relative contact-shell">
         {/* ── Nav ── mirrors the landing top bar. */}
-        <nav className="flex items-center justify-between" aria-label="Contact">
-          <Link href="/" className="flex items-center gap-2 group" style={{ textDecoration: 'none' }}>
+        <nav className="flex items-center justify-between" aria-label={t('Contact')}>
+          <Link href="/"className="flex items-center gap-2 group" style={{ textDecoration: 'none' }}>
             <div className="contact-mascot"><BarberMascot isStatic color="#2a201a" /></div>
-            <div className="type-chonk lp-logo-word" style={{ lineHeight: 1, color: 'var(--ink)' }}>
-              shape<em style={{ color: 'var(--tomato)' }}>up</em>
-            </div>
+            <Wordmark />
           </Link>
           <div className="contact-nav-links">
             {/* "how it works" lives on the landing page; drop it on small screens. */}
@@ -139,7 +141,7 @@ export default function ContactPage() {
               onMouseEnter={e => ((e.currentTarget as HTMLElement).style.opacity = '1')}
               onMouseLeave={e => ((e.currentTarget as HTMLElement).style.opacity = '0.7')}
             >
-              how it works
+              {t('how it works')}
             </Link>
             {!FREE_MODE && <span aria-hidden className="contact-nav-hide-sm" style={{ width: 1, height: 15, background: 'rgba(42,32,26,0.22)', flexShrink: 0 }} />}
             {!FREE_MODE && (
@@ -150,7 +152,7 @@ export default function ContactPage() {
                 onMouseEnter={e => ((e.currentTarget as HTMLElement).style.opacity = '1')}
                 onMouseLeave={e => ((e.currentTarget as HTMLElement).style.opacity = '0.7')}
               >
-                pricing
+                {t('pricing')}
               </button>
             )}
             <span aria-hidden style={{ width: 1, height: 15, background: 'rgba(42,32,26,0.22)', flexShrink: 0 }} />
@@ -161,7 +163,7 @@ export default function ContactPage() {
               className="nav-geist"
               style={{ textDecoration: 'none', color: 'var(--char)', fontSize: 16, fontWeight: 700, opacity: 1 }}
             >
-              contact us
+              {t('contact us')}
             </Link>
           </div>
           <BouncyButton
@@ -169,14 +171,14 @@ export default function ContactPage() {
             className="btn-tomato btn-lift-half nav-geist contact-dash"
             style={{ padding: '11px 22px', fontSize: 15, borderRadius: 10 }}
           >
-            dashboard
+            {t('dashboard')}
           </BouncyButton>
         </nav>
 
         {/* ── Header ── */}
         <header className="contact-header">
           <h1 className="type-chonk contact-title">
-            Contact Us
+            {t('Contact Us')}
           </h1>
         </header>
 
@@ -194,53 +196,53 @@ export default function ContactPage() {
                     <polyline points="20 6 9 17 4 12" />
                   </svg>
                 </div>
-                <h2 className="type-chonk" style={{ fontSize: 26, lineHeight: 1.15, color: 'var(--ink)', marginBottom: 10 }}>Message sent!</h2>
+                <h2 className="type-chonk" style={{ fontSize: 26, lineHeight: 1.15, color: 'var(--ink)', marginBottom: 10 }}>{t('Message sent!')}</h2>
                 <p className="landing-sub" style={{ fontSize: 15, color: 'var(--char)', lineHeight: 1.6, maxWidth: 360, margin: '0 auto' }}>
-                  Thanks, {name.trim().split(' ')[0] || 'friend'}. We&rsquo;ll reply to <strong>{email.trim()}</strong> within 3 business days.
+                  {t('Thanks, {name}. We’ll reply to', { name: name.trim().split(' ')[0] || t('friend') })} <strong>{email.trim()}</strong> {t('within 3 business days.')}
                 </p>
                 <Link href="/" className="contact-eyebrow" style={{ display: 'inline-block', marginTop: 24, marginBottom: 0, textDecoration: 'none' }}>
-                  ← back to home
+                  {t('← back to home')}
                 </Link>
               </div>
             ) : (
               <form onSubmit={handleSubmit} noValidate>
                 <h2 id="contact-form-heading" className="type-chonk contact-heading">
-                  Send us a note
+                  {t('Send us a note')}
                 </h2>
 
                 {/* Topic chips */}
                 <fieldset style={{ border: 0, padding: 0, margin: '0 0 24px', minWidth: 0 }}>
                   <legend className="contact-legend">
-                    What can we help with?
+                    {t('What can we help with?')}
                   </legend>
-                  <div className="contact-topic-grid" role="radiogroup" aria-label="What can we help with?">
-                    {TOPICS.map((t) => {
-                      const active = topic === t.id;
+                  <div className="contact-topic-grid" role="radiogroup" aria-label={t('What can we help with?')}>
+                    {TOPICS.map((tp) => {
+                      const active = topic === tp.id;
                       return (
                         <button
-                          key={t.id}
+                          key={tp.id}
                           type="button"
-                          onClick={() => setTopic(t.id)}
+                          onClick={() => setTopic(tp.id)}
                           role="radio"
                           aria-checked={active}
-                          title={t.hint}
+                          title={t(tp.hint)}
                           className="contact-topic-chip"
                           data-active={active}
                         >
-                          {t.label}
+                          {t(tp.label)}
                         </button>
                       );
                     })}
                   </div>
                   <p className="contact-topic-hint">
-                    {TOPICS.find((t) => t.id === topic)?.hint}
+                    {t(TOPICS.find((tp) => tp.id === topic)!.hint)}
                   </p>
                 </fieldset>
 
                 {/* Name + email */}
                 <div className="contact-field-row">
                   <label className="contact-field">
-                    <span className="contact-label">Your name</span>
+                    <span className="contact-label">{t('Your name')}</span>
                     <input
                       type="text"
                       value={name}
@@ -248,12 +250,12 @@ export default function ContactPage() {
                       required
                       autoComplete="name"
                       maxLength={120}
-                      placeholder="Jane Doe"
+                      placeholder={t('Jane Doe')}
                       className="contact-input"
                     />
                   </label>
                   <label className="contact-field">
-                    <span className="contact-label">Email</span>
+                    <span className="contact-label">{t('Email')}</span>
                     <input
                       type="email"
                       value={email}
@@ -269,14 +271,14 @@ export default function ContactPage() {
 
                 {/* Message */}
                 <label className="contact-field" style={{ marginTop: 16 }}>
-                  <span className="contact-label">Message</span>
+                  <span className="contact-label">{t('Message')}</span>
                   <textarea
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     required
                     rows={5}
                     maxLength={4000}
-                    placeholder="How can we help? Please include any details that will help us respond."
+                    placeholder={t('How can we help? Please include any details that will help us respond.')}
                     className="contact-input"
                     style={{ resize: 'vertical', minHeight: 120 }}
                   />
@@ -308,7 +310,7 @@ export default function ContactPage() {
                   // Quiet hover (.contact-submit): a 1px lift + soft shadow, not the hero bounce.
                   className="btn-tomato contact-submit"
                 >
-                  {status === 'loading' ? 'Sending…' : 'Send message →'}
+                  {status === 'loading' ? t('Sending…') : t('Send message →')}
                 </button>
               </form>
             )}
@@ -319,7 +321,7 @@ export default function ContactPage() {
             {/* Direct channels */}
             <div className="contact-card contact-channels">
               <p className="contact-eyebrow">
-                prefer to reach out directly?
+                {t('prefer to reach out directly?')}
               </p>
 
               <a href="mailto:shapeup.ai@gmail.com" className="contact-channel">
@@ -330,7 +332,7 @@ export default function ContactPage() {
                   </svg>
                 </span>
                 <span>
-                  <span className="contact-channel-label">Email Me</span>
+                  <span className="contact-channel-label">{t('Email Me')}</span>
                   <span className="contact-channel-value">shapeup.ai@gmail.com</span>
                 </span>
               </a>
@@ -344,7 +346,7 @@ export default function ContactPage() {
                   </svg>
                 </span>
                 <span>
-                  <span className="contact-channel-label">DM us on Instagram</span>
+                  <span className="contact-channel-label">{t('DM us on Instagram')}</span>
                   <span className="contact-channel-value">@tryshapeup</span>
                 </span>
               </a>
@@ -352,7 +354,7 @@ export default function ContactPage() {
               <div className="contact-channels-foot">
                 <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#3fae6a', boxShadow: '0 0 0 3px rgba(63,174,106,0.22)', flexShrink: 0 }} />
                 <span className="contact-channels-note">
-                  Typically replies within 3 business days.
+                  {t('Typically replies within 3 business days.')}
                 </span>
               </div>
             </div>
@@ -360,14 +362,14 @@ export default function ContactPage() {
             {/* Quick links — self-serve common reasons */}
             <div className="contact-card">
               <p className="contact-eyebrow contact-eyebrow--accent">
-                maybe this helps faster
+                {t('maybe this helps faster')}
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 {QUICK_LINKS.map((l) => (
                   <Link key={l.href + l.label} href={l.href} className="contact-quick-link">
                     <span>
-                      <span className="contact-quick-label">{l.label}</span>
-                      <span className="contact-quick-desc">{l.desc}</span>
+                      <span className="contact-quick-label">{t(l.label)}</span>
+                      <span className="contact-quick-desc">{t(l.desc)}</span>
                     </span>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="contact-quick-arrow" aria-hidden>
                       <line x1="5" y1="12" x2="19" y2="12" />
@@ -379,8 +381,8 @@ export default function ContactPage() {
                 {!FREE_MODE && (
                 <button type="button" onClick={() => setShowPricing(true)} className="contact-quick-link" style={{ background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', width: 'calc(100% + 24px)', font: 'inherit' }}>
                   <span>
-                    <span className="contact-quick-label">Pricing &amp; plans</span>
-                    <span className="contact-quick-desc">What a scan costs and what each plan includes.</span>
+                    <span className="contact-quick-label">{t('Pricing & plans')}</span>
+                    <span className="contact-quick-desc">{t('What a scan costs and what each plan includes.')}</span>
                   </span>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="contact-quick-arrow" aria-hidden>
                     <line x1="5" y1="12" x2="19" y2="12" />
@@ -396,7 +398,7 @@ export default function ContactPage() {
         {/* ── FAQ ── */}
         <section aria-labelledby="contact-faq-heading" style={{ maxWidth: 720, margin: '72px auto 0' }}>
           <h2 id="contact-faq-heading" className="type-chonk" style={{ fontSize: 'clamp(1.6rem, 3vw, 2.1rem)', textAlign: 'center', color: 'var(--ink)', marginBottom: 24 }}>
-            <em style={{ color: 'var(--tomato)' }}>FAQ</em>
+            <em style={{ color: 'var(--tomato)' }}>{t('FAQ')}</em>
           </h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {FAQS.map((item, i) => {
@@ -409,7 +411,7 @@ export default function ContactPage() {
                     aria-expanded={open}
                     className="contact-faq-q"
                   >
-                    <span className="landing-sub" style={{ fontWeight: 600, fontSize: 16, color: 'var(--ink)' }}>{item.q}</span>
+                    <span className="landing-sub" style={{ fontWeight: 600, fontSize: 16, color: 'var(--ink)' }}>{t(item.q)}</span>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--tomato)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flexShrink: 0, transform: open ? 'rotate(45deg)' : 'none', transition: 'transform 220ms cubic-bezier(.2,.85,.2,1)' }}>
                       <line x1="12" y1="5" x2="12" y2="19" />
                       <line x1="5" y1="12" x2="19" y2="12" />
@@ -418,7 +420,7 @@ export default function ContactPage() {
                   <div className="contact-faq-a" data-open={open}>
                     <div>
                       <p className="landing-sub" style={{ fontSize: 15, color: 'var(--char)', lineHeight: 1.65, padding: '0 24px 20px', margin: 0 }}>
-                        {item.a}
+                        {item.a(t)}
                       </p>
                     </div>
                   </div>

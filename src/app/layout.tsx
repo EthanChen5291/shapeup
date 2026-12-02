@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
+import { SITE_URL } from '@/lib/site';
 import { ClerkProvider } from '@clerk/nextjs';
-import { Fraunces, DM_Sans, Geist, Hanken_Grotesk, JetBrains_Mono, Montserrat } from 'next/font/google';
+import { Fraunces, DM_Sans, Geist, Hanken_Grotesk, JetBrains_Mono, Montserrat, Overpass } from 'next/font/google';
 import { ConvexClerkProvider } from '@/components/ConvexClerkProvider';
 import { PostHogProvider } from '@/components/PostHogProvider';
 import { GhostHandoffProvider } from '@/components/GhostHandoff';
@@ -10,12 +11,16 @@ import './globals.css';
 
 const clerkPublishableKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
 
+// Not preloaded from here: that would fetch its two heavy files first on every route, the
+// landing page included, which opens on other faces. The routes that open on this serif
+// preload it themselves (lib/preloadFraunces, imported by their layouts).
 const fraunces = Fraunces({
   subsets: ['latin'],
   variable: '--font-fraunces',
   style: ['normal', 'italic'],
   axes: ['SOFT', 'WONK', 'opsz'],
   display: 'swap',
+  preload: false,
 });
 
 // Variable font (no fixed weights), like the faces below: one file for every weight the app uses
@@ -50,6 +55,10 @@ const geist = Geist({
 });
 
 // The sign-in card's face (components/SignUpWidget), wherever the card appears. Variable font.
+// The lettering on the landing's signs (the lane's facts): the open reading of the US highway signs' alphabet.
+// (Not preloaded: the signs are several screens down the landing page, and the browser fetches
+// the face as soon as the page is laid out anyway, without holding up what is on screen first.)
+const overpass = Overpass({ subsets: ['latin'], weight: ['800', '900'], variable: '--font-overpass', display: 'swap', preload: false });
 const hanken = Hanken_Grotesk({
   subsets: ['latin'],
   variable: '--font-hanken',
@@ -57,22 +66,26 @@ const hanken = Hanken_Grotesk({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://tryshapeup.cc'),
+  // (www: the bare domain redirects there, so links and previews should name it.)
+  metadataBase: new URL(SITE_URL),
+  // (The tab says the name and no more. Other pages put theirs before it: "Pricing | ShapeUp".)
   title: 'ShapeUp',
   description: 'An AI barber. Your sharpest cut yet.',
+  alternates: { canonical: './' },
   openGraph: {
     type: 'website',
     title: 'ShapeUp',
     description: 'An AI barber. Your sharpest cut yet.',
-    url: 'https://tryshapeup.cc',
+    url: './',
     siteName: 'ShapeUp',
-    images: [{ url: '/shapeup_logo.png', width: 1200, height: 630, alt: 'ShapeUp' }],
+    // The share card (public/og.jpg, 1200x630: the landing's headline beside the hero's head).
+    images: [{ url: '/og.jpg', width: 1200, height: 630, alt: 'ShapeUp: test-drive your next cut.' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'ShapeUp',
     description: 'An AI barber. Your sharpest cut yet.',
-    images: ['/shapeup_logo.png'],
+    images: ['/og.jpg'],
   },
 };
 
@@ -95,7 +108,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       signInFallbackRedirectUrl="/dashboard"
       signUpFallbackRedirectUrl="/dashboard"
     >
-      <html lang="en" className={`${fraunces.variable} ${dmSans.variable} ${jetbrains.variable} ${montserrat.variable} ${geist.variable} ${hanken.variable}`} suppressHydrationWarning>
+      <html lang="en" className={`${fraunces.variable} ${dmSans.variable} ${jetbrains.variable} ${montserrat.variable} ${geist.variable} ${hanken.variable} ${overpass.variable}`} suppressHydrationWarning>
         <head>
           {/* Apply the stored (or default dark) theme before first paint so app routes never flash light. */}
           <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />

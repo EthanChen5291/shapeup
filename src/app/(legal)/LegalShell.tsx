@@ -1,53 +1,72 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { Wordmark } from '@/components/Wordmark';
+
+// The page every legal document is set on (and Delete my data): the landing page's paper and
+// type (legal.css beside this file; not main.landing itself, which is the landing's own scroll and
+// motion rules too), one column of text, the date under the title, and
+// at the foot the same five links the landing page's footer has, so a reader can go from one
+// to the next. Nothing else: no cards, no sidebar.
+
+/** The landing footer's legal links, in its order. */
+export const LEGAL_LINKS = [
+  { href: '/privacy', label: 'Privacy' },
+  { href: '/terms', label: 'Terms' },
+  { href: '/biometric-notice', label: 'Biometric notice' },
+  { href: '/delete-my-data', label: 'Delete my data' },
+  { href: '/contact', label: 'Contact' },
+];
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** '2026-12-01' written out: 'December 1, 2026'. */
+export function longDate(iso: string): string {
+  const [y, m, d] = iso.split('-');
+  return `${MONTHS[parseInt(m, 10) - 1]} ${parseInt(d, 10)}, ${y}`;
+}
 
 export function LegalShell({
   title,
   updated,
+  path,
   children,
 }: {
   title: string;
+  /** The day the page last changed, as YYYY-MM-DD. */
   updated: string;
+  /** This page's own path ('/privacy'), marked in the links at the foot. */
+  path?: string;
   children: ReactNode;
 }) {
-  const [y, m, d] = updated.split('-');
-  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-  const formattedDate = `${months[parseInt(m, 10) - 1]} ${parseInt(d, 10)}, ${y}`;
-
   return (
-    <main className="min-h-screen bg-[var(--biscuit)] text-[var(--ink)]">
-      {/* Nav */}
-      <nav className="mx-auto flex w-full max-w-3xl items-center justify-between px-5 py-6" aria-label="Legal">
-        <Link href="/" className="font-display italic text-2xl text-[var(--ink)] hover:opacity-70 transition-opacity">
-          ShapeUp
-        </Link>
-        <Link href="/privacy" className="font-mono text-xs uppercase tracking-widest text-[var(--smoke)] hover:text-[var(--char)] transition-colors">
-          Trust center
-        </Link>
-      </nav>
+    <main className="legal-page">
+      <div className="legal-shell">
+        <nav className="legal-nav" aria-label="ShapeUp">
+          <Link href="/" className="legal-nav__home" aria-label="ShapeUp home">
+            <Wordmark size={24} />
+          </Link>
+          <Link href="/contact" className="legal-nav__link">Contact</Link>
+        </nav>
 
-      <article className="mx-auto w-full max-w-3xl px-5 pb-20">
-        {/* Title block */}
-        <header className="mb-5 rounded-xl border border-[rgba(42,32,26,0.12)] bg-[var(--cream)] px-7 py-6">
-          <p className="font-mono text-xs uppercase tracking-widest text-[var(--smoke)] mb-3">Legal</p>
-          <h1 className="font-display text-4xl italic leading-tight md:text-5xl">{title}</h1>
-          <p className="mt-3 font-sans text-xs text-[var(--smoke)] flex items-center gap-1.5">
-            <span className="inline-block w-1 h-1 rounded-full bg-[var(--smoke)] opacity-60" />
-            Last updated {formattedDate}
+        <article>
+          <header className="legal-head">
+            <h1 className="legal-title">{title}</h1>
+            <p className="legal-date">Last updated <time dateTime={updated}>{longDate(updated)}</time></p>
+          </header>
+          <div className="legal-prose">{children}</div>
+        </article>
+
+        <footer className="legal-foot">
+          <nav className="legal-foot__links" aria-label="Legal">
+            {LEGAL_LINKS.map((link) => (
+              <Link key={link.href} href={link.href} aria-current={link.href === path ? 'page' : undefined}>{link.label}</Link>
+            ))}
+          </nav>
+          <p className="legal-foot__ask">
+            Questions? <a href="mailto:shapeup.ai@gmail.com">shapeup.ai@gmail.com</a>
           </p>
-        </header>
-
-        {/* Body */}
-        <div className="legal-prose rounded-xl border border-[rgba(42,32,26,0.10)] bg-[var(--cream)] px-7 py-8 font-sans text-[0.9375rem] text-[var(--char)] md:px-10 md:py-10">
-          {children}
-        </div>
-
-        {/* Footer nav */}
-        <footer className="mt-6 flex items-center justify-between font-mono text-xs uppercase tracking-widest text-[var(--smoke)]">
-          <Link href="/" className="hover:text-[var(--char)] transition-colors">← Back to ShapeUp</Link>
-          <Link href="/privacy" className="hover:text-[var(--char)] transition-colors">Trust center</Link>
         </footer>
-      </article>
+      </div>
     </main>
   );
 }

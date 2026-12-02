@@ -20,7 +20,7 @@ export interface BlankFrameOptions {
   alphaFloor?: number;
   /** r, g and b all at or below this counts as black. */
   blackCeil?: number;
-  /** Fraction of void (transparent/black) samples above which the frame is blank. */
+  /** Fraction of void (transparent/black) samples at or above which the frame is blank (default 0.94: under 6% drawn). */
   voidFraction?: number;
   /** Luma range (max − min) below which the frame is a flat fill. */
   minLumaSpread?: number;
@@ -35,7 +35,9 @@ export function isBlankFrame(data: ArrayLike<number>, opts: BlankFrameOptions = 
     stride = 7,
     alphaFloor = 8,
     blackCeil = 10,
-    voidFraction = 0.985,
+    // A head fills a fifth of the frame or more. A few stray splats (seen once as a small
+    // glow, saved as a cut's whole thumbnail) cover a percent or two: still blank.
+    voidFraction = 0.94,
     minLumaSpread = 8,
   } = opts;
   const pixelCount = Math.floor(data.length / 4);

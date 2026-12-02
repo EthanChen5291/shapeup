@@ -1,0 +1,82 @@
+/* ── Legal pages (app/(legal): LegalShell) ────────────────────
+   Privacy, Terms, the biometric notice and the rest, and Delete my data. In the landing's type,
+   set here (the page is not main.landing): the same paper as the contact page, the title in
+   the heavy Geist, the text in Montserrat in one column narrow enough to read (about 70 letters
+   a line). No cards and no rules: the text is the page.
+   Light whatever the visitor's theme: the page names its own inks, so the app's dark palette
+   (html.dark) does not reach it.
+   (Every rule is under .legal-page, which also puts it over the old .legal-prose rules still in
+   globals.css; those undo lines, marked "old", go when that block is taken out.) */
+.legal-page {
+  --ink: #2a201a; --char: #4a3a2e; --smoke: #8a7a6a; --cream: #fff8ea; --biscuit: #f6ecd8; --tomato: #d94e3a;
+  --legal-muted: #6b5a4c;      /* muted ink, >= 4.5:1 on the paper */
+  --legal-accent: #b23a29;     /* tomato dark enough for small text */
+  min-height: 100vh;
+  background: url(/offwhitebg.webp) center top / cover, var(--biscuit);
+  color: var(--ink);
+  color-scheme: light;
+}
+.legal-shell { max-width: 728px; margin: 0 auto; padding: 20px 24px 64px; }
+.legal-nav { display: flex; align-items: center; justify-content: space-between; }
+.legal-nav__home { display: inline-flex; padding: 8px 0; text-decoration: none; }
+.legal-nav__link { padding: 10px 0; font-family: var(--font-geist), system-ui, sans-serif; font-size: 16px; font-weight: 500; color: var(--ink); text-decoration: none; }
+.legal-nav__link:hover { color: var(--legal-accent); }
+
+.legal-head { margin: 56px 0 36px; }
+.legal-title { margin: 0; font-family: var(--font-geist), system-ui, sans-serif; font-size: clamp(2.1rem, 5vw, 3rem); font-weight: 800; letter-spacing: -0.045em; line-height: 1.05; color: var(--ink); text-wrap: balance; }
+.legal-date { margin: 14px 0 0; font-family: var(--font-montserrat), Montserrat, sans-serif; font-size: 14px; font-weight: 500; color: var(--legal-muted); }
+
+.legal-page .legal-prose { font-family: var(--font-montserrat), Montserrat, sans-serif; font-size: 16px; font-weight: 500; line-height: 1.7; color: var(--char); }
+.legal-page .legal-prose h2,
+.legal-page .legal-prose h2:first-child {
+  margin: 2.6rem 0 0.6rem; font-family: var(--font-geist), system-ui, sans-serif; font-size: 1.3rem; font-weight: 700;
+  line-height: 1.25; letter-spacing: -0.02em; color: var(--ink);
+  padding-bottom: 0; border-bottom: 0; font-style: normal; font-variation-settings: normal; /* old */
+}
+.legal-page .legal-prose p { margin: 0 0 1rem; line-height: inherit; }
+.legal-page .legal-prose ul { display: block; margin: 0 0 1.1rem; padding-left: 1.25em; list-style: disc; }
+.legal-page .legal-prose li { display: list-item; margin: 0 0 0.45rem; padding-left: 0.15em; line-height: inherit; }
+.legal-page .legal-prose li::before { content: none; } /* old */
+.legal-page .legal-prose li::marker { color: var(--legal-muted); }
+.legal-page .legal-prose > :last-child { margin-bottom: 0; }
+.legal-page .legal-prose a, .legal-foot__ask a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.legal-page .legal-prose a:hover, .legal-foot__ask a:hover { color: var(--legal-accent); opacity: 1; }
+.legal-page a:focus-visible, .legal-page button:focus-visible, .legal-page input:focus-visible { outline: 3px solid rgba(217, 78, 58, 0.45); outline-offset: 2px; border-radius: 4px; }
+
+/* The foot: the other pages, and where to write. */
+.legal-foot { margin-top: 64px; padding-top: 22px; border-top: 1px solid rgba(42, 32, 26, 0.13); font-family: var(--font-montserrat), Montserrat, sans-serif; font-size: 14px; font-weight: 500; color: var(--legal-muted); }
+.legal-foot__links { display: flex; flex-wrap: wrap; gap: 4px 22px; }
+.legal-foot__links a { padding: 8px 0; color: var(--legal-muted); text-decoration: none; }
+.legal-foot__links a:hover { color: var(--ink); }
+.legal-foot__links a[aria-current="page"] { color: var(--ink); font-weight: 700; }
+.legal-foot__ask { margin: 12px 0 0; }
+
+/* Delete my data: the one thing on these pages that does something. */
+.legal-delete { margin-top: 2.4rem; padding: 24px; border: 1px solid rgba(217, 78, 58, 0.3); border-radius: 20px; background: var(--cream); }
+.legal-page .legal-prose .legal-delete h2 { margin-top: 0; }
+.legal-delete__note { padding: 12px 14px; border-radius: 12px; background: rgba(217, 78, 58, 0.08); color: var(--legal-accent); font-size: 14.5px; }
+.legal-delete__field { display: block; margin-top: 1.1rem; }
+.legal-delete__label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 600; color: var(--ink); }
+.legal-delete__input {
+  width: 100%; min-height: 48px; padding: 12px 16px; border: 1px solid rgba(42, 32, 26, 0.2); border-radius: 12px; background: #fff;
+  font: 500 16px/1.3 var(--font-montserrat), Montserrat, sans-serif; color: var(--ink);
+}
+.legal-delete__input::placeholder { color: var(--smoke); opacity: 1; }
+.legal-delete__button {
+  margin-top: 16px; min-height: 48px; padding: 12px 24px; border: 0; border-radius: 999px; background: var(--tomato); color: #fff;
+  font: 600 15px/1.2 var(--font-montserrat), Montserrat, sans-serif; cursor: pointer; transition: background-color 160ms ease, opacity 160ms ease;
+}
+.legal-delete__button:hover:not(:disabled) { background: #c2412f; }
+.legal-delete__button:disabled { opacity: 0.45; cursor: not-allowed; }
+.legal-page .legal-prose .legal-delete__status { margin: 14px 0 0; font-size: 14.5px; }
+
+@media (max-width: 640px) {
+  .legal-shell { padding: 12px 20px 48px; }
+  .legal-head { margin: 36px 0 28px; }
+  .legal-foot { margin-top: 48px; }
+  .legal-delete { padding: 20px; }
+}
+@media print {
+  .legal-nav, .legal-foot__links, .legal-delete { display: none; }
+  .legal-page { background: none; }
+}

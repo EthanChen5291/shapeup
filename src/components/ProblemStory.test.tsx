@@ -97,10 +97,10 @@ describe('ProblemStory', () => {
     expect(pin.querySelector(':scope > .statlane')).not.toBeNull();
   });
 
-  it('hands the lane its looks (stacked words, the drawn ground) and says what the line over the lane is (the pen line), unless told otherwise', () => {
+  it('hands the lane its looks (the words on the safety plate, the drawn ground) and says what the line over the lane is (the pen line), unless told otherwise', () => {
     motion(false);
     const shipped = render(<ProblemStory sent={SENT} received={RECEIVED} />);
-    expect(shipped.container.querySelector('.statlane')!.getAttribute('data-text')).toBe('stack');
+    expect(shipped.container.querySelector('.statlane')!.getAttribute('data-text')).toBe('plate');
     expect(shipped.container.querySelector('.statlane')!.getAttribute('data-line')).toBe('drawn');
     expect(shipped.container.querySelector('.statlane__brush')).toBeNull();
     expect(shipped.container.querySelector('.story')!.getAttribute('data-rule')).toBe('none');
@@ -525,7 +525,7 @@ describe('ProblemStory', () => {
       expect(places(c)[0]).toBeCloseTo(0.5, 9);
     });
 
-    it('then they walk: the client alone, bringing the first fact in behind him; the next group while he is still out, its last walker wiping the first fact over with the second; and so on to the third', () => {
+    it('then they walk: the client alone, bringing the first fact in behind him; the next group sets out while he is still out, and that is as far as the scroll takes them', () => {
       const { container } = render(<ProblemStory sent={SENT} received={RECEIVED} />);
       const c = container as HTMLElement;
       const fact = (k: number) => c.querySelectorAll<HTMLElement>('.statlane__fact')[k];
@@ -535,20 +535,19 @@ describe('ProblemStory', () => {
       expect(fact(0).getAttribute('data-to')).toBe('true');
       expect(fact(0).style.getPropertyValue('--to')).toBe(String(places(c)[0])); // shown up to where he is
       expect(container.querySelector('.statlane .count-up')).toBeNull(); // the figure is plain text, no count-up
-      // The second group (two of them) sets out while he is still out, the second a few steps behind the first.
-      walked(sets(1) + 2);
-      expect(outs(c).slice(0, 4)).toEqual(['true', 'true', 'true', 'false']);
+      // The second group's first walker sets out while he is still out. Its last, who brings the
+      // second fact, does not set out by the scroll at all: from SETTLE_STEP the lane is on its own time.
+      expect(sets(1)).toBeGreaterThanOrEqual(SETTLE_STEP);
+      walked(groupStart(1) + 4);
+      expect(outs(c).slice(0, 4)).toEqual(['true', 'true', 'false', 'false']);
       expect(places(c)[0]).toBeGreaterThan(places(c)[1]);
-      expect(places(c)[1]).toBeGreaterThan(places(c)[2]);
-      // Its last walker is the edge between the two facts: both are on, the old one from him, the new one up to him.
-      expect(facts(c)).toEqual(['true', 'true', 'false']);
-      expect(fact(0).style.getPropertyValue('--from')).toBe(String(places(c)[2]));
-      expect(fact(1).style.getPropertyValue('--to')).toBe(String(places(c)[2]));
-      walked(gone(1)); // he has gone: the first fact with him
-      expect(facts(c)).toEqual(['false', 'true', 'true']); // (and the third group is bringing the third)
+      expect(facts(c)).toEqual(['true', 'false', 'false']); // still only his fact
+      expect(fact(0).hasAttribute('style') ? fact(0).style.getPropertyValue('--from') : '').toBe('');
       expect(story(c).getAttribute('data-mode')).toBe('scroll'); // not over yet
-      walked(sets(1) + 2); // back, it goes back
-      expect(facts(c)).toEqual(['true', 'true', 'false']);
+      expect(lane(c).getAttribute('data-auto')).toBe('false');
+      walked(groupStart(0) + 20); // back, it goes back
+      expect(outs(c)).toEqual(SLOTS.map((_, i) => String(i === 0)));
+      expect(facts(c)).toEqual(['true', 'false', 'false']);
       at(0.5); // and pulled back up into the thread, nobody is out and no fact is up
       expect(outs(c)).toEqual(SLOTS.map(() => 'false'));
       expect(facts(c)).toEqual(['false', 'false', 'false']);
@@ -557,7 +556,7 @@ describe('ProblemStory', () => {
     it('walkers are placed by the scroll alone: where lib/doodleStory puts them for the steps scrolled, and the same scroll position is the same place', () => {
       const { container } = render(<ProblemStory sent={SENT} received={RECEIVED} />);
       const c = container as HTMLElement;
-      for (const step of [5, groupStart(1) + 10, groupStart(2) + 3, SETTLE_STEP - 1]) {
+      for (const step of [5, groupStart(0) + 30, groupStart(1) + 3, SETTLE_STEP - 1]) {
         walked(step);
         const want = SLOTS.map((slot) => walkerAt(step, slot.g, slot.member, LANE_GROUPS.length));
         expect(outs(c), `step ${step}`).toEqual(want.map((p) => String(p !== null)));
@@ -599,9 +598,9 @@ describe('ProblemStory', () => {
         expect(lane(c).getAttribute('data-mode')).toBe('scroll'); // the lane is still the walking one, not the reduced-motion row
         expect(lane(c).getAttribute('data-auto')).toBe('true');
         expect(vi.getTimerCount()).toBeGreaterThanOrEqual(1);
-        // It is where the scroll left it: SETTLE_STEP steps in, the third fact there (wiping the second away).
+        // It is where the scroll left it: SETTLE_STEP steps in, the first fact there behind the client.
         places(c).forEach((p, i) => expect(p, `runner ${i}`).toBeCloseTo(placedAt(SETTLE_STEP)[i], 9));
-        expect(facts(c)).toEqual(['false', 'true', 'true']);
+        expect(facts(c)).toEqual(['true', 'false', 'false']);
       });
 
       it('leaves the thread as a picture of the whole of it: every beat drawn, the client back where he began (not dragged, his thought over him again), with the cut he got and the thumbs-up still held up to him', () => {
@@ -637,7 +636,7 @@ describe('ProblemStory', () => {
           expect(stage(c)).toBe(String(STORY_BEATS.length));
           expect(cutNow(c)).toEqual({ gone: 'false', cursor: 'thumb', cut: 'true' });
           expect(lane(c).getAttribute('data-auto')).toBe('true');
-          expect(facts(c)).toEqual(['false', 'true', 'true']); // (the lane's own clock is stopped here: it is where it settled)
+          expect(facts(c)).toEqual(['true', 'false', 'false']); // (the lane's own clock is stopped here: it is where it settled)
         }
         act(() => { window.dispatchEvent(new Event('resize')); });
         flush();
@@ -649,13 +648,19 @@ describe('ProblemStory', () => {
         const { container } = render(<ProblemStory sent={SENT} received={RECEIVED} />);
         const c = container as HTMLElement;
         walked(SETTLES);
-        expect(facts(c)).toEqual(['false', 'true', 'true']);
+        expect(facts(c)).toEqual(['true', 'false', 'false']);
         act(() => { vi.advanceTimersByTime(1000 + 500 / AUTO_STEPS_PER_SECOND); });
         places(c).forEach((p, i) => expect(p, `runner ${i} a second on`).toBeCloseTo(placedAt(SETTLE_STEP + AUTO_STEPS_PER_SECOND)[i], 9));
-        expect(SETTLE_STEP + AUTO_STEPS_PER_SECOND).toBeGreaterThan(sets(3)); // the fourth group's last walker has come in:
-        expect(facts(c)).toEqual(['true', 'true', 'true']); // the first fact again, behind him
-        tick(gone(2) - SETTLE_STEP - AUTO_STEPS_PER_SECOND); // and the second has been wiped away
-        expect(facts(c)).toEqual(['true', 'false', 'true']);
+        expect(SETTLE_STEP + AUTO_STEPS_PER_SECOND).toBeGreaterThan(sets(1)); // the second group's last walker has come in:
+        expect(facts(c)).toEqual(['true', 'true', 'false']); // the second fact, behind him, with no scrolling
+        tick(gone(1) - SETTLE_STEP - AUTO_STEPS_PER_SECOND); // he has gone over: the first has been wiped away
+        // The third comes behind the last walker of the next group (left to itself every group brings one).
+        // (He walks alone now, so he sets out a few steps before the second group's last walker is off: the two at the lane's two ends.)
+        const bringer = groupStart(2, true) + (LANE_GROUPS[2].length - 1) * MEMBER_GAP;
+        expect(gone(1) - bringer).toBeLessThan(AUTO_STEPS_PER_SECOND); // (under a second of the two together)
+        expect(facts(c)).toEqual(['false', 'true', bringer < gone(1) ? 'true' : 'false']);
+        tick(Math.max(0, bringer + 1 - gone(1)));
+        expect(facts(c)).toEqual(['false', 'true', 'true']);
         expect(story(c).getAttribute('data-mode')).toBe('settled');
       });
 

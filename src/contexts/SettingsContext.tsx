@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '@convex/_generated/api';
@@ -53,6 +53,9 @@ function writeLocalSettings(patch: Partial<Settings>) {
   } catch { /* ignore */ }
 }
 
+// (useLayoutEffect warns when rendered on the server, where there is no layout to wait for.)
+const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const userQuery = useQuery(api.users.getMe);
@@ -83,7 +86,10 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
 
   // Apply theme to <html>. The pre-paint script in layout.tsx does the same
   // from localStorage before hydration; this keeps it current afterwards.
-  useEffect(() => {
+  // A layout effect, not a plain one: going from the light landing page to a dark
+  // app route (or back) inside the app, the class must be right before that route's
+  // first paint, or it shows for a frame in the other theme's colours.
+  useIsomorphicLayoutEffect(() => {
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const apply = () => {
       document.documentElement.classList.toggle('dark', resolveDark(theme, pathname, mq.matches));

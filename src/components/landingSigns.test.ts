@@ -3,7 +3,7 @@ import sharp from 'sharp';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { POSTER, ROAD_WIDE, barOf, cornersOf, mapOf, mapped, roadFace } from '../../scripts/landing-signs.mjs';
+import { MIST, POSTER, ROAD_WIDE, barOf, cornersOf, mapOf, mapped, mistAt, roadFace } from '../../scripts/landing-signs.mjs';
 
 // The signs the lane's facts are written on: the pictures (public/landing_signs/, baked by
 // scripts/landing-signs.mjs) and what the stylesheet says about them have to agree, since the
@@ -95,6 +95,35 @@ describe('the signs\' pictures and the stylesheet', () => {
     const red = mean(road, [0.35, 0.18, 0.65, 0.34]);
     expect(red[0]).toBeGreaterThan(red[1] + 80);
     expect(contrast(colourOf(CSS.match(/\[data-sign="road"\] \.statlane__caption \{([^}]*)\}/)![1]), red)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('the mist the first sign can come in by: there behind the client, clear at his middle, and above his head leaning back from it', async () => {
+    const { data, w, h } = await picture('mist');
+    expect([w, h]).toEqual(MIST.size);
+    const there = (x: number, y: number) => data[(y * w + x) * 4 + 3] / 255;
+    for (const below of [20, 120, 300]) {
+      const y = MIST.head + below;
+      expect(there(w - 1, y), `at his middle, ${below}px under his head's top`).toBeLessThan(0.03);
+      // (All there by the feather and the cloud's pull behind him, and from there back to the picture's left edge.)
+      for (const x of [0, 100, w - MIST.feather - MIST.wobble - 60]) expect(there(x, y)).toBeGreaterThan(0.97);
+    }
+    // Above his head the edge is `lean` px further back for each px up: nothing there ahead of that line.
+    for (const above of [20, 50, 90]) {
+      const y = MIST.head - above, edge = w - MIST.lean * above;
+      for (let x = Math.ceil(edge); x < w; x += 7) expect(there(x, y), `${above}px over his head, ${w - x}px behind his middle`).toBeLessThan(0.03);
+      expect(there(0, y)).toBeGreaterThan(0.97); // (and the sign is all there far behind him, as high as any sign goes)
+      expect(mistAt(edge - MIST.feather - MIST.wobble - 60, y)).toBeGreaterThan(0.97);
+    }
+    // The stylesheet lays it by these numbers: its width, its 4:3 shape with his head's row half way down,
+    // and how high the client's hair is in a walker's frame (his strip's first inked row).
+    expect(CSS).toMatch(new RegExp(`--mist-w: ${w}px;`));
+    expect(h / w).toBeCloseTo(4 / 3, 9); expect(MIST.head / h).toBe(0.5);
+    expect(CSS).toContain('mask-size: var(--mist-wide) calc(var(--mist-w) * 4 / 3),');
+    expect(CSS).toContain('bottom calc(var(--head-y) - var(--mist-w) * 2 / 3), 0 0;');
+    const strip = await sharp(join(ROOT, 'public/landing_doodles/run-5.webp')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    let top = 0; scan: for (; top < 375; top++) for (let x = 0; x < 270; x++) if (strip.data[(top * strip.info.width + x) * 4 + 3] > 40) break scan;
+    const up = +CSS.match(/--head-y: calc\(\(var\(--lane\) - 36px\) \* ([\d.]+) - 17px\);/)![1];
+    expect(Math.abs(up - (1 - top / 375))).toBeLessThan(0.01);
   });
 
   it('a map through four points takes each to its own, and a square\'s middle to where the diagonals cross', () => {

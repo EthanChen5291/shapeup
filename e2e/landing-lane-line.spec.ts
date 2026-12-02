@@ -48,12 +48,16 @@ test('there is no line over the lane (its room is kept), and the thread, the wal
   expect(seen.color).toBe('rgba(0, 0, 0, 0)');
   expect(seen.tall).toBe(11);
   // About 170px from the foot of the thread's drawings to the line, about 195 on to the walkers'
-  // heads (it sits below the middle by measure), and about 260 from the ground to the box.
+  // heads (it sits below the middle by measure). The box is close under them: about 105px from
+  // the ground (a quarter of the 385 it was), and it has faded in now that the story has let go.
   expect(seen.over).toBeGreaterThan(140);
   expect(seen.under).toBeGreaterThan(170);
   expect(seen.under).toBeGreaterThan(seen.over);
   expect(seen.over + seen.under).toBeGreaterThan(330);
-  expect(seen.box).toBeGreaterThan(220);
+  // (It also slides up a little as it comes into the window: measured once it has arrived.)
+  await expect(page.locator('.problem-bridge')).toHaveCSS('opacity', '1');
+  await expect.poll(async () => (await rule(page)).box, { timeout: 10_000, intervals: [150] }).toBeLessThan(120);
+  expect((await rule(page)).box).toBeGreaterThan(90);
 });
 
 for (const id of ['thin', 'plain', 'dry', 'ink']) {
@@ -77,8 +81,7 @@ test('the ground is the drawn stroke as shipped; a stored pick lays the pen line
   await settled(page);
   const lane = page.locator('.statlane');
   // (No switch for it on the page any more: a pick is made by storing it, as the lab allows in development.)
-  // (The only switches up are the two for the lane's signs, which are still being chosen.)
-  await expect(page.locator('.lab-switch:not([aria-label^="Sign"])')).toHaveCount(0);
+  await expect(page.locator('.lab-switch')).toHaveCount(0);
   await expect(lane).toHaveAttribute('data-line', 'drawn');
   await expect(page.locator('.statlane__brush')).toHaveCount(0);
   expect(await page.locator('.statlane__ground').evaluate((el) => getComputedStyle(el).visibility)).toBe('visible');

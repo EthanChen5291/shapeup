@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-import HowItWorksSend, { RING_GRADIENTS, SEND_SPOTLIGHT_MS, SWAP_WAIT_MS } from './HowItWorksSend';
+import HowItWorksSend, { RING_GRADIENTS, SEND_SPOTLIGHT_MS, SWAP_WAIT_MS, TURN } from './HowItWorksSend';
 import { REEL_LOOKS } from './HowItWorksReel';
 
 function stubMatchMedia(reduced: boolean) {
@@ -232,6 +232,21 @@ describe('HowItWorksSend', () => {
     expect(send().hasAttribute('data-ready')).toBe(true);
   });
 
+  it('sets a request longer than the box smaller (--fit on the text, from the unseen whole-request ghost) and leaves one that fits alone', () => {
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect');
+    const room = vi.spyOn(Element.prototype, 'clientWidth', 'get');
+    const text = (c: HTMLElement) => c.querySelector<HTMLElement>('.reel-box__text')!;
+    rect.mockReturnValue({ width: 300 } as DOMRect);
+    room.mockReturnValue(200);
+    const { container, unmount } = render(<HowItWorksSend />);
+    expect(container.querySelector('.reel-box__ghost')!.textContent).toBe(REEL_LOOKS[0].message);
+    expect(parseFloat(text(container).style.getPropertyValue('--fit'))).toBeCloseTo((199 * 0.985) / 300, 3);
+    unmount();
+    room.mockReturnValue(400); // it fits: nothing is set, so the text keeps its own size
+    const { container: fits } = render(<HowItWorksSend />);
+    expect(text(fits).style.getPropertyValue('--fit')).toBe('');
+  });
+
   it('names the request in the send button: "Send: " and the message', () => {
     const { container } = render(<HowItWorksSend />);
     expect(send().getAttribute('aria-label')).toBe(`Send: ${REEL_LOOKS[0].message}`);
@@ -394,10 +409,10 @@ describe('HowItWorksSend', () => {
   it('the clip on show is the clock: once it plays it is never sought or hurried, however it stalls or wraps', () => {
     const { frame, clips, container } = warm(false);
     const lead = fake(clips[0]);
-    lead.playbackRate = 1; // something else slowed it: it is put back to a turn in 1.2 s, not seeked
+    lead.playbackRate = 1; // something else slowed it: it is put back to a turn in TURN seconds, not seeked
     lead.currentTime = 0.3;
     frame();
-    expect(lead.playbackRate).toBeCloseTo(2 / 1.2, 6);
+    expect(lead.playbackRate).toBeCloseTo(2 / TURN, 6);
     // It stalls for 200 ms (a free-running clock would be 0.17 of a turn on by now) ...
     for (let i = 0; i < 13; i++) frame();
     // ... and comes round to its start, and then to the end again.
@@ -405,7 +420,7 @@ describe('HowItWorksSend', () => {
     lead.currentTime = 0; frame();
     lead.currentTime = 0.6; frame();
     expect(lead.seeks).toEqual([]);
-    expect(lead.playbackRate).toBeCloseTo(2 / 1.2, 6);
+    expect(lead.playbackRate).toBeCloseTo(2 / TURN, 6);
     expect(onShow(container)).toEqual([0]);
   });
 
@@ -419,13 +434,13 @@ describe('HowItWorksSend', () => {
     frame();
     expect(near.seeks).toEqual([0.5]);
     expect(far.seeks).toEqual([]);
-    expect(far.playbackRate).toBeCloseTo((3 / 1.2) * (1 - 5 * 0.02), 6);
+    expect(far.playbackRate).toBeCloseTo((3 / TURN) * (1 - 5 * 0.02), 6);
     // Round the wrap: the clock at 0.01, the clip at 0.99 is 0.02 behind, so it plays faster.
     fake(clips[0]).currentTime = 0.02;
     far.currentTime = 0.99 * 3;
     frame();
     expect(far.seeks).toEqual([]);
-    expect(far.playbackRate).toBeCloseTo((3 / 1.2) * (1 + 5 * 0.02), 6);
+    expect(far.playbackRate).toBeCloseTo((3 / TURN) * (1 + 5 * 0.02), 6);
     // A clip out of the warm set (the 11th) is not touched.
     expect(fake(clips[10]).paused).toBe(true);
     expect(fake(clips[10]).seeks).toEqual([]);

@@ -14,38 +14,40 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useT } from '@/lib/i18n';
-import { AUTO_STEPS_PER_SECOND, CROSS_STEPS, factWipes, walkerAt } from '@/lib/doodleStory';
+import { AUTO_STEPS_PER_SECOND, AUTO_STRIDE, CROSS_STEPS, factWipes, walkerAt, wiperAt } from '@/lib/doodleStory';
 import { LANDING_RUNNERS, LANE_GROUPS } from '@/data/landingRunners';
 
 /** What the figure says, in turn, each with where it comes from (`note`, kept short).
-    - 1.1 billion is an estimate: the share of people who say they have left the salon with a
-      hairstyle they did not believe they asked for (67%: Salon Promotions survey, reported by
-      HJI, 8 Sep 2023) times a rough count of US haircuts a year (about 4.8 a person, 340 million
-      people: 1.64 billion; that count is ours, not the survey's).
+    - Two in three: 67% of the people asked said they had left the salon with a hairstyle they
+      did not believe they asked for (Salon Promotions' survey of 1,000 people in the UK, reported
+      by HJI, 8 Sep 2023). The sign says that and no more. (It used to say 1.1B haircuts a year:
+      that share times our own rough count of US haircuts, which the survey does not support;
+      and no count of people could be 1.1 billion. The owner chose the survey's own figure.)
     - Six weeks: hair grows about half an inch a month (MedlinePlus, US National Library of
-      Medicine), so that is roughly how long a cut taken too short needs.
+      Medicine: medlineplus.gov/hairproblems.html, last updated 15 Nov 2024), so that is roughly
+      how long a cut taken too short needs. The note names the source and its year only (the
+      owner's word: the growth rate is not spelled out on the page).
     - $56: a US salon survey puts the average haircut at $56 ($43 men's, $69 women's;
       youprobablyneedahaircut.com, 2023).
     A fact with no source we could find ("1 in 3 unsatisfied") was taken out, not given one. */
 export const FACTS: { figure: string; caption: string; note: string }[] = [
-  { figure: '1.1B', caption: 'haircuts a year don’t come out as asked', note: 'Salon Promotions survey, 2023' },
-  { figure: '6 week', caption: 'recovery for bad haircuts', note: 'Hair grows ½ in. a month · MedlinePlus' },
+  { figure: '2/3', caption: 'people leave with a cut they didn’t ask for', note: 'Salon Promotions survey, UK, 2023' },
+  { figure: '6 week', caption: 'recovery for bad haircuts', note: 'MedlinePlus, 2024' },
   { figure: '$56', caption: 'per avg haircut', note: 'Salon survey, 2023' },
 ];
 
 // (Set on the element itself as well as named in --strip: see .boil in globals.css.)
 const strip = (name: string) => ({ '--strip': `url(/landing_doodles/${name}.webp)`, backgroundImage: `url(/landing_doodles/${name}.webp)` }) as React.CSSProperties;
 
-/** How the figure's words are set (data-text; globals.css). On the sky: `stack`, the one
-    shipped: the number large, its caption under it. Or on a sign (SIGNS: every fact on the same
-    kind of sign, its source under it; the blank plates are pictures, made by
-    scripts/landing-signs.mjs; being chosen between, in development): `plate`, a green safety
-    plate, the number in its left cell; `poster`, a grainy print poster, the number in black
-    over a band of green ink; `road`, a red road sign seen from below, the number over its bar.
-    The other ways on the sky: `sentence`: one headline sentence with the number in the sent text's blue;
+/** How the figure's words are set (data-text; globals.css). On a sign (SIGNS: every fact on the
+    same kind of sign, its source under it; the blank plates are pictures, made by
+    scripts/landing-signs.mjs): `plate`, the one shipped (the owner's pick), a green safety plate,
+    the number in its left cell; `poster`, a grainy print poster, the number in black over a band
+    of green ink; `road`, a red road sign seen from below, the number over its bar. Or on the
+    sky: `stack`: the number large, its caption under it; `sentence`: one headline sentence with the number in the sent text's blue;
     `card`: the same stack on a white card, like the reply's bubble; `hand`: the caption written
     by hand under the number. */
-export type StatText = 'stack' | 'plate' | 'poster' | 'road' | 'sentence' | 'card' | 'hand';
+export type StatText = 'plate' | 'poster' | 'road' | 'stack' | 'sentence' | 'card' | 'hand';
 export const SIGNS: StatText[] = ['plate', 'poster', 'road'];
 
 /** How much room words take, in letters: a narrow one (a 1, a point, a space) counts a little
@@ -59,6 +61,13 @@ export const captionSize = (words: string) => (words.length <= 16 ? 's' : words.
     picture from scripts/landing-lane-lines.mjs) laid along the ground in its place, white or
     black. */
 export type LaneLine = 'drawn' | 'thin' | 'thin-black';
+
+/** The first fact comes in over the bare sky, behind the client on his first walk across: for
+    that walk, and this much of a crossing after he has gone off the right edge, it is marked
+    (data-fresh) and told how far across he is (--lead, on past 1), so that the stylesheet can
+    bring it in some other way than by a cut at his middle (its entrances: mist and the rest;
+    an edge that trails him has to finish after he has left). */
+export const ENTER_TAIL = 0.6;
 
 /** The anger mark over the client's head: four bent strokes about a gap, in two drawings that
     take turns (0.7 s each, in the stylesheet). Traced from the owner's two frames. */
@@ -81,7 +90,7 @@ function AngerMark() {
   );
 }
 
-export default function StatLane({ still, walk, auto = false, text = 'stack', line = 'drawn' }: {
+export default function StatLane({ still, walk, auto = false, text = 'plate', line = 'drawn' }: {
   /** Reduced motion: every fact listed, the walkers standing in a row. */
   still: boolean;
   /** How many steps the walking has gone (lib/doodleStory's walkStep): 0 before anyone is out. */
@@ -115,6 +124,9 @@ export default function StatLane({ still, walk, auto = false, text = 'stack', li
   // The words: how much of each fact is there (lib/doodleStory's factWipes): a fact is brought
   // in from the left behind the last walker of its group, and wiped away by the next group's.
   const wipes = factWipes(step, LANE_GROUPS.map((group) => group.length), FACTS.length, passive);
+  // How far across the client is on his first walk (the groups counted on and on: group 0 is that walk only).
+  const lead = still ? null : wiperAt(step, 0, LANE_GROUPS[0].length, passive);
+  const fresh = lead !== null && lead > 0 && lead < 1 + ENTER_TAIL;
 
   return (
     <div
@@ -129,9 +141,9 @@ export default function StatLane({ still, walk, auto = false, text = 'stack', li
       <div className="statlane__house">
         {FACTS.map((item, k) => {
           const wipe = still ? null : wipes[k];
-          const edges = wipe ? { '--to': wipe.to ?? undefined, '--to-lag': wipe.toLag, '--from': wipe.from ?? undefined, '--from-lag': wipe.fromLag } as React.CSSProperties : undefined;
+          const edges = wipe ? { '--to': wipe.to ?? undefined, '--to-lag': wipe.toLag, '--from': wipe.from ?? undefined, '--from-lag': wipe.fromLag, '--lead': k === 0 && fresh ? lead : undefined } as React.CSSProperties : undefined;
           return (
-            <p key={k} className="statlane__fact" data-on={still || wipe !== null} data-to={wipe ? wipe.to !== null : undefined} data-from={wipe ? wipe.from !== null : undefined} style={edges}>
+            <p key={k} className="statlane__fact" data-fresh={k === 0 && fresh && wipe !== null ? true : undefined} data-on={still || wipe !== null} data-to={wipe ? wipe.to !== null : undefined} data-from={wipe ? wipe.from !== null : undefined} style={edges}>
               {/* (The sign: in a sign look this is the plate, and the number and its caption are written
                   on it, sized by how long they are: --letters, all of the number; --head, its first word.) */}
               <span className="statlane__sign">
@@ -154,7 +166,7 @@ export default function StatLane({ still, walk, auto = false, text = 'stack', li
           // (Standing still, each walker is shown once: where he first comes in the round.)
           if (still && LANE_GROUPS.slice(0, g).some((earlier) => earlier.includes(who))) return null;
           return (
-            <span key={`${g}-${member}`} className="runner" data-out={across !== null} data-foot={across === null ? 0 : Math.round(across * CROSS_STEPS) % 2} style={{ '--p': across ?? 0, '--lag': member } as React.CSSProperties}>
+            <span key={`${g}-${member}`} className="runner" data-out={across !== null} data-foot={across === null ? 0 : Math.floor(Math.round(across * CROSS_STEPS) / (passive ? AUTO_STRIDE : 1)) % 2} style={{ '--p': across ?? 0, '--lag': member } as React.CSSProperties}>
               <span className="runner__rock">
                 <span className="boil" style={{ ...strip(runner.strip), '--boil-delay': `${-(g * 3 + member) * 0.31}s` } as React.CSSProperties} />
                 {runner.angry && <AngerMark />}

@@ -28,11 +28,14 @@
 //   node scripts/landing-step-clips.mjs --out public/landing_reel --slow 0 --turn 2.4 --crf 28
 //   node scripts/landing-step-clips.mjs --out public/landing_reel --slow 0 --turn 6 --crf 28 --only face1r
 //
-// Options: --out public/landing_face1  --turn 1.2 (seconds per turn)  --slow 5 (how much faster the back
-// of the head goes by than the face: speed = 1 + slow·sin; 0 = an even turn)  --size 788 (clip height;
-// the frames are rendered at the clip's own size)  --page "fov=44&y=0.05" (framing, see turntable.ts)
+// Options: --out public/landing_face1  --turn 1.367 (seconds per turn; 82 frames)  --slow 4 (how much faster the
+// back of the head goes by than the face: speed = 1 + slow·sin^round over the clip's time; 0 = an even turn)
+// --round 4 (how long the head stays in slow motion past the face: 2 is a short dip, 4 a held glide)
+// --front 0.85 (the half of the turn that faces the visitor at this share of the curve's speed; 1 = the
+// curve as it is, and what --slow 0 gets unless told otherwise)
+// --size 788 (clip height; the frames are rendered at the clip's own size)  --page "fov=44&y=0.05" (framing, see turntable.ts)
 // --alpha 1.5 (hair opacity gain; 1 = as the studio draws it)  --crf 24  --url http://localhost:3000
-// --keep dir (keep the PNG frames there; a rerun with the same --turn, --slow and --size resumes from them)
+// --keep dir (keep the PNG frames there; a rerun with the same --turn, --slow, --round, --front and --size resumes from them)
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -77,26 +80,43 @@ const CLIPS = [
   { file: 'face1v', base: BUZZ, look: 'm-longstraight_jetblack' },
   { file: 'face1w', base: BUZZ, look: 'm-longlayers_lightbrown' },
   { file: 'face1x', base: BUZZ, look: 'm-halfupbun_darkbrown' },
-  { file: 'face1y', base: BUZZ, look: 'm-lowponytail_platinum' },
+  { file: 'face1y', base: BUZZ, look: '' },                          // the buzz cut itself (it was a low ponytail, which read as long loose hair)
 ];
 
-// One turn, at 60 fps. The head whips round the back and takes its time past the face, without
-// ever looking as if it has stopped there. Two versions bracket this one: 1 + 15·sin (what the
-// clips these replaced were baked with, a script since removed) read as stopping at the
-// face, and 1 + 2·sin over 1.8 s read as too gentle.
+// One turn, at 60 fps. The head whips round the back and goes past the face in slow motion: it
+// keeps moving there, at a steady slow pace, and never looks as if it has stopped. The speed is
+// set over the clip's TIME, 1 + SLOW·sin^ROUND(pi·t), so it is smooth and level at the face, and
+// the half of the turn that faces the visitor is then taken at FRONT of that speed (eased back to
+// the whole of it between a quarter and three eighths of a turn from the face). With the
+// defaults: 102 degrees a second for about a quarter of a second at the face, 600 round the back.
+// What was tried before, all set over the ANGLE (1 + k·sin of how far round the head is), which
+// has the head slowing all the way into the face and speeding up again the instant it is past:
+// k = 15 and k = 5 over 1.2 s both read as stopping at the face, k = 2 over 1.8 s as too gentle.
+// The curve without FRONT, over 1.2 s, was "good" but a little quick coming round to the face.
+// src/lib/demoScript.ts (CLIP_SLOW, CLIP_ROUND, CLIP_FRONT) has the same curve: change both together.
 const FPS = 60;
-const FRAMES = Math.round(Number(opt('turn', '1.2')) * FPS);
-const SLOW = Number(opt('slow', '5'));
+const FRAMES = Math.round(Number(opt('turn', String(82 / 60))) * FPS);
+const SLOW = Number(opt('slow', '4'));
+const ROUND = Number(opt('round', '4'));
+const FRONT = Number(opt('front', SLOW ? '0.85' : '1'));
 const TURN = (() => {
-  // Time taken to reach each point of the turn, then the points reached at evenly spaced times.
   const steps = 20_000;
+  // How far round the head is through the curve: its speed added up.
+  const turned = [0];
+  for (let k = 1; k <= steps; k++) turned.push(turned[k - 1] + 1 + SLOW * Math.sin((Math.PI * (k - 0.5)) / steps) ** ROUND);
+  // The time each step of the curve takes: longer while the head faces the visitor.
+  const gear = (angle) => {
+    const u = Math.min(1, Math.max(0, (Math.min(angle, 1 - angle) - 0.25) / 0.125));
+    return FRONT + (1 - FRONT) * u * u * (3 - 2 * u);
+  };
   const time = [0];
-  for (let k = 1; k <= steps; k++) time.push(time[k - 1] + 1 / (1 + SLOW * Math.sin((Math.PI * (k - 0.5)) / steps)));
+  for (let k = 1; k <= steps; k++) time.push(time[k - 1] + 1 / gear((turned[k - 1] + turned[k]) / 2 / turned[steps]));
+  // Then how far round it is at each frame.
   const turn = [];
   for (let i = 0, k = 0; i < FRAMES; i++) {
     const at = (time[steps] * i) / FRAMES;
     while (time[k + 1] <= at) k++;
-    turn.push((k + (at - time[k]) / (time[k + 1] - time[k])) / steps);
+    turn.push((turned[k] + (turned[k + 1] - turned[k]) * ((at - time[k]) / (time[k + 1] - time[k]))) / turned[steps]);
   }
   return turn;
 })();

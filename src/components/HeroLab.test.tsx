@@ -3,10 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { CROSS_STEPS, SETTLE_STEP } from '@/lib/doodleStory';
 
 import {
   GROUNDS, HEADLINES, STORIES, HEAD_FONTS, HERO_LAB_DEFAULT, HERO_LAB_FONTS_CSS, DEMO_MOTIONS, DEMO_STYLES, HOW_IT_WORKS, SUBTITLES, SUB_FONTS, heroLabView, useHeroLabChoice, type HeroLabChoice,
-  LANE_LINES, RULE_LINES, SIGNUP_FONTS, SIGN_FONTS, SIGN_FONTS_CSS, STAT_TEXTS, HeroLabSwitch, signFontVars,
+  LANE_LINES, RULE_LINES, SIGNUP_FONTS, SIGN_ENTERS, SIGN_FONTS, SIGN_FONTS_CSS, STAT_TEXTS, HeroLabSwitch, signFontVars,
 } from './HeroLab';
 
 let latest: HeroLabChoice;
@@ -146,10 +147,16 @@ describe('heroLabView', () => {
   });
 
   it('offers faces for the signs\' lettering, each fitted to a sign: the first shipped, the rest handed to the page as the stylesheet\'s properties', () => {
-    expect(SIGN_FONTS.map((f) => f.id)).toEqual(['montserrat', 'overpass', 'barlow', 'archivo', 'anton', 'bebas', 'oswald']);
+    expect(SIGN_FONTS.map((f) => f.id)).toEqual(['overpass', 'montserrat', 'barlow', 'archivo', 'anton', 'bebas', 'oswald']);
     expect(SIGN_FONTS[0].label).toMatch(/current/);
-    expect(SIGN_FONTS[0]).toMatchObject({ scale: 1, caption: 1, stretch: 1, track: 0, tall: 1 }); // (the sizes in the stylesheet are Montserrat's)
-    expect(HERO_LAB_DEFAULT.signFont).toBe('montserrat');
+    expect(SIGN_FONTS[0].family).toMatch(/^var\(--font-overpass\)/); // the page's own copy of it
+    expect(SIGN_FONTS[1]).toMatchObject({ scale: 1, caption: 1, stretch: 1, track: 0, tall: 1 }); // (the sizes in the stylesheet are Montserrat's; every fit is beside it)
+    expect(HERO_LAB_DEFAULT.signFont).toBe('overpass');
+    // With nothing picked the stylesheet gives the problem section the shipped face's fit itself.
+    const sheet = readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8');
+    const shipped = sheet.match(/\n\.problem \{ (--sign-font:[^}]*) \}/)![1];
+    for (const [name, value] of Object.entries(signFontVars(SIGN_FONTS[0]))) expect(shipped, name).toContain(`${name}: ${value};`);
+    expect(readFileSync(join(process.cwd(), 'src/app/layout.tsx'), 'utf8')).toMatch(/Overpass\(\{ subsets: \['latin'\], weight: \['800', '900'\], variable: '--font-overpass'/);
     expect(heroLabView(HERO_LAB_DEFAULT).signFont).toBeUndefined();
     expect(heroLabView({ ...HERO_LAB_DEFAULT, signFont: 'gone' }).signFont).toBeUndefined();
     const anton = SIGN_FONTS.find((f) => f.id === 'anton')!;
@@ -163,7 +170,7 @@ describe('heroLabView', () => {
       expect(font.heavy, font.id).toBeGreaterThanOrEqual(font.weight);
     }
     // Every face but the page's own is brought in by the stylesheet the page links beside the switches, at the weights it is set in.
-    for (const font of SIGN_FONTS.slice(1)) {
+    for (const font of SIGN_FONTS.filter((f) => !f.family.startsWith('var('))) {
       const name = font.family.match(/^"([^"]+)"/)![1];
       const spec = SIGN_FONTS_CSS.match(new RegExp(`family=${name.replace(/ /g, '\\+')}(:wght@([\\d;]+))?(&|$)`));
       expect(spec, name).not.toBeNull();
@@ -171,11 +178,31 @@ describe('heroLabView', () => {
     }
   });
 
+  it('offers ways for the first sign to come in, the cut shipped; the stylesheet has a rule for each of the others', () => {
+    expect(SIGN_ENTERS.map((o) => o.id)).toEqual(['mist-long', 'mist', 'cut', 'soft', 'fog']);
+    expect(SIGN_ENTERS[0].label).toMatch(/current/);
+    expect(HERO_LAB_DEFAULT.signEnter).toBe('mist-long');
+    expect(heroLabView(HERO_LAB_DEFAULT).signEnter).toBeUndefined(); // (the page puts the long mist on when nothing is picked)
+    expect(readFileSync(join(process.cwd(), 'src/components/LandingPage.tsx'), 'utf8')).toContain("data-sign-enter={lab.signEnter ?? 'mist-long'}");
+    expect(heroLabView({ ...HERO_LAB_DEFAULT, signEnter: 'cut' }).signEnter).toBe('cut');
+    expect(heroLabView({ ...HERO_LAB_DEFAULT, signEnter: 'mist' }).signEnter).toBe('mist');
+    expect(heroLabView({ ...HERO_LAB_DEFAULT, signEnter: 'gone' }).signEnter).toBeUndefined();
+    const css = readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8');
+    for (const { id } of SIGN_ENTERS.filter((o) => o.id !== 'cut')) expect(css, id).toMatch(new RegExp(`\\.problem\\[data-sign-enter(\\^)?="${id.split('-')[0]}"\\] \\.statlane__fact\\[data-fresh="true"\\]`));
+    // The shipped one: drawn out a tenth and laid a fifth of its width ahead of the client, so the sign is whole close behind him.
+    expect(css).toContain('.problem[data-sign-enter="mist-long"] .statlane__fact[data-fresh="true"] { --mist-long: 1.1; --mist-lead: calc(var(--mist-w) * 0.2); --to-x: calc(var(--lead-x) + var(--mist-lead)); }');
+    // How soon that is, on a 1280 window with the plate (430 wide, centred): the picture is all there 220px (feather and cloud) from its right
+    // edge, so behind his middle by 220 * 1.1 - 120. The sign is whole when that place has passed its right edge.
+    const span = 1280 + 172.8, behind = (150 + 70) * 1.1 - 600 * 0.2, whole = (1280 / 2 + 430 / 2 + behind + 172.8 / 2) / span;
+    expect(whole * CROSS_STEPS + 1).toBeLessThan(SETTLE_STEP + 2); // about when the lane takes over
+    expect((640 + 215 + (150 + 70) * 1.8 + 86.4) / span * CROSS_STEPS + 1).toBeGreaterThan(SETTLE_STEP + 15); // (as it first was: a second later)
+  });
+
   it('offers three signs and four ways on the sky to set the figure\'s words, the first shipped', () => {
-    expect(STAT_TEXTS.map((o) => o.id)).toEqual(['stack', 'plate', 'poster', 'road', 'sentence', 'card', 'hand']);
+    expect(STAT_TEXTS.map((o) => o.id)).toEqual(['plate', 'stack', 'poster', 'road', 'sentence', 'card', 'hand']);
     expect(STAT_TEXTS[0].label).toMatch(/current/);
     expect(STAT_TEXTS.slice(1).every((o) => !/current/.test(o.label))).toBe(true);
-    expect(HERO_LAB_DEFAULT.statText).toBe('stack');
+    expect(HERO_LAB_DEFAULT.statText).toBe('plate');
     expect(heroLabView(HERO_LAB_DEFAULT).statText).toBeUndefined();
     expect(heroLabView({ ...HERO_LAB_DEFAULT, statText: 'card' }).statText).toBe('card');
     expect(heroLabView({ ...HERO_LAB_DEFAULT, statText: 'gone' }).statText).toBeUndefined();

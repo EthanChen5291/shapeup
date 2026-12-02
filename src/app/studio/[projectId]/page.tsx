@@ -812,10 +812,10 @@ export default function StudioPage() {
     return (
       <main className="fixed inset-0 flex items-center justify-center bg-tomato-shop">
         <div className="text-center text-[var(--cream)]">
-          <p className="font-mono text-sm opacity-60">{t('Project not found')}</p>
+          <p className="font-mono text-sm opacity-60">{t('Cut not found')}</p>
           {/* Tomato with white text in both themes (btn-cream went white-on-white in dark mode). */}
           <button onClick={() => router.push('/dashboard')} className="mt-4 btn btn-tomato btn-calm" style={{ padding: '10px 24px', fontSize: 13, fontWeight: 700, color: '#fff' }}>
-            ← Dashboard
+            ← {t('Back to my cuts')}
           </button>
         </div>
       </main>

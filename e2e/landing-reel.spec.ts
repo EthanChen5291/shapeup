@@ -213,7 +213,7 @@ test.describe('landing: how it works reel', () => {
       expect(frame.named).toBeGreaterThan(0);
       const s = await snapshot(page);
       expect(s.lines).toBe(frame.named);
-      // The head is at the angle the scroll calls for: the top clip's frame is (turn mod 1) of its 1.2 s.
+      // The head is at the angle the scroll calls for: the top clip's frame is (turn mod 1) of its length.
       const top = await page.evaluate((i) => {
         const v = document.querySelectorAll<HTMLVideoElement>('.reel-clip')[i];
         return { t: v.currentTime, d: v.duration };
@@ -382,7 +382,7 @@ test.describe('landing: how it works reel', () => {
       }
       await goTo(page, sStops[1] + 0.02);
       await expect.poll(async () => (await snapshot(page)).drawn, { timeout: 15_000 }).toEqual([2]);
-      expect((await snapshot(page)).newest).toContain('Afro');
+      expect((await snapshot(page)).newest).toContain('Twists');
       await goTo(page, 0);
       await expect.poll(async () => (await snapshot(page)).drawn, { timeout: 15_000 }).toEqual([0]);
       expect((await snapshot(page)).lines).toBe(0);

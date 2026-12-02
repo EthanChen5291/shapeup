@@ -27,7 +27,7 @@ test('pressing send swaps step 3 to the requested cut, mid-turn', async ({ page 
   const idle = clips.nth(0);
   await expect(idle).toHaveAttribute('src', '/landing_face1/face1.mp4');
   await expect.poll(() => playing(idle)).toBe(true);
-  await expect.poll(() => clips.evaluateAll((vs: HTMLVideoElement[]) => vs.every((v) => v.readyState >= 3 && Math.abs(v.duration - 1.2) < 0.01)), { timeout: 20_000 }).toBe(true);
+  await expect.poll(() => clips.evaluateAll((vs: HTMLVideoElement[]) => vs.every((v) => v.readyState >= 3 && Math.abs(v.duration - 82 / 60) < 0.01)), { timeout: 20_000 }).toBe(true);
   await expect(steps.getByText('your current cut')).toBeVisible();
   // Each cut has been played for an instant behind the idle clip, so the first swap to it is as
   // quick as any later one; they are left paused and hidden.
@@ -49,7 +49,7 @@ test('pressing send swaps step 3 to the requested cut, mid-turn', async ({ page 
     // The clip it left is stopped at the moment of the swap; the new one starts within a frame of it.
     // (A swap that lands on the clip's last frames is picked up at its first: the turn is a loop.)
     const apart = Math.abs(handover.to - handover.from);
-    expect(Math.min(apart, 1.2 - apart)).toBeLessThan(0.05);
+    expect(Math.min(apart, 82 / 60 - apart)).toBeLessThan(0.05); // a turn is 82 frames
 
     await expect.poll(() => shown(next)).toBe(true);
     await expect.poll(() => playing(next)).toBe(true);

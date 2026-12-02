@@ -35,7 +35,7 @@ describe('landing "how it works" demo', () => {
   it('gives every clip the same number of frames at the same rate', () => {
     const idle = timing(FACE1_IDLE_VID);
     expect(idle.runs).toBe(1);
-    expect(idle.frames).toBe(72); // 1.2 s at 60 fps
+    expect(idle.frames).toBe(82); // 1.37 s at 60 fps
     for (const url of FACE1_VIDS) expect(timing(url), url).toEqual(idle);
   });
 });

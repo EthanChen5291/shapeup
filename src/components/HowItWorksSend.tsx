@@ -7,8 +7,8 @@
 // turning head where it stands, its name goes on the rack, and the next request is typed. After
 // the last request they come round again.
 //
-// The head is the landing's head clips, played as they were made: one turn in 1.2 s, slow past
-// the face and quick round the back. Every clip is the same turn, so the clips about to be asked
+// The head is the landing's head clips, played as they were made: one turn in 82 frames (1.37 s),
+// in slow motion past the face and quick round the back. Every clip is the same turn, so the clips about to be asked
 // for play along with the one on show, kept at the same moment, and a change of cut is only a
 // change of which clip is seen.
 //
@@ -19,13 +19,13 @@
 //
 // With motion reduced nothing plays or types itself: each press shows the next cut's still.
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { CLIP_NAMES, REEL_LOOKS, ReelBurst, stillOf, useClipBlobs, useOnScreen, type ReelStyle } from '@/components/HowItWorksReel';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { CLIP_NAMES, FinaleCelebration, REEL_LOOKS, stillOf, useClipBlobs, useOnScreen, type ReelStyle } from '@/components/HowItWorksReel';
 import { clipAngleAt, clipTimeAt } from '@/lib/demoScript';
 import { useT } from '@/lib/i18n';
 
 /** Seconds to one turn of the clips in /landing_face1, and to one turn while a cut is presented. */
-const TURN = 1.2;
+export const TURN = 82 / 60;
 const PRESENT_TURN = 5;
 /** How many requests ahead have their clips turning already, ready to be the next. */
 const AHEAD = 2;
@@ -381,6 +381,30 @@ export default function HowItWorksSend({ variant = 'studio' }: { variant?: ReelS
     return () => cancelAnimationFrame(frameId);
   }, [isSent, reduced, inView]);
 
+  // A request longer than the box (Spanish ones mostly) is set smaller, so it fits whole: the
+  // ghost below is the whole request, unseen, and the box's text is scaled by --fit to its width
+  // (1 when it fits, so a request that fits is set as it always was).
+  const textRef = useRef<HTMLSpanElement>(null);
+  const ghostRef = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const text = textRef.current;
+    const ghost = ghostRef.current;
+    if (!text || !ghost) return;
+    const fit = () => {
+      const was = parseFloat(text.style.getPropertyValue('--fit')) || 1;
+      const natural = ghost.getBoundingClientRect().width / was; // its width at --fit 1
+      const room = text.clientWidth;
+      const left = room - 1; // (the letters do not scale in exact step with the size: a little to spare when it is made smaller)
+      const next = natural > 0 && room > 0 && natural > left ? (left * 0.985) / natural : 1;
+      if (Math.abs(next - was) > 0.002) text.style.setProperty('--fit', next.toFixed(4));
+    };
+    fit();
+    if (typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(fit);
+    watch.observe(text);
+    return () => watch.disconnect();
+  }, [message]);
+
   const chars = message.slice(0, typed);
   const whole = typed >= message.length;
   const rack = sent.map((look, i) => ({ look, i })).slice(-RACK);
@@ -456,7 +480,8 @@ export default function HowItWorksSend({ variant = 'studio' }: { variant?: ReelS
           {/* The prompt box over the sheet's corner, and beside it the tick that keeps the cut. */}
           <div className="reel-boxwrap reel-boxwrap--press" style={{ '--rise': 1 } as React.CSSProperties} aria-hidden={kept || undefined}>
             <div className="reel-box" data-fast={reduced ? '' : undefined}>
-              <span className="reel-box__text" aria-hidden="true">
+              <span ref={textRef} className="reel-box__text" aria-hidden="true">
+                <span ref={ghostRef} className="reel-box__ghost">{message.join('')}<i className="reel-caret" /></span>
                 {chars.map((char, i) => <span key={`${sent.length}/${i}`} className="reel-char">{char}</span>)}
                 {chars.length > 0 && <i className="reel-caret" />}
                 {chars.length === 0 && <span className="reel-box__hint">{t('Describe the cut you want')}</span>}
@@ -503,8 +528,7 @@ export default function HowItWorksSend({ variant = 'studio' }: { variant?: ReelS
               </span>
               <button type="button" className="reel-again" tabIndex={kept ? undefined : -1} onClick={again}>{t('Try another')}</button>
             </span>
-            <span className="reel-finale__line">{t('Say hello to your token for success.')}</span>
-            <ReelBurst />
+            <FinaleCelebration text={t('Say hello to your token for success.')} />
           </div>
 
           <p className="sr-only" aria-live="polite">{kept ? `${t('Saved')}: ${wearing}` : wearing}</p>

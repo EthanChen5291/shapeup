@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 
 vi.mock('convex/react', () => ({ useMutation: () => vi.fn() }));
@@ -14,7 +14,22 @@ vi.mock('@/components/AppUI', () => ({
 }));
 vi.mock('@/components/PricingPopup', () => ({ PricingPopup: () => null }));
 
+// Swappable translator so tests can run the page in English, in Spanish, or
+// record every key it asks for.
+const tMock = vi.hoisted(() => ({ impl: (s: string, v?: Record<string, string | number>) => s as string | undefined }));
+vi.mock('@/lib/i18n', () => ({
+  useT: () => (s: string, v?: Record<string, string | number>) => tMock.impl(s, v) as string,
+}));
+
 import ContactPage from './ContactPage';
+import { es } from '@/lib/i18n/es';
+
+const interpolate = (s: string, v?: Record<string, string | number>) =>
+  v ? Object.entries(v).reduce((o, [k, x]) => o.replaceAll(`{${k}}`, String(x)), s) : s;
+
+beforeEach(() => {
+  tMock.impl = (s) => s;
+});
 
 afterEach(cleanup);
 
@@ -57,5 +72,28 @@ describe('ContactPage', () => {
     expect(screen.getByPlaceholderText('name@example.com')).toBeTruthy();
     expect(screen.getByPlaceholderText('How can we help? Please include any details that will help us respond.')).toBeTruthy();
     expect(screen.getByRole('button', { name: /send message/i })).toBeTruthy();
+  });
+
+  it('shows Spanish for the heading, field labels and submit button', () => {
+    tMock.impl = (s, v) => interpolate(es[s] ?? s, v);
+    render(<ContactPage />);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Contáctanos');
+    expect(screen.getByText('Tu nombre')).toBeTruthy();
+    expect(screen.getByText('Correo electrónico')).toBeTruthy();
+    expect(screen.getByText('Mensaje')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Enviar mensaje →' })).toBeTruthy();
+    // Topic labels are translated for display; the submitted value is unchanged.
+    expect(screen.getByRole('radio', { name: 'Ayuda y soporte' })).toBeTruthy();
+  });
+
+  it('has a Spanish entry for every string the page translates', () => {
+    const keys = new Set<string>();
+    tMock.impl = (s) => { keys.add(s); return s; };
+    render(<ContactPage />);
+    // Switch topic so a second hint is rendered too.
+    fireEvent.click(screen.getAllByRole('radio')[1]);
+    expect(keys.size).toBeGreaterThan(30);
+    const missing = [...keys].filter((k) => !(k in es));
+    expect(missing).toEqual([]);
   });
 });

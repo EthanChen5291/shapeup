@@ -213,7 +213,7 @@ export default function ProblemStory({ sent, received, doodles = true, statText,
       <div ref={pinRef} className="story__pin">
         {/* The headline is a two-text thread: what you send, and the reply that comes back wrong. */}
         <h2 className="type-chonk story__headline">
-          <MessageThread sent={sent} received={received} doodles={doodles} stage={mode === 'still' ? undefined : beat.stage} cursor={mode === 'still' ? 'none' : beat.cursor} thoughtGone={mode !== 'still' && beat.thoughtGone} shine={mode !== 'still' && beat.shine} gloom={mode !== 'still' && beat.gloom} cut={mode !== 'still' && beat.cut} live={ready} />
+          <MessageThread sent={sent} received={received} doodles={doodles} stage={mode === 'still' ? undefined : beat.stage} cursor={mode === 'still' ? 'none' : beat.cursor} thoughtGone={mode !== 'still' && beat.thoughtGone} shine={mode !== 'still' && beat.shine} gloom={mode !== 'still' && beat.gloom} cut={mode !== 'still' && beat.cut} live={ready} thumbBy={mode === 'settled' ? 'barber' : 'client'} />
         </h2>
         <StatLane still={mode === 'still'} walk={beat.walk} auto={mode === 'settled' || beat.hold} text={statText} line={laneLine} />
       </div>

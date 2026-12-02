@@ -1,10 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
 
-// The lane's facts can be written on signs (components/StatLane's sign looks; globals.css): a
-// green safety plate, a grainy print poster, a red road sign seen from below. Every fact is on
-// the same kind of sign, the sign's picture is there, the words are on the sign and not off its
-// edge, and the source is under it. They are being chosen between: as shipped the words are
-// still on the sky, and a sign is picked in development (the switches, or the lab's stored choice).
+// The lane's facts are written on signs (components/StatLane's sign looks; globals.css): a
+// green safety plate (the one shipped, lettered in Overpass), a grainy print poster, a red road
+// sign seen from below. Every fact is on the same kind of sign, the sign's picture is there, the
+// words are on the sign and not off its edge, and the source is under it. The first sign comes
+// in as a long mist behind the client. The others can still be picked in development, by the
+// lab's stored choice; the switches that were up while they were being chosen are gone.
 
 const SIGNS = ['plate', 'poster', 'road'] as const;
 const pick = (page: Page, statText: string) => page.addInitScript((choice) => window.localStorage.setItem('shapeup.heroLab.v3', JSON.stringify(choice)), { statText });
@@ -25,8 +26,20 @@ const signs = (page: Page) => page.evaluate(async () => {
 });
 
 test.describe('landing: the facts are on signs', () => {
-  test('as shipped there is no sign: the words are on the sky, as they were', async ({ page }) => {
+  test('as shipped the facts are on the green safety plate, lettered in the page\'s own Overpass, and the first comes in as a long mist; on the sky (picked) there is no sign', async ({ page }) => {
     await page.goto('/');
+    await expect(page.locator('.story[data-ready]')).toBeAttached({ timeout: 25_000 });
+    await expect(page.locator('.statlane')).toHaveAttribute('data-sign', 'plate');
+    await expect(page.locator('.problem')).toHaveAttribute('data-sign-enter', 'mist-long');
+    expect(await page.locator('.statlane__sign').first().evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('/landing_signs/plate.webp');
+    const caption = page.locator('.statlane__fact .statlane__caption').first();
+    expect(await caption.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/^"?[^,]*Overpass/i);
+    expect(await caption.evaluate((el) => getComputedStyle(el).fontWeight)).toBe('800');
+    // The face is there (the page's own file, not one asked of another site), at the weight the signs are set in.
+    expect(await page.evaluate(async () => { await document.fonts.ready; const family = getComputedStyle(document.querySelector('.statlane__caption')!).fontFamily.split(',')[0]; await document.fonts.load(`800 20px ${family}`); return [...document.fonts].some((f) => /overpass/i.test(f.family) && f.status === 'loaded'); })).toBe(true);
+    // On the sky: the words as they were, no sign.
+    await page.evaluate(() => window.localStorage.setItem('shapeup.heroLab.v3', JSON.stringify({ statText: 'stack' })));
+    await page.reload();
     await expect(page.locator('.story[data-ready]')).toBeAttached({ timeout: 25_000 });
     await expect(page.locator('.statlane')).toHaveAttribute('data-text', 'stack');
     await expect(page.locator('.statlane')).not.toHaveAttribute('data-sign', /.*/);
@@ -40,7 +53,7 @@ test.describe('landing: the facts are on signs', () => {
     await expect(page.locator('.story[data-ready]')).toBeAttached({ timeout: 25_000 });
     const seen = await signs(page);
     expect(seen.sign).toBe('plate');
-    expect(seen.facts.map((f) => f.words)).toEqual(['1.1B', '6 week', '$56']);
+    expect(seen.facts.map((f) => f.words)).toEqual(['2/3', '6 week', '$56']);
     for (const fact of seen.facts) {
       expect(fact.url).toBe('/landing_signs/plate.webp');
       expect(fact.loaded, 'the plate\'s picture is there').toBe(true);
@@ -75,7 +88,8 @@ test.describe('landing: the facts are on signs', () => {
             expect(part.bottom, where).toBeLessThanOrEqual(fact.box.bottom + 4 + part.size * 0.15);
           }
           // The number is above or beside its caption, never over it; the source is under the sign.
-          expect(fact.figure.bottom <= fact.caption.top + 2 || fact.figure.right <= fact.caption.left + 2, where).toBe(true);
+          // (A line's box is taller than its letters: a fifth of the type's size is allowed for under the number.)
+          expect(fact.figure.bottom - fact.figure.size * 0.2 <= fact.caption.top + 2 || fact.figure.right <= fact.caption.left + 2, where).toBe(true);
           expect(fact.note.top, where).toBeGreaterThanOrEqual(fact.box.bottom);
         }
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nothing scrolls sideways').toBe(true);
@@ -83,27 +97,55 @@ test.describe('landing: the facts are on signs', () => {
     }
   }
 
-  test('in development two switches are up: one changes the sign every fact is on, one its lettering, and both are remembered', async ({ page }) => {
+  test('the choosing is over: no switch is on the page; another sign or lettering is still a stored pick away, in development', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('.story[data-ready]')).toBeAttached({ timeout: 25_000 });
-    const sign = page.getByRole('group', { name: 'Sign', exact: true }), font = page.getByRole('group', { name: 'Sign font' });
-    await expect(sign.getByRole('button')).toHaveText(['Stack', 'Safety plate', 'Poster', 'Road sign', 'Sentence', 'Card', 'Hand']);
-    await expect(sign.getByRole('button', { name: 'Stack' })).toHaveAttribute('aria-pressed', 'true');
-    await expect(font.getByRole('button')).toHaveCount(7);
-    const face = () => page.locator('.statlane__fact .statlane__caption').first().evaluate((el) => { const s = getComputedStyle(el); return { family: s.fontFamily.split(',')[0].replace(/"/g, ''), weight: s.fontWeight, stretch: s.scale }; });
-    expect((await face()).family).toBe('Montserrat');
-    await sign.getByRole('button', { name: 'Road sign' }).click();
-    await expect(page.locator('.statlane')).toHaveAttribute('data-sign', 'road');
-    await font.getByRole('button', { name: 'Anton' }).click();
-    await expect.poll(async () => (await face()).family).toBe('Anton');
-    expect((await face()).weight).toBe('400');
-    // (On the road sign the widening is made on the plate itself, inside its tilt, not over it.)
-    expect(await page.locator('.statlane__fact .statlane__caption').first().evaluate((el) => getComputedStyle(el).transform)).toMatch(/^matrix3d\(/);
-    await sign.getByRole('button', { name: 'Poster' }).click();
-    await expect.poll(async () => (await face()).stretch).toBe('1.1 1');
+    await expect(page.locator('.lab-switch')).toHaveCount(0);
+    await expect(page.getByRole('group', { name: /^Sign/ })).toHaveCount(0);
+    const face = () => page.locator('.statlane__fact .statlane__caption').first().evaluate((el) => { const s = getComputedStyle(el); return { family: s.fontFamily.split(',')[0].replace(/"/g, ''), weight: s.fontWeight }; });
+    expect((await face()).family).toMatch(/Overpass/i);
+    await page.evaluate(() => window.localStorage.setItem('shapeup.heroLab.v3', JSON.stringify({ statText: 'road', signFont: 'montserrat' })));
     await page.reload();
-    await expect(page.locator('.statlane')).toHaveAttribute('data-sign', 'poster');
-    await expect.poll(async () => (await face()).family).toBe('Anton');
+    await expect(page.locator('.statlane')).toHaveAttribute('data-sign', 'road');
+    await expect.poll(async () => (await face()).family).toBe('Montserrat');
+    // (On the road sign the words are laid on the plate itself, inside its tilt.)
+    expect(await page.locator('.statlane__fact .statlane__caption').first().evaluate((el) => getComputedStyle(el).transform)).toMatch(/^matrix3d\(/);
+  });
+
+  test('how the first sign comes in: a mist that trails the client and ends on him (the long one shipped; the shorter and the cut are stored picks)', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.addInitScript(() => window.localStorage.setItem('shapeup.heroLab.v3', JSON.stringify({ statText: 'plate', signEnter: 'mist' })));
+    await page.goto('/');
+    await expect(page.locator('.story[data-ready]')).toBeAttached({ timeout: 25_000 });
+    await expect(page.locator('.problem')).toHaveAttribute('data-sign-enter', 'mist');
+    // Scroll the story on until the client is about half way over the sign.
+    const fresh = page.locator('.statlane__fact[data-fresh="true"]');
+    await page.mouse.move(640, 400);
+    await expect.poll(async () => { await page.mouse.wheel(0, 90); return fresh.count().then(async (n) => (n ? parseFloat(await fresh.evaluate((el) => (el as HTMLElement).style.getPropertyValue('--lead'))) : 0)); }, { timeout: 90_000, intervals: [30] }).toBeGreaterThanOrEqual(0.45);
+    const seen = await fresh.evaluate((el) => {
+      const style = getComputedStyle(el), client = document.querySelector('.runner[data-out="true"]')!.getBoundingClientRect(), box = el.getBoundingClientRect();
+      const [x] = (style.maskPosition || style.webkitMaskPosition).split(',')[0].trim().split(' ');
+      return { image: style.maskImage || style.webkitMaskImage, size: (style.maskSize || style.webkitMaskSize).split(',')[0].trim(), right: box.left + parseFloat(x) + 600, middle: client.left + client.width / 2, words: el.querySelector('.statlane__figure')!.textContent };
+    });
+    expect(seen.words).toBe('2/3');
+    expect(seen.image).toContain('/landing_signs/mist.webp');
+    expect(seen.size).toBe('600px 800px');
+    expect(Math.abs(seen.right - seen.middle), 'the mist ends on the middle of the client').toBeLessThanOrEqual(8); // (he leans from foot to foot)
+    // The cut, picked: no mask on it. And with nothing picked, the long mist: the same picture drawn out a tenth.
+    const pickEntrance = async (signEnter?: string) => {
+      await page.evaluate((choice) => window.localStorage.setItem('shapeup.heroLab.v3', JSON.stringify(choice)), signEnter ? { statText: 'plate', signEnter } : { statText: 'plate' });
+      // (The lab looks at its stored choice again when told it has changed, as the switches used to tell it.)
+      await page.evaluate(() => window.dispatchEvent(new Event('shapeup:herolab')));
+    };
+    await pickEntrance('cut');
+    await expect(page.locator('.problem')).toHaveAttribute('data-sign-enter', 'cut');
+    expect(await fresh.evaluate((el) => { const s = getComputedStyle(el); return s.maskImage || s.webkitMaskImage; })).toBe('none');
+    await pickEntrance();
+    await expect(page.locator('.problem')).toHaveAttribute('data-sign-enter', 'mist-long');
+    expect(await fresh.evaluate((el) => { const s = getComputedStyle(el); return (s.maskSize || s.webkitMaskSize).split(',')[0].trim(); })).toBe('660px 800px');
+    // It is laid ahead of him: its right edge a fifth of the picture's width past his middle.
+    const ahead = await fresh.evaluate((el) => { const s = getComputedStyle(el), box = el.getBoundingClientRect(), client = document.querySelector('.runner[data-out="true"]')!.getBoundingClientRect(); return box.left + parseFloat((s.maskPosition || s.webkitMaskPosition).split(',')[0].trim().split(' ')[0]) + 660 - (client.left + client.width / 2); });
+    expect(Math.abs(ahead - 120)).toBeLessThanOrEqual(8);
   });
 
   test('with reduced motion the facts are the plain list they were: no sign', async ({ page }) => {
@@ -111,6 +153,6 @@ test.describe('landing: the facts are on signs', () => {
     await page.goto('/');
     await expect(page.locator('.statlane[data-mode="still"]')).toBeAttached({ timeout: 25_000 });
     expect(await page.locator('.statlane__sign').first().evaluate((el) => getComputedStyle(el).backgroundImage)).toBe('none');
-    await expect(page.locator('.statlane__fact').first().locator('.statlane__figure')).toHaveText('1.1B');
+    await expect(page.locator('.statlane__fact').first().locator('.statlane__figure')).toHaveText('2/3');
   });
 });

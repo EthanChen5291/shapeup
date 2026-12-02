@@ -62,7 +62,7 @@ export async function generateMetadata({
     openGraph: {
       title: who,
       description,
-      url: `https://tryshapeup.cc/b/${card.slug}`,
+      url: `/b/${card.slug}`,
     },
   };
 }

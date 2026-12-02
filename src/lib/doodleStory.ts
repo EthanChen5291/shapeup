@@ -7,7 +7,7 @@
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 /** How long the story stays pinned, in window heights of scroll. Every time below is a share of it. */
-export const STORY_SCREENS = 9.08;
+export const STORY_SCREENS = 7.4;
 /** A moment given in window heights of scroll past where the story pins, as a share of the story. */
 const at = (screens: number) => screens / STORY_SCREENS;
 const over = (from: number, to: number): [number, number] => [at(from), at(to)];
@@ -185,7 +185,7 @@ export function snipped(t: number): boolean {
 // are the words: nothing until the client walks over that place, and he leaves the first fact
 // behind him as he goes; each group after him wipes it over with the next (the last of the group
 // does it: what is on his right is still the old words, what is on his left the new). The walking is the scroll's (a step for
-// every so much scrolling, still when it stops) until the third group has gone over the words;
+// every so much scrolling, still when it stops) until the client has gone over the words;
 // from then on the lane keeps its own time and the story is simply there (components/ProblemStory).
 
 /** From this time on the story goes up the window with the scroll, until the lane is in the
@@ -206,17 +206,37 @@ export const THIRD_WAIT = 26;
 /** The second group waits this many steps more before it sets out behind the client (and so
     does everyone after it): he walks alone a quarter longer than a group gap. */
 export const SECOND_WAIT = 11;
-/** Left to itself the lane walks this many steps a second. */
-export const AUTO_STEPS_PER_SECOND = 9;
-/** Left to itself (`passive`: the story over, the lane on its own time) the groups walk closer
-    together: this many steps from one to the next, 30% less than GROUP_GAP. */
-export const PASSIVE_GROUP_GAP = Math.round(GROUP_GAP * 0.7);
+/** Left to itself the lane walks this many steps a second. (It was 9: a fact was up for 6.9 s
+    before the next came over it, and the owner asked for about 45% less: at 16 it is 3.9 s. The
+    walkers cross that much quicker; so that they do not rock twice as fast as well, on its own
+    time a walker changes foot on every AUTO_STRIDE-th step.) */
+export const AUTO_STEPS_PER_SECOND = 16;
+export const AUTO_STRIDE = 2;
+/** Left to itself (`passive`: the story over, the lane on its own time) the groups walk further
+    apart: this many steps from one to the next. Each brings a fact, so this is also how long a
+    fact is up before the next comes over it. (They used to walk 31 apart with every second one
+    bringing a fact: two groups to a sign, always. The owner asked for one, with a second only
+    now and then: PASSER_EVERY.) */
+export const PASSIVE_GROUP_GAP = 62;
 /** The first group to set out that close behind the one before it. It is the first that is not
     out yet when the lane takes over (SETTLE_STEP), so nobody who is out moves at that moment. */
-export const FIRST_PASSIVE_GROUP = 4;
-/** That close, a group wiping the words over every time would leave no fact whole for long
-    enough to read: left to itself only every second group brings one (the others walk past). */
-export const PASSIVE_FACT_EVERY = 2;
+export const FIRST_PASSIVE_GROUP = 2;
+/** Left to itself every group brings a fact (every PASSIVE_FACT_EVERY-th: it used to be every second). */
+export const PASSIVE_FACT_EVERY = 1;
+/** Now and then a second group walks by between two that bring facts, and brings none: behind
+    every PASSER_EVERY-th group, half a gap after it. It is the group PASSER_AHEAD places on in
+    the round (whose own turn is that many gaps away: they are not out twice at once but for a
+    step or two at the lane's two ends, and nobody else in it is on the lane then). */
+export const PASSER_EVERY = 4;
+export const PASSER_AHEAD = 2;
+/** Whether a second group walks by behind group `g` (counted on and on), left to itself. */
+export function passerBehind(g: number): boolean {
+  return g >= FIRST_PASSIVE_GROUP && g % PASSER_EVERY === PASSER_EVERY - 1;
+}
+/** The step on which that second group sets out. */
+export function passerStart(g: number): number {
+  return groupStart(g, true) + PASSIVE_GROUP_GAP / 2;
+}
 
 /** How many steps the walking has gone with the page scrolled `screens` window heights past
     where the lane came to the middle of the window. It is not held to the story's length: they
@@ -236,7 +256,7 @@ export function groupStart(g: number, passive = false): number {
 /** The last group to have set out by `step` (counted on and on), or -1 before the client has. */
 function lastGroupOut(step: number, passive: boolean): number {
   // (No group sets out sooner than the smaller gap after the one before: a start to count down from.)
-  let g = Math.max(0, Math.floor(step / (passive ? PASSIVE_GROUP_GAP : GROUP_GAP)));
+  let g = Math.max(0, Math.floor(step / Math.min(GROUP_GAP, PASSIVE_GROUP_GAP)));
   while (g > 0 && groupStart(g, passive) > step) g--;
   return groupStart(g, passive) > step ? -1 : g;
 }
@@ -253,6 +273,12 @@ export function walkerAt(step: number, group: number, member: number, groups: nu
   const turn = latest - ((((latest - group) % groups) + groups) % groups);
   for (let g = turn; g >= 0 && g > turn - 2 * groups; g -= groups) {
     const own = step - groupStart(g, passive) - member * MEMBER_GAP;
+    if (own >= 0 && own <= CROSS_STEPS) return own / CROSS_STEPS;
+  }
+  // Or he is walking by as the second group behind one of the last few to set out (passerBehind).
+  if (passive) for (let g = latest; g >= 0 && g > latest - 3; g--) {
+    if (!passerBehind(g) || (g + PASSER_AHEAD) % groups !== group) continue;
+    const own = step - passerStart(g) - member * MEMBER_GAP;
     if (own >= 0 && own <= CROSS_STEPS) return own / CROSS_STEPS;
   }
   return null;
@@ -306,9 +332,16 @@ export function factWipes(step: number, sizes: number[], count: number, passive 
   return out;
 }
 
-/** Once the walking has gone this far (the third group well over the words: the third fact is
-    there) the lane goes on by itself. */
-export const SETTLE_STEP = groupStart(2) + CROSS_STEPS / 2 + 14;
-/** And the page is held a little longer, this many steps of scroll (a quarter of a screen), with the
-    lane already on its own time, before the story lets go: a short pause on the last fact. */
-export const SETTLE_HOLD_STEPS = 16;
+/** How far across the window the client is when the lane takes over (0..1): well past the middle,
+    where the words are, so that the first fact is whole behind him. */
+export const SETTLE_ACROSS = 0.72;
+/** Once the walking has gone this far (the client well over the words: the first fact is there)
+    the lane goes on by itself. Only the client and what he brings are the scroll's: the facts
+    after his are brought on the lane's own time, each for as long as it takes to read, so
+    nobody has to scroll for them. (It used to be the third group, two screens of scroll more.) */
+export const SETTLE_STEP = groupStart(0) + Math.round(CROSS_STEPS * SETTLE_ACROSS);
+/** And the page is held a little longer, this many steps of scroll (about half a screen),
+    with the lane already on its own time, before the story lets go and the page scrolls on: a
+    pause on the first fact, long enough to be felt. (It was 16, a quarter of a screen; the owner
+    asked for more, twice, and then for a quarter less: 40 became 30.) */
+export const SETTLE_HOLD_STEPS = 30;

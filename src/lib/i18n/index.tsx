@@ -18,8 +18,6 @@ import { useCallback } from 'react';
 import { useSettings } from '@/contexts/SettingsContext';
 import { es } from './es';
 
-export type Lang = 'en' | 'es';
-
 const DICTIONARIES: Record<string, Record<string, string>> = { es };
 
 export type TFunction = (en: string, vars?: Record<string, string | number>) => string;

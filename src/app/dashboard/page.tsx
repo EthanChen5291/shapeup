@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useClerk, useUser } from '@clerk/nextjs';
 import { useQuery, useMutation } from 'convex/react';
@@ -29,6 +29,7 @@ import { useT } from '@/lib/i18n';
 import { displayName } from '@/lib/displayName';
 import { captureReferralFromUrl, clearPendingReferralCode, getPendingReferralCode } from '@/lib/referral';
 import { useIsMobile } from '@/hooks/useMediaQuery';
+import { useEscapeKey, useOutsidePointerDown } from '@/hooks/useDismiss';
 import { BUILD_BUSY_ERROR, userFacingError } from '@/lib/userFacingError';
 import { resolveBuildState } from '@/lib/buildState';
 import { warmSplat } from '@/lib/warmSplat';
@@ -66,6 +67,7 @@ function generateUniqueCutName(existing: { name: string }[] | undefined): string
 function SignInModal({ onClose }: { onClose: () => void }) {
   const [visible, setVisible] = useState(false);
   const [closing, setClosing] = useState(false);
+  const t = useT();
 
   useEffect(() => { requestAnimationFrame(() => setVisible(true)); }, []);
 
@@ -73,6 +75,7 @@ function SignInModal({ onClose }: { onClose: () => void }) {
     setClosing(true);
     setTimeout(onClose, 300);
   };
+  useEscapeKey(dismiss);
 
   return createPortal(
     <div
@@ -85,6 +88,8 @@ function SignInModal({ onClose }: { onClose: () => void }) {
       onClick={dismiss}
     >
       <button
+        type="button"
+        aria-label={t('Close')}
         onClick={dismiss}
         style={{
           position: 'absolute', top: 24, right: 24,
@@ -95,6 +100,9 @@ function SignInModal({ onClose }: { onClose: () => void }) {
         }}
       >✕</button>
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('Sign in')}
         onClick={e => e.stopPropagation()}
         style={{
           transform: visible && !closing ? 'translateY(0) scale(1)' : 'translateY(20px) scale(0.97)',
@@ -232,6 +240,12 @@ function ProfileMenu({ onRescan, onOpenSettings, onPick360, pulse = false, celeb
     return () => clearInterval(interval);
   }, [celebratePurchase, user?.credits]);
 
+  // Close on Escape or a press outside the pill/panel. Popups opened from the menu
+  // are portaled elsewhere, so skip while one is up.
+  const menuDismissActive = open && !showRefer && !showPricing;
+  useEscapeKey(() => setOpen(false), menuDismissActive);
+  useOutsidePointerDown(pillRef, () => setOpen(false), menuDismissActive);
+
   if (!isSignedIn) {
     return (
       <>
@@ -245,6 +259,9 @@ function ProfileMenu({ onRescan, onOpenSettings, onPick360, pulse = false, celeb
 
   const username = displayName(user?.username, clerkUser?.firstName, clerkUser?.emailAddresses?.[0]?.emailAddress) ?? 'You';
   const initial = username.charAt(0).toUpperCase();
+  // Until the Convex user answers, the name would flash the Clerk first name then
+  // switch to the chosen username, so show a fixed-width placeholder instead.
+  const nameLoading = user === undefined;
 
   const handleToggle = () => {
     if (!open && containerRef.current) {
@@ -330,8 +347,8 @@ function ProfileMenu({ onRescan, onOpenSettings, onPick360, pulse = false, celeb
         }}>
           <button onClick={handleToggle} className={`flex items-center w-full ${isMobile ? 'gap-1.5' : 'gap-2'}`} style={{ cursor: 'pointer', background: 'none', border: 'none', paddingLeft: avatarOnly ? 3 : isMobile ? 14 : 8, paddingRight: avatarOnly ? 3 : isMobile ? 16 : 15, height: collapsedH, ...(isMobile && open ? { marginTop: 8 } : {}) }}>
             {/* Phones: a big avatar with a thin ring of pill around it (42 in 50). */}
-            <span className="avatar-initial" style={isMobile ? { width: 42, height: 42, fontSize: 19, flexShrink: 0 } : undefined}>{initial}</span>
-            {!avatarOnly && <span className="font-sans flex-1 text-left" style={{ fontSize: isMobile ? 17 : 15, fontWeight: 600, color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{username}</span>}
+            <span className="avatar-initial" style={isMobile ? { width: 42, height: 42, fontSize: 19, flexShrink: 0 } : undefined}>{nameLoading ? '' : initial}</span>
+            {!avatarOnly && <span className="font-sans flex-1 text-left" style={{ fontSize: isMobile ? 17 : 15, fontWeight: 600, color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nameLoading ? <span className="skel skel-pulse" aria-hidden style={{ display: 'inline-block', width: 88, height: '0.9em', borderRadius: 999, verticalAlign: 'middle' }} /> : username}</span>}
             {!FREE_MODE && !avatarOnly && <span className="pill-credits" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, ...(isMobile ? { fontSize: 15 } : {}) }}><img src="/shapeup_token.webp" alt="token" draggable={false} style={{ width: '2.0125em', height: '2.0125em', borderRadius: '50%', display: 'inline-block', boxShadow: '0 0 0 1px rgba(42,32,26,0.22)' }} /><ClockCounter key={clockKey} value={displayCredits !== null ? displayCredits : (user?.availableGenerations ?? 0)} /></span>}
             {!avatarOnly && <svg width={isMobile ? 14 : 12} height={isMobile ? 14 : 12} viewBox="0 0 10 10" fill="none" style={{ color: 'var(--ink)', opacity: 0.7, transform: open ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 280ms ease', flexShrink: 0 }}>
               <path d="M2 3.5L5 6.5L8 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
@@ -450,11 +467,16 @@ function ReferralPopup({ referralCode, copied, onCopy, onDismiss }: { referralCo
 
   const dismiss = () => { setPhase('closing'); setTimeout(onDismiss, 240); };
   const isOpen = phase === 'open';
+  const titleId = useId();
+  useEscapeKey(dismiss);
 
   return (
     <>
       <div className="fixed inset-0" style={{ zIndex: 10000, background: 'rgba(0,0,0,0.55)', opacity: isOpen ? 1 : 0, transition: 'opacity 280ms ease', pointerEvents: isOpen ? 'auto' : 'none' }} onClick={dismiss} />
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
         className="fixed left-1/2 top-1/2"
         style={{
           zIndex: 10001, width: 588, maxWidth: 'calc(100vw - 32px)',
@@ -466,11 +488,11 @@ function ReferralPopup({ referralCode, copied, onCopy, onDismiss }: { referralCo
         }}
       >
         <div style={{ padding: '40px 36px 32px', display: 'flex', flexDirection: 'column', gap: 18 }}>
-          <button onClick={dismiss} className="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full text-[var(--smoke)] hover:text-[var(--ink)] hover:bg-[var(--biscuit)] transition-all text-sm">✕</button>
+          <button type="button" aria-label={t('Close')} onClick={dismiss} className="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full text-[var(--smoke)] hover:text-[var(--ink)] hover:bg-[var(--biscuit)] transition-all text-sm">✕</button>
 
           <div className="flex flex-col gap-2">
             <span className="refer-pop__badge">✦ {t('Refer a friend')}</span>
-            <h2 className="font-display italic text-[var(--ink)]" style={{ fontWeight: 600, fontSize: 26, lineHeight: 1.1 }}>
+            <h2 id={titleId} className="font-display italic text-[var(--ink)]" style={{ fontWeight: 600, fontSize: 26, lineHeight: 1.1 }}>
               {t('Get')} <span style={{ color: 'var(--terracotta)' }}>{t('6 tokens')}</span> {t('together')}
             </h2>
             <p className="font-sans text-[13px] leading-relaxed" style={{ color: 'var(--char)' }}>
@@ -660,7 +682,7 @@ function SettingsPopup({ onRescan }: { onRescan: () => void }) {
         control={!editingUsername ? (
           <>
             {usernameSaved && <span className="set-note--ok" style={{ fontSize: 13 }}><IconCheck size={14} /> {t('Saved')}</span>}
-            <span className="set-value">{usernameValue}</span>
+            <span className="set-value">{isSignedIn && userQuery === undefined ? <span className="skel skel-pulse" aria-hidden style={{ display: 'inline-block', width: 88, height: '0.9em', borderRadius: 999, verticalAlign: 'middle' }} /> : usernameValue}</span>
             <BouncyButton onClick={() => setEditingUsername(true)} className="set-btn">{t('Edit')}</BouncyButton>
           </>
         ) : (
@@ -763,7 +785,7 @@ function SettingsPopup({ onRescan }: { onRescan: () => void }) {
           </>
         }
       >
-        {deleteConfirm && !deleting && <p className="set-note set-note--danger" role="alert">{t('All scans, projects, and your account will be deleted.')}</p>}
+        {deleteConfirm && !deleting && <p className="set-note set-note--danger" role="alert">{t('All scans, cuts, and your account will be deleted.')}</p>}
         {deleteError && <p className="set-note set-note--error" role="alert">{deleteError}</p>}
       </SettingRow>
     </div>
@@ -790,13 +812,15 @@ function ScanNowPopup({ onLetsDo, onDismiss }: { onLetsDo: () => void; onDismiss
   const [closing, setClosing] = useState(false);
   useEffect(() => { const t = setTimeout(() => setShow(true), 16); return () => clearTimeout(t); }, []);
   const dismiss = () => { setClosing(true); setTimeout(onDismiss, 420); };
+  const titleId = useId();
+  useEscapeKey(dismiss);
   return (
-    <div className="fixed inset-0 z-[10000] flex items-center justify-center" style={{ background: show && !closing ? 'rgba(0,0,0,0.45)' : 'rgba(0,0,0,0)', transition: 'background 400ms ease' }}>
-      <div style={{ transition: 'transform 380ms cubic-bezier(.2,.85,.2,1)', transform: closing ? 'translateY(100vh)' : show ? 'translateY(0)' : 'translateY(-100vh)' }}>
-        <div className="relative rounded-3xl flex flex-col items-center gap-5" style={{ background: 'var(--cream)', border: '1px solid rgba(42,32,26,0.1)', boxShadow: '0 30px 80px -20px rgba(0,0,0,0.45)', minWidth: 380, padding: '44px 44px 40px' }}>
-          <button onClick={dismiss} className="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full text-[var(--smoke)] hover:text-[var(--ink)] hover:bg-[var(--biscuit)] transition-all text-sm">✕</button>
+    <div className="fixed inset-0 z-[10000] flex items-center justify-center" style={{ background: show && !closing ? 'rgba(0,0,0,0.45)' : 'rgba(0,0,0,0)', transition: 'background 400ms ease' }} onClick={dismiss}>
+      <div onClick={e => e.stopPropagation()} style={{ transition: 'transform 380ms cubic-bezier(.2,.85,.2,1)', transform: closing ? 'translateY(100vh)' : show ? 'translateY(0)' : 'translateY(-100vh)' }}>
+        <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="relative rounded-3xl flex flex-col items-center gap-5" style={{ background: 'var(--cream)', border: '1px solid rgba(42,32,26,0.1)', boxShadow: '0 30px 80px -20px rgba(0,0,0,0.45)', minWidth: 'min(380px, calc(100vw - 32px))', padding: '44px clamp(24px, 7vw, 44px) 40px' }}>
+          <button type="button" aria-label={t('Close')} onClick={dismiss} className="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full text-[var(--smoke)] hover:text-[var(--ink)] hover:bg-[var(--biscuit)] transition-all text-sm">✕</button>
           <div style={{ width: 52 }}><BarberMascot /></div>
-          <h2 className="font-display italic text-[var(--ink)] text-center" style={{ fontWeight: 600, fontSize: 28 }}>{t('Scan now!')}</h2>
+          <h2 id={titleId} className="font-display italic text-[var(--ink)] text-center" style={{ fontWeight: 600, fontSize: 28 }}>{t('Scan now!')}</h2>
           <p className="font-sans text-[var(--smoke)] text-center leading-snug" style={{ fontSize: 15 }}>{t('Drop in the chair and start styling yourself in 3D!')}</p>
           <BouncyButton onClick={onLetsDo} className="btn btn-tomato w-full" style={{ padding: '20px 48px', fontSize: 26, fontFamily: 'var(--font-fraunces), Georgia, serif', fontVariationSettings: "'SOFT' 100, 'WONK' 0, 'opsz' 144", fontWeight: 900, letterSpacing: '-0.02em' }}>{t('Take Picture')}</BouncyButton>
         </div>
@@ -812,11 +836,12 @@ function ProjectLimitPopup({ onDismiss }: { onDismiss: () => void }) {
   const [closing, setClosing] = useState(false);
   useEffect(() => { const timer = setTimeout(() => setShow(true), 16); return () => clearTimeout(timer); }, []);
   const dismiss = () => { setClosing(true); setTimeout(onDismiss, 420); };
+  useEscapeKey(dismiss);
   return (
     <div className="fixed inset-0 z-[10000] flex items-center justify-center" style={{ background: show && !closing ? 'rgba(0,0,0,0.45)' : 'rgba(0,0,0,0)', transition: 'background 400ms ease' }} onClick={dismiss}>
       <div onClick={e => e.stopPropagation()} style={{ transition: 'transform 380ms cubic-bezier(.2,.85,.2,1)', transform: closing ? 'translateY(100vh)' : show ? 'translateY(0)' : 'translateY(-100vh)' }}>
-        <div className="relative rounded-3xl flex flex-col items-center gap-5" style={{ background: 'var(--cream)', border: '1px solid rgba(42,32,26,0.1)', boxShadow: '0 30px 80px -20px rgba(0,0,0,0.45)', minWidth: 380, maxWidth: 420, padding: '44px 44px 40px' }}>
-          <button onClick={dismiss} className="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full text-[var(--smoke)] hover:text-[var(--ink)] hover:bg-[var(--biscuit)] transition-all text-sm">✕</button>
+        <div role="dialog" aria-modal="true" aria-label={t('Cut limit reached')} className="relative rounded-3xl flex flex-col items-center gap-5" style={{ background: 'var(--cream)', border: '1px solid rgba(42,32,26,0.1)', boxShadow: '0 30px 80px -20px rgba(0,0,0,0.45)', minWidth: 'min(380px, calc(100vw - 32px))', maxWidth: 420, padding: '44px clamp(24px, 7vw, 44px) 40px' }}>
+          <button type="button" aria-label={t('Close')} onClick={dismiss} className="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full text-[var(--smoke)] hover:text-[var(--ink)] hover:bg-[var(--biscuit)] transition-all text-sm">✕</button>
           <p className="font-sans text-[var(--smoke)] text-center leading-snug" style={{ fontSize: 15 }}>{t("You've hit the limit of {max} cuts. Delete one to make room for a fresh style.", { max: MAX_PROJECTS_PER_USER })}</p>
           <BouncyButton onClick={dismiss} className="btn btn-tomato w-full" style={{ padding: '14px 32px', fontSize: 18, fontFamily: 'var(--font-fraunces), Georgia, serif', fontWeight: 800, letterSpacing: '-0.01em' }}>{t('Got it')}</BouncyButton>
         </div>
@@ -835,13 +860,15 @@ function ReuseScanPopup({ onReuse, onNewSelfie, onDismiss, creating }: { onReuse
   const [closing, setClosing] = useState(false);
   useEffect(() => { const timer = setTimeout(() => setShow(true), 16); return () => clearTimeout(timer); }, []);
   const dismiss = () => { if (creating) return; setClosing(true); setTimeout(onDismiss, 420); };
+  const titleId = useId();
+  useEscapeKey(dismiss);
   return (
     <div className="fixed inset-0 z-[10000] flex items-center justify-center" style={{ background: show && !closing ? 'rgba(0,0,0,0.45)' : 'rgba(0,0,0,0)', transition: 'background 400ms ease' }} onClick={dismiss}>
       <div onClick={e => e.stopPropagation()} style={{ transition: 'transform 380ms cubic-bezier(.2,.85,.2,1)', transform: closing ? 'translateY(100vh)' : show ? 'translateY(0)' : 'translateY(-100vh)' }}>
-        <div className="relative rounded-3xl flex flex-col items-center gap-5" style={{ background: 'var(--cream)', border: '1px solid rgba(42,32,26,0.1)', boxShadow: '0 30px 80px -20px rgba(0,0,0,0.45)', minWidth: 380, maxWidth: 440, padding: '44px 44px 40px' }}>
-          <button onClick={dismiss} className="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full text-[var(--smoke)] hover:text-[var(--ink)] hover:bg-[var(--biscuit)] transition-all text-sm">✕</button>
+        <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="relative rounded-3xl flex flex-col items-center gap-5" style={{ background: 'var(--cream)', border: '1px solid rgba(42,32,26,0.1)', boxShadow: '0 30px 80px -20px rgba(0,0,0,0.45)', minWidth: 'min(380px, calc(100vw - 32px))', maxWidth: 440, padding: '44px clamp(24px, 7vw, 44px) 40px' }}>
+          <button type="button" aria-label={t('Close')} onClick={dismiss} className="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full text-[var(--smoke)] hover:text-[var(--ink)] hover:bg-[var(--biscuit)] transition-all text-sm">✕</button>
           <div style={{ width: 52 }}><BarberMascot /></div>
-          <h2 className="font-display italic text-[var(--ink)] text-center" style={{ fontWeight: 600, fontSize: 28 }}>{t('New project')}</h2>
+          <h2 id={titleId} className="font-display italic text-[var(--ink)] text-center" style={{ fontWeight: 600, fontSize: 28 }}>{t('New cut')}</h2>
           <p className="font-sans text-[var(--smoke)] text-center leading-snug" style={{ fontSize: 15 }}>{t('Start from your saved scan, or take a fresh selfie.')}</p>
           <div className="flex flex-col gap-3 w-full" style={{ marginTop: 4 }}>
             <BouncyButton onClick={onReuse} disabled={creating} className="btn btn-tomato w-full" style={{ padding: '16px 32px', fontSize: 18, fontFamily: 'var(--font-fraunces), Georgia, serif', fontWeight: 800, letterSpacing: '-0.01em', opacity: creating ? 0.7 : 1 }}>
@@ -1049,6 +1076,8 @@ function ScanPopup({ onScanComplete, onPrepareBuild, onDismiss, onNoTokens, need
     if (phase === 'processing') return;
     closePopup();
   };
+  // Same guarded path as the backdrop; leave Escape to the pricing popup while it is up.
+  useEscapeKey(dismiss, !showPricing);
 
   const handleUsernameSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1383,7 +1412,7 @@ function ScanPopup({ onScanComplete, onPrepareBuild, onDismiss, onNoTokens, need
                     {t('Make this your main selfie?')}
                   </h2>
                   <p style={{ fontFamily: 'var(--font-dmsans)', fontSize: 14, color: 'rgba(255,248,234,0.55)', margin: 0, lineHeight: 1.5, maxWidth: 320 }}>
-                    {t('Your main selfie is the one new projects start from. You can keep your current one if you prefer.')}
+                    {t('Your main selfie is the one new cuts start from. You can keep your current one if you prefer.')}
                   </p>
                   <div style={{ display: 'flex', gap: 12 }}>
                     <BouncyButton onClick={() => handleMainSelfieChoice(false)} className="btn btn-cream" style={{ padding: '13px 36px', fontSize: 14 }}>{t('No')}</BouncyButton>
@@ -1468,18 +1497,23 @@ function DeleteConfirmPopup({ projectName, onConfirm, onCancel }: { projectName:
   useEffect(() => { const timer = setTimeout(() => setVisible(true), 16); return () => clearTimeout(timer); }, []);
   const cancel = () => { setVisible(false); setTimeout(onCancel, 260); };
   const confirm = () => { setVisible(false); setTimeout(onConfirm, 260); };
+  const titleId = useId();
+  useEscapeKey(cancel);
   return createPortal(
     <div
       style={{ position: 'fixed', inset: 0, zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', background: visible ? 'rgba(10,8,6,0.72)' : 'rgba(10,8,6,0)', transition: 'background 260ms ease' }}
       onClick={cancel}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
         onClick={e => e.stopPropagation()}
-        style={{ background: 'var(--cream)', borderRadius: 24, padding: '40px 48px', boxShadow: '0 32px 80px -20px rgba(0,0,0,0.5)', border: '1px solid rgba(42,32,26,0.1)', minWidth: 390, maxWidth: 480, display: 'flex', flexDirection: 'column', gap: 20, transform: visible ? 'translateY(0) scale(1)' : 'translateY(20px) scale(0.96)', opacity: visible ? 1 : 0, transition: 'transform 280ms cubic-bezier(.2,.85,.2,1), opacity 260ms ease' }}
+        style={{ background: 'var(--cream)', borderRadius: 24, padding: '40px clamp(24px, 7vw, 48px)', boxShadow: '0 32px 80px -20px rgba(0,0,0,0.5)', border: '1px solid rgba(42,32,26,0.1)', minWidth: 'min(390px, calc(100vw - 32px))', maxWidth: 480, display: 'flex', flexDirection: 'column', gap: 20, transform: visible ? 'translateY(0) scale(1)' : 'translateY(20px) scale(0.96)', opacity: visible ? 1 : 0, transition: 'transform 280ms cubic-bezier(.2,.85,.2,1), opacity 260ms ease' }}
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {/* Geist (Vercel's face), upright: it has no italic. */}
-          <h3 style={{ fontFamily: 'var(--font-geist), system-ui, sans-serif', fontSize: 25, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--ink)', margin: 0 }}>{t('Delete this cut?')}</h3>
+          <h3 id={titleId} style={{ fontFamily: 'var(--font-geist), system-ui, sans-serif', fontSize: 25, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--ink)', margin: 0 }}>{t('Delete this cut?')}</h3>
           <p className="font-sans" style={{ fontSize: 16, color: 'var(--smoke)', margin: 0, lineHeight: 1.5 }}>
             {t('Are you sure you want to delete')} <strong style={{ fontFamily: 'var(--font-dmsans), sans-serif', fontWeight: 700, color: 'var(--ink)' }}>{projectName}</strong>?
           </p>
@@ -1576,7 +1610,7 @@ function ProjectCard({ project, onClick, pickMode = false, onPick, rotate = 0, o
                 style={{ transform: isHovered ? 'scale(1.045)' : 'scale(1)' }}
                 onError={() => setImgError(true)}
               />
-            : <div className="pcard-placeholder"><div style={{ width: 42, opacity: 0.22 }}><BarberMascot isStatic color="var(--ink)" /></div></div>}
+            : <div className="pcard-placeholder" aria-hidden><div style={{ width: 44, opacity: 0.5 }}><BarberMascot isStatic color="var(--ink)" /></div></div>}
           {pickMode && <span className="pcard-360-badge" aria-hidden>360°</span>}
           {/* Build status chips */}
           {resolveBuildState(project) === 'building' && (
@@ -1662,6 +1696,17 @@ function SavedEmptyState({ onBrowse }: { onBrowse: () => void }) {
         <svg className="saved-ghost-bookmark" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="rgba(212,175,55,0.9)" strokeWidth="2" strokeLinejoin="round" aria-hidden><path d="M5 3H19V21L12 15.5L5 21Z" /></svg>
       </div>
       <BouncyButton onClick={onBrowse} className="btn btn-cream" style={{ padding: '11px 26px', fontSize: 13 }}>✂ {t('Browse my cuts')}</BouncyButton>
+    </div>
+  );
+}
+
+/* ─── Search with no matches ─── */
+function NoSearchResults({ query, onClear, dark = false }: { query: string; onClear: () => void; dark?: boolean }) {
+  const t = useT();
+  return (
+    <div role="status" className="font-sans" style={{ gridColumn: '1 / -1', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: '40px 0', textAlign: 'center', color: dark ? 'rgba(252,245,228,0.75)' : 'var(--smoke)', fontSize: 15 }}>
+      <span>{t('No cuts match “{query}”', { query })}</span>
+      <button type="button" onClick={onClear} className="font-sans" style={{ background: 'none', border: 'none', padding: '4px 8px', cursor: 'pointer', fontSize: 14, fontWeight: 700, textDecoration: 'underline', textUnderlineOffset: 3, color: dark ? '#fcf5e4' : 'var(--ink)' }}>{t('Clear search')}</button>
     </div>
   );
 }
@@ -1949,6 +1994,8 @@ function MainMenu({ onAdd, onOpenProject, showScanNow, onScanNow, onRescan, prof
     return list;
   })();
 
+  const hasSavedAny = !!displayProjects?.some(p => !!p.savedAt);
+
   const handleSaveProject = (p: ProjectDoc, cardRect: DOMRect) => {
     toggleSaveProject({ projectId: p._id });
     if (!p.savedAt) {
@@ -1971,13 +2018,13 @@ function MainMenu({ onAdd, onOpenProject, showScanNow, onScanNow, onRescan, prof
     // Filled glyphs (solid shapes; the stroke only rounds their corners).
     { key: 'home', icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d="M12 3.2 20.6 11.3V20.4H14.6V15H9.4V20.4H3.4V11.3Z" /></svg> },
     { key: 'saved', icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d="M5 3H19V21L12 15.5L5 21Z" /></svg> },
-    { key: 'explore', icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round"><circle cx="10.5" cy="10.5" r="6.4" strokeWidth="3" /><path d="M15.8 15.8 21 21" strokeWidth="3.6" /></svg> },
   ];
 
-  // Phones: Explore makes way for Settings (desktop keeps Settings in the rail).
+  // Phones: Settings joins Home and Saved in the bottom bar (desktop keeps Settings in the rail).
+  // Explore is out of the nav until it has content; its floor below is unreachable for now.
   const SETTINGS_ICON = <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8a3.4 3.4 0 1 0 0-6.8Z M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>;
   const mobileNavItems: typeof navItems = [
-    ...navItems.filter(n => n.key !== 'explore'),
+    ...navItems,
     { key: 'settings', icon: SETTINGS_ICON },
   ];
 
@@ -2083,6 +2130,7 @@ function MainMenu({ onAdd, onOpenProject, showScanNow, onScanNow, onRescan, prof
                       <ProjectCard project={p} onClick={() => onOpenProject(p)} pickMode={barberPickMode} onPick={() => handlePick360(p)} rotate={[-1.4, 0.8, -0.6, 1.2, -0.8][i % 5]} onDelete={() => handleDeleteProject(p)} onDeleted={() => handleDeleteAnimationDone(p._id)} onSave={(cardRect) => handleSaveProject(p, cardRect)} onRename={(name) => renameProject({ projectId: p._id, name })} />
                     </div>
                   ))}
+                  {searchQuery && homeProjects?.length === 0 && <NoSearchResults query={searchQuery} onClear={() => setSearchQuery('')} />}
                 </div>
                 {showScanNow && !(displayProjects && displayProjects.length > 0) && (
                   <div className="mt-8 flex justify-center scan-btn-pop">
@@ -2123,13 +2171,14 @@ function MainMenu({ onAdd, onOpenProject, showScanNow, onScanNow, onRescan, prof
                     <BouncyButton onClick={() => setShowSignIn(true)} className="btn btn-tomato btn-calm" style={{ padding: '11px 26px', fontSize: 15, fontWeight: 700 }}>{t('Sign in')}</BouncyButton>
                     {showSignIn && <SignInModal onClose={() => setShowSignIn(false)} />}
                   </div>
-                ) : savedProjects && savedProjects.length === 0 ? <SavedEmptyState onBrowse={() => setActiveNav('home')} /> : (
+                ) : savedProjects && savedProjects.length === 0 && !(searchQuery && hasSavedAny) ? <SavedEmptyState onBrowse={() => setActiveNav('home')} /> : (
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 28, marginTop: 24, ...(isMobile ? { gridTemplateColumns: 'repeat(2, 1fr)', gap: 14 } : {}) }}>
                     {savedProjects?.map((p, i) => (
                       <div key={p._id} ref={el => { if (el) cardWrapRefs.current.set(p._id, el); else cardWrapRefs.current.delete(p._id); }} className="grid-settle" style={{ ['--settle-i' as string]: i }}>
                         <ProjectCard project={p} onClick={() => onOpenProject(p)} pickMode={barberPickMode} onPick={() => handlePick360(p)} rotate={[-1.4, 0.8, -0.6, 1.2, -0.8][i % 5]} onDelete={() => handleDeleteProject(p)} onDeleted={() => handleDeleteAnimationDone(p._id)} onSave={(cardRect) => handleSaveProject(p, cardRect)} onRename={(name) => renameProject({ projectId: p._id, name })} />
                       </div>
                     ))}
+                    {searchQuery && savedProjects?.length === 0 && <NoSearchResults query={searchQuery} onClear={() => setSearchQuery('')} dark />}
                   </div>
                 )}
               </div>
@@ -2169,6 +2218,7 @@ function MainMenu({ onAdd, onOpenProject, showScanNow, onScanNow, onRescan, prof
 /* ─── Dashboard Page ─── */
 export default function DashboardPage() {
   const { isSignedIn } = useUser();
+  const t = useT();
   const router = useRouter();
   // Opening any project lands on the studio's loading shadow, so carry the
   // ghost across instead of showing the spinner overlay first.
@@ -2218,6 +2268,7 @@ export default function DashboardPage() {
     setAuthClosing(true);
     setTimeout(() => { setShowAuthPopup(false); setAuthVisible(false); setAuthClosing(false); }, 320);
   };
+  useEscapeKey(dismissAuthPopup, showAuthPopup && !authClosing);
   const handleAuthDone = () => {
     setShowAuthPopup(false);
     setAuthVisible(false);
@@ -2489,6 +2540,8 @@ export default function DashboardPage() {
           onClick={dismissAuthPopup}
         >
           <button
+            type="button"
+            aria-label={t('Close')}
             onClick={dismissAuthPopup}
             style={{
               position: 'absolute', top: 24, right: 24,
@@ -2500,6 +2553,9 @@ export default function DashboardPage() {
             }}
           >✕</button>
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('Sign in')}
             onClick={e => e.stopPropagation()}
             style={{
               display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 28,

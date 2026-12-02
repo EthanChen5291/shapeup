@@ -4,10 +4,12 @@ import { useEffect } from 'react';
 import { useUser } from '@clerk/nextjs';
 import { useRouter } from 'next/navigation';
 import SignUpWidget from '@/components/SignUpWidget';
+import { useT } from '@/lib/i18n';
 
 export default function SignInPage() {
   const { isSignedIn } = useUser();
   const router = useRouter();
+  const t = useT();
 
   // Already signed in? Skip the form entirely.
   useEffect(() => {
@@ -25,6 +27,8 @@ export default function SignInPage() {
         background: 'var(--ink, #14100c)',
       }}
     >
+      {/* The card has no heading of its own: one for screen readers and the page outline. */}
+      <h1 className="sr-only">{t('Sign in')}</h1>
       <SignUpWidget onEnter={() => router.push('/dashboard')} redirectUrlComplete="/dashboard" />
     </main>
   );

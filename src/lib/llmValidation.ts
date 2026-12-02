@@ -93,7 +93,3 @@ export function validateLLMEditResponse(value: unknown): { ok: true; data: LLMEd
     },
   };
 }
-
-export function stripMarkdownJsonFences(text: string): string {
-  return text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
-}

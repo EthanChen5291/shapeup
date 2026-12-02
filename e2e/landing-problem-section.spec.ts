@@ -76,6 +76,8 @@ const layout = (page: Page) => page.evaluate(() => {
 
 const stageOf = (page: Page) => page.locator('.msg-thread').getAttribute('data-stage').then((v) => Number(v));
 const lane = (page: Page) => page.locator('.statlane');
+/** How far ahead of the client's middle the first fact's mist is laid on a desktop: a fifth of its picture's width (globals.css: --mist-lead on the long mist). */
+const MIST_LEAD = 600 * 0.2;
 /** Every place in the lane's groups, in the order the lane draws them (a walker can be in more than one group). */
 const SLOTS = LANE_GROUPS.flatMap((group, g) => group.map((_, member) => ({ g, member })));
 /** The step on which the last walker of group `g` sets out: the next fact comes in behind him. */
@@ -595,7 +597,7 @@ test.describe('landing: problem section and how-it-works heading', () => {
     expect(await page.locator('.statlane__fact').first().evaluate((el) => getComputedStyle(el, '::before').backgroundColor)).toBe('rgb(255, 255, 255)');
     await page.evaluate(() => window.localStorage.setItem('shapeup.heroLab.v3', JSON.stringify({ lines: 'rise' })));
     await page.reload();
-    await expect(lane(page)).toHaveAttribute('data-text', 'stack');
+    await expect(lane(page)).toHaveAttribute('data-text', 'plate'); // (the one shipped: the words on the safety plate)
     await expect(lane(page)).not.toHaveAttribute('data-lines', /.*/);
   });
 
@@ -686,7 +688,7 @@ test.describe('landing: problem section and how-it-works heading', () => {
     expect(above.reply, 'and so is the reply').toBeLessThanOrEqual(0);
     expect(above.thread).toBeLessThanOrEqual(0);
 
-    for (const step of [30, 100]) { // and held there while they walk
+    for (const step of [30, SETTLE_STEP + SETTLE_HOLD_STEPS - 4]) { // and held there while they walk (to just short of where it lets go)
       await walkAt(page, step);
       const later = await layout(page);
       expect(Math.abs(later.laneMiddle - there.laneMiddle), `held at step ${step}`).toBeLessThanOrEqual(1);
@@ -730,19 +732,20 @@ test.describe('landing: problem section and how-it-works heading', () => {
     expect(await runners(page)).toEqual(half);
 
     // The second group: two of them, the second a few steps behind the first and overlapping him, while the client is still out ahead.
-    await walkAt(page, groupStart(1) + MEMBER_GAP + 20);
-    const two = await runners(page);
+    // (The second of them sets out as the lane takes over: from there they walk by its own time, the page held where it is.)
+    await walkAt(page, SETTLE_STEP + 2);
+    let two = await runners(page);
+    await expect.poll(async () => { two = await runners(page); return two[2].right > 0 ? two[2].out : 'not yet'; }, { timeout: 10_000, intervals: [60] }).toBe('true');
     expect(two.slice(0, 4).map((r) => r.out)).toEqual(['true', 'true', 'true', 'false']);
     expect(two[0].left).toBeGreaterThan(two[1].right);
     expect(two[1].left).toBeGreaterThan(two[2].left);
     expect(two[2].right, 'side by side: they overlap a little').toBeGreaterThan(two[1].left);
     expect(two[2].right).toBeGreaterThan(0);
 
-    await walkAt(page, groupStart(0) + CROSS_STEPS); // his last step: off the right edge
-    const last = await runners(page);
-    expect(last[0].out).toBe('true');
-    expect(last[0].left, 'he goes off the window\'s right edge').toBeGreaterThanOrEqual(vw - 2);
-    await walkAt(page, groupStart(0) + CROSS_STEPS + 1);
+    // And he walks on off the window's right edge by himself, and is gone.
+    let furthest = 0;
+    await expect.poll(async () => { const now = (await runners(page))[0]; if (now.out === 'true') furthest = Math.max(furthest, now.left); return now.out; }, { timeout: 15_000, intervals: [50] }).toBe('false');
+    expect(furthest, 'he goes off the window\'s right edge').toBeGreaterThanOrEqual(vw - 60); // (the last reading before he had gone: a few steps short of it at most)
     expect((await runners(page))[0]).toMatchObject({ out: 'false', visibility: 'hidden' });
 
     await walkAt(page, groupStart(0) + CROSS_STEPS / 2); // and scrolled back he is back in the middle
@@ -763,8 +766,8 @@ test.describe('landing: problem section and how-it-works heading', () => {
       expect(Math.abs((w.left + w.right) / 2 - vw / 2), 'its words are centred in the lane').toBeLessThanOrEqual(2);
       expect(w.right - w.left).toBeLessThanOrEqual(620);
     }
-    // The first figure is plain text, 1.1B from the start (unseen for now): nothing counts up to it.
-    expect(none.map((w) => w.figure)).toEqual(['1.1B', '6 week', '$56']);
+    // The first figure is plain text, 2/3 from the start (unseen for now): nothing counts up to it.
+    expect(none.map((w) => w.figure)).toEqual(['2/3', '6 week', '$56']);
     await expect(page.locator('.statlane .count-up, .statlane [data-count], .statlane .sr-only')).toHaveCount(0);
 
     // The client is out but short of the words: the first fact is on, shown only up to him, so nothing of it yet.
@@ -772,68 +775,68 @@ test.describe('landing: problem section and how-it-works heading', () => {
     const early = await words(page), earlyRunners = await runners(page);
     expect(early.map((w) => w.on)).toEqual([true, false, false]);
     expect(earlyRunners[0].middle).toBeLessThan(early[0].left);
-    expect(Math.abs(early[0].to - earlyRunners[0].middle), 'the edge is his middle').toBeLessThanOrEqual(3);
+    // (The first fact comes in as a mist that runs a little ahead of him: its edge is MIST_LEAD px past his middle.)
+    expect(Math.abs(early[0].to - earlyRunners[0].middle - MIST_LEAD), 'the edge is just ahead of his middle').toBeLessThanOrEqual(3);
     expect(early.map((w) => w.seen)).toEqual(['none', 'none', 'none']);
-    expect(early[0].figure).toBe('1.1B');
+    expect(early[0].figure).toBe('2/3');
 
-    // Over the words: part of the first fact, on his left. What shows of the figure is already 1.1B: it is wiped in, not counted up.
+    // Over the words: part of the first fact, on his left. What shows of the figure is already 2/3: it is wiped in, not counted up.
     await walkAt(page, groupStart(0) + CROSS_STEPS / 2);
     const over = await words(page), overRunners = await runners(page);
     expect(over.map((w) => w.seen)).toEqual(['part', 'none', 'none']);
-    expect(Math.abs(over[0].to - overRunners[0].middle)).toBeLessThanOrEqual(3);
-    expect(Math.abs(over[0].to - vw / 2)).toBeLessThanOrEqual(4);
-    expect(over[0].figure).toBe('1.1B');
+    expect(Math.abs(over[0].to - overRunners[0].middle - MIST_LEAD)).toBeLessThanOrEqual(3);
+    expect(Math.abs(overRunners[0].middle - vw / 2)).toBeLessThanOrEqual(4);
+    expect(over[0].figure).toBe('2/3');
     await page.waitForTimeout(600);
-    expect((await words(page))[0].figure, 'and it does not change while he stands there').toBe('1.1B');
+    expect((await words(page))[0].figure, 'and it does not change while he stands there').toBe('2/3');
 
-    // Past them: all of it, with where it comes from.
-    await walkAt(page, groupStart(0) + 75);
+    // Past them: all of it, with where it comes from. (Just short of where the lane takes over: still the scroll's.)
+    await walkAt(page, SETTLE_STEP - 2);
     const whole = await words(page);
     expect(whole.map((w) => w.seen)).toEqual(['all', 'none', 'none']);
-    await expect(page.locator('.statlane__fact').first().locator('.statlane__figure')).toHaveText('1.1B');
+    await expect(page.locator('.statlane__fact').first().locator('.statlane__figure')).toHaveText('2/3');
     await expect(page.locator('.statlane .count-up, .statlane [data-count], .statlane .sr-only')).toHaveCount(0);
-    await expect(page.locator('.statlane__fact').first().locator('.statlane__note')).toHaveText('Salon Promotions survey, 2023');
+    await expect(page.locator('.statlane__fact').first().locator('.statlane__note')).toHaveText('Salon Promotions survey, UK, 2023');
     await page.waitForTimeout(2500); // with the scroll where it is, nothing changes by itself
     expect((await words(page)).map((w) => [w.seen, w.from, w.to])).toEqual(whole.map((w) => [w.seen, w.from, w.to]));
 
-    // The second group wipes it over with the second fact. Its last walker is the edge: the new words on his left, the old still on his right.
-    await walkAt(page, sets(1) + CROSS_STEPS / 2);
+    // That is as far as the scroll takes them. Held a little past where the lane takes over (the
+    // page still pinned), the rest comes by itself, a few steps a second, with no scrolling.
+    await walkAt(page, SETTLE_STEP + 2);
+    await expect(lane(page)).toHaveAttribute('data-auto', 'true');
+    await expect(page.locator('.story')).toHaveAttribute('data-mode', 'scroll');
+    /** A step of the walking, in px: what a walker moves between one reading of the page and the next, at most. */
+    const stride = (vw + 173) / CROSS_STEPS;
+    // The second group wipes the first fact over with the second. Its last walker is the edge: the new words on his left, the old still on his right.
+    expect(LANE_GROUPS[1].length).toBeGreaterThan(1);
+    await expect.poll(async () => (await words(page)).slice(0, 2).map((w) => w.seen), { timeout: 20_000, intervals: [60] }).toEqual(['part', 'part']);
     const wipe = await words(page), wipeRunners = await runners(page);
     const edge = wipeRunners[lastOf(1)];
-    expect(LANE_GROUPS[1].length).toBeGreaterThan(1);
     expect(edge.out).toBe('true');
     expect(wipe.slice(0, 2).map((w) => w.on)).toEqual([true, true]);
-    expect(wipe.slice(0, 2).map((w) => w.seen)).toEqual(['part', 'part']);
-    expect(Math.abs(wipe[1].to - edge.middle), 'the new fact is shown up to the middle of the last walker of the group').toBeLessThanOrEqual(3);
+    expect(Math.abs(wipe[1].to - edge.middle), 'the new fact is shown up to the middle of the last walker of the group').toBeLessThanOrEqual(3 * stride + 3);
     expect(Math.abs(wipe[0].from - wipe[1].to), 'and the old one is clipped from that same place').toBeLessThanOrEqual(1);
     expect(wipeRunners[lastOf(1) - 1].middle, 'the first of the group is ahead of the edge').toBeGreaterThan(edge.middle + 40);
-    expect(Math.abs(edge.middle - vw / 2)).toBeLessThanOrEqual(4);
 
     // He has gone past the words: all of the second fact, none of the first.
-    await walkAt(page, sets(1) + 68);
-    const second = await words(page);
-    expect(second.map((w) => w.seen)).toEqual(['none', 'all', 'none']);
-    expect(second[1].figure).toBe('6 week');
+    await expect.poll(async () => (await words(page)).map((w) => w.seen), { timeout: 20_000, intervals: [60] }).toEqual(['none', 'all', 'none']);
+    expect((await words(page))[1].figure).toBe('6 week');
 
-    // And the third group brings the third.
-    await walkAt(page, SETTLE_STEP - 3);
+    // And the next group to bring one (left to itself, every second group does) brings the third.
+    await expect.poll(async () => (await words(page))[2].on, { timeout: 25_000, intervals: [200] }).toBe(true);
     const third = await words(page);
-    // (A sign is wider than bare words were: here most of the third is in, behind the group's last
-    // walker, and what is left of the second is still ahead of him. The lane is on its own time
-    // from this step, so the rest comes in by itself while the page is held.)
     expect(third[0].seen).toBe('none');
-    expect(third[2].on).toBe(true);
-    expect((third[2].to - third[2].left) / (third[2].right - third[2].left), 'most of the third fact is there').toBeGreaterThanOrEqual(0.6);
-    expect(Math.abs(third[1].from - third[2].to), 'the second is clipped from where the third ends').toBeLessThanOrEqual(1);
     expect(third[2].figure).toBe('$56');
-    await expect(page.locator('.story')).toHaveAttribute('data-mode', 'scroll');
+    expect(Math.abs(third[1].from - third[2].to), 'the second is clipped from where the third ends').toBeLessThanOrEqual(1);
+    await expect(page.locator('.story')).toHaveAttribute('data-mode', 'scroll'); // (nothing was scrolled: it is still pinned)
 
-    await walkAt(page, groupStart(0) + 75); // scrolled back, it is the first again
+    await walkAt(page, SETTLE_STEP - 2); // scrolled back before it let go, the walk is the scroll's again: the first fact
+    await expect(lane(page)).toHaveAttribute('data-auto', 'false');
     expect((await words(page)).map((w) => w.seen)).toEqual(['all', 'none', 'none']);
   });
 
   for (const [name, width, height] of [['a desktop', 1280, 900], ['a phone', 390, 844]] as const) {
-    test(`on ${name}, once the third group is over the words the story settles for good: unpinned without the ground line jumping, the client back beside the sent bubble with his cut, and the lane walking by itself`, async ({ page }) => {
+    test(`on ${name}, once the client is over the words and the page has been held on them the story settles for good: unpinned without the ground line jumping, the client back beside the sent bubble with his cut, and the lane walking by itself`, async ({ page }) => {
       test.setTimeout(120_000);
       await page.setViewportSize({ width, height });
       await page.goto('/');
@@ -856,7 +859,7 @@ test.describe('landing: problem section and how-it-works heading', () => {
       const began = await client();
       expect(began).toMatchObject({ cut: 'false', before: 'visible', after: 'hidden', cursor: 'none', faces: 0, thought: { gone: 'false', opacity: '1' } });
 
-      // Just short of the last fact's step: still the scroll's, pinned with the lane in the middle.
+      // Just short of where the lane takes over: still the scroll's, pinned with the lane in the middle.
       await walkAt(page, SETTLE_STEP - 3);
       await expect(story).toHaveAttribute('data-mode', 'scroll');
       await expect(lane(page)).toHaveAttribute('data-auto', 'false');
@@ -945,10 +948,13 @@ test.describe('landing: problem section and how-it-works heading', () => {
     });
   }
 
-  test('the bridge line has room above it and the sky band has room below it', async ({ page }) => {
+  test('the bridge line stands close under the walkers, is not shown while the story plays, and the sky band has room below it', async ({ page }) => {
     await page.goto('/');
-    // (20vh + 193px at this window, 1280x900: as far below the walkers as they are below the messages.)
-    expect(await page.locator('p.problem-bridge').evaluate((el) => getComputedStyle(el).marginTop)).toBe('373px');
+    // (5vh + 48px at this window, 1280x900: a quarter of the 20vh + 193px it used to stand off by.)
+    expect(await page.locator('p.problem-bridge').evaluate((el) => getComputedStyle(el).marginTop)).toBe('93px');
+    // While the story is pinned and playing it is not there (it comes once the story has let go: e2e/landing-lane-line).
+    await expect(page.locator('.story[data-ready]')).toHaveAttribute('data-mode', 'scroll');
+    await expect(page.locator('p.problem-bridge')).toHaveCSS('opacity', '0');
     expect(await page.locator('.problem-band__inner').evaluate((el) => getComputedStyle(el).paddingBottom)).toBe('130px');
   });
 
@@ -978,7 +984,7 @@ test.describe('landing: problem section and how-it-works heading', () => {
     await expect(page.locator('.runner')).toHaveCount(6); // each walker once, in a row
     for (const clip of await page.locator('.statlane__fact').evaluateAll((els) => els.map((el) => getComputedStyle(el).clipPath))) expect(clip).toBe('none'); // every fact whole
     await expect(page.locator('.msg-thread')).toHaveAttribute('data-stage', '8');
-    await expect(page.locator('.statlane__fact .statlane__figure')).toHaveText(['1.1B', '6 week', '$56']);
+    await expect(page.locator('.statlane__fact .statlane__figure')).toHaveText(['2/3', '6 week', '$56']);
     await expect(page.locator('.statlane .count-up, .statlane [data-count]')).toHaveCount(0);
     for (const name of await page.locator('.boil').evaluateAll((els) => els.map((el) => getComputedStyle(el).animationName))) expect(name).toBe('none');
     for (const name of await page.locator('.runner').evaluateAll((els) => els.map((el) => getComputedStyle(el).animationName))) expect(name).toBe('none');
@@ -1060,16 +1066,17 @@ test.describe('landing: problem section and how-it-works heading', () => {
     await storyAt(page, RISE_AT - 0.004);
     expect((await runners(page)).every((r) => r.out === 'false')).toBe(true);
     await expect(page.locator('.statlane .count-up')).toHaveCount(0);
-    // The second group over the words: its two walkers are held further apart than their steps alone would put them on so narrow a window,
-    // and the words' edge is still the middle of the last of them.
-    await walkAt(page, sets(1) + CROSS_STEPS / 2);
+    // The second group over the words (they come by the lane's own time, the page held where it takes over): its two walkers are held
+    // further apart than their steps alone would put them on so narrow a window, and the words' edge is still the middle of the last of them.
+    await walkAt(page, SETTLE_STEP + 2);
+    await expect.poll(async () => { const second = (await words(page))[1]; return second.on && second.to > 150 && second.to < 300; }, { timeout: 20_000, intervals: [60] }).toBe(true);
     const group = await runners(page), facts = await words(page);
-    expect(facts.map((w) => w.figure)).toEqual(['1.1B', '6 week', '$56']);
+    expect(facts.map((w) => w.figure)).toEqual(['2/3', '6 week', '$56']);
     const edge = group[lastOf(1)], ahead = group[lastOf(1) - 1];
     expect(edge.out).toBe('true');
     expect(ahead.left - edge.left, 'not on top of each other').toBeGreaterThan((edge.right - edge.left) * 0.6);
     expect(facts.slice(0, 2).map((w) => w.on)).toEqual([true, true]);
-    expect(Math.abs(facts[1].to - edge.middle)).toBeLessThanOrEqual(3);
+    expect(Math.abs(facts[1].to - edge.middle)).toBeLessThanOrEqual(32); // (a few steps of the walking between the two readings, at most)
     expect(Math.abs(facts[0].from - facts[1].to)).toBeLessThanOrEqual(1);
     for (const w of facts) { expect(w.left).toBeGreaterThanOrEqual(0); expect(w.right).toBeLessThanOrEqual(390); }
     expect(await sideways()).toBe(false);
@@ -1101,7 +1108,7 @@ test.describe('landing: problem section and how-it-works heading', () => {
     await walkAt(page, groupStart(0) + 60);
     expect((await runners(page))[0].out).toBe('true');
     const shown = (await words(page))[0];
-    expect(shown).toMatchObject({ on: true, figure: '1.1B' });
+    expect(shown).toMatchObject({ on: true, figure: '2/3' });
     expect(shown.seen, 'the client has brought some of the first fact in').not.toBe('none');
     await expect(page.locator('.statlane .count-up')).toHaveCount(0);
   });

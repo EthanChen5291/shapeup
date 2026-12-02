@@ -189,8 +189,8 @@ export const STORIES = [
 
 /** How the problem lane's figure and its words are set (StatLane's `text`). */
 export const STAT_TEXTS = [
-  { id: 'stack', label: 'Stack: big number, caption under it, on the sky (current)' },
-  { id: 'plate', label: 'Safety plate: green sign, number in its left cell' },
+  { id: 'plate', label: 'Safety plate: green sign, number in its left cell (current)' },
+  { id: 'stack', label: 'Stack: big number, caption under it, on the sky' },
   { id: 'poster', label: 'Poster: grainy print, number over a green band' },
   { id: 'road', label: 'Road sign: red disc seen from below' },
   { id: 'sentence', label: 'Sentence: one headline line, number in blue' },
@@ -207,17 +207,29 @@ export const STAT_TEXTS = [
     drawn after California's plates and road signs, the rest are poster faces. */
 export interface SignFont { id: string; label: string; family: string; weight: number; heavy: number; scale: number; caption: number; stretch: number; track: number; /** How tall its capitals are beside Montserrat's: a taller face is set that much smaller where a sign's height holds the number. */ tall: number }
 export const SIGN_FONTS: SignFont[] = [
-  { id: 'montserrat', label: 'Montserrat (current)', family: MONTSERRAT, weight: 800, heavy: 900, scale: 1, caption: 1, stretch: 1, track: 0, tall: 1 },
-  { id: 'overpass', label: 'Overpass: highway-sign letters', family: sans('Overpass'), weight: 800, heavy: 900, scale: 1.08, caption: 1.05, stretch: 1, track: 0.01, tall: 1 },
+  // (The shipped one: the page's own copy of it, layout.tsx's --font-overpass. Its fit is also what the stylesheet gives the problem section, for when nothing is picked.)
+  { id: 'overpass', label: 'Overpass: highway-sign letters (current)', family: 'var(--font-overpass), "Overpass", system-ui, sans-serif', weight: 800, heavy: 900, scale: 1.08, caption: 1.05, stretch: 1, track: 0.01, tall: 1 },
+  { id: 'montserrat', label: 'Montserrat', family: MONTSERRAT, weight: 800, heavy: 900, scale: 1, caption: 1, stretch: 1, track: 0, tall: 1 },
   { id: 'barlow', label: 'Barlow Cond: plate and road-sign letters, narrow', family: sans('Barlow Condensed'), weight: 700, heavy: 800, scale: 1.3, caption: 1.2, stretch: 1.08, track: 0.02, tall: 1 },
   { id: 'archivo', label: 'Archivo Black: wide, heavy grotesque', family: sans('Archivo Black'), weight: 400, heavy: 400, scale: 0.82, caption: 0.95, stretch: 1, track: -0.01, tall: 1 },
   { id: 'anton', label: 'Anton: tall, heavy, narrow', family: sans('Anton'), weight: 400, heavy: 400, scale: 1.1, caption: 1.12, stretch: 1.1, track: 0.03, tall: 1.24 },
   { id: 'bebas', label: 'Bebas Neue: narrow capitals', family: sans('Bebas Neue'), weight: 400, heavy: 400, scale: 1.4, caption: 1.3, stretch: 1.08, track: 0.03, tall: 1 },
   { id: 'oswald', label: 'Oswald: narrow gothic', family: sans('Oswald'), weight: 700, heavy: 700, scale: 0.92, caption: 1.1, stretch: 1, track: 0.015, tall: 1.36 },
 ];
-/** The stylesheet that brings the sign fonts in (Google Fonts): the page links it only while its
-    sign switches are up, in development. A face that is chosen has to be made the page's own. */
-export const SIGN_FONTS_CSS = `https://fonts.googleapis.com/css2?${['Overpass', 'Barlow Condensed', 'Archivo Black', 'Anton', 'Bebas Neue', 'Oswald'].map((name) => `family=${GOOGLE[name]}`).join('&')}&display=swap`;
+/** How the first fact comes in behind the client (the stylesheet's entrances: data-sign-enter on
+    the problem section). */
+export const SIGN_ENTERS = [
+  { id: 'mist-long', label: 'Long mist: a cloudy edge trailing him a long way, rising from his head (current)' },
+  { id: 'mist', label: 'Mist: the same, a shorter trail' },
+  { id: 'cut', label: 'Cut: a hard edge at his middle' },
+  { id: 'soft', label: 'Soft: a straight soft edge' },
+  { id: 'fog', label: 'Fog: a long fade across the whole sign' },
+];
+
+/** The stylesheet that brings the other sign fonts in (Google Fonts). The page linked it while
+    its sign switches were up; the choice is made (Overpass, the page's own), so nothing links
+    it now: a face picked by a stored choice shows only if this is linked again. */
+export const SIGN_FONTS_CSS = `https://fonts.googleapis.com/css2?${['Barlow Condensed', 'Archivo Black', 'Anton', 'Bebas Neue', 'Oswald'].map((name) => `family=${GOOGLE[name]}`).join('&')}&display=swap`;
 /** A sign font as the stylesheet reads it (custom properties, set over the lane). */
 export const signFontVars = (font: SignFont): Record<string, string> => ({ '--sign-font': font.family, '--sign-weight': String(font.weight), '--sign-heavy': String(font.heavy), '--sign-scale': String(font.scale), '--sign-cap': String(font.caption), '--sign-stretch': String(font.stretch), '--sign-track': `${font.track}em`, '--sign-tall': String(font.tall) });
 
@@ -250,8 +262,8 @@ export const SIGNUP_FONTS: HeroLabFont[] = [
   { id: 'onest', label: 'Onest', family: sans('Onest'), style: 'normal', weight: 400 },
 ];
 
-export interface HeroLabChoice { headline: string; headFont: string; sub: string; subFont: string; how: string; demo: string; motion: string; ground: string; story: string; statText: string; signFont: string; rule: string; laneLine: string; signupFont: string }
-export const HERO_LAB_DEFAULT: HeroLabChoice = { headline: HEADLINES[0].id, headFont: HEAD_FONTS[0].id, sub: SUBTITLES[0].id, subFont: SUB_FONTS[0].id, how: HOW_IT_WORKS[0].id, demo: DEMO_STYLES[0].id, motion: DEMO_MOTIONS[0].id, ground: 'sky', story: STORIES[0].id, statText: STAT_TEXTS[0].id, signFont: SIGN_FONTS[0].id, rule: RULE_LINES[0].id, laneLine: LANE_LINES[0].id, signupFont: SIGNUP_FONTS[0].id };
+export interface HeroLabChoice { headline: string; headFont: string; sub: string; subFont: string; how: string; demo: string; motion: string; ground: string; story: string; statText: string; signFont: string; signEnter: string; rule: string; laneLine: string; signupFont: string }
+export const HERO_LAB_DEFAULT: HeroLabChoice = { headline: HEADLINES[0].id, headFont: HEAD_FONTS[0].id, sub: SUBTITLES[0].id, subFont: SUB_FONTS[0].id, how: HOW_IT_WORKS[0].id, demo: DEMO_STYLES[0].id, motion: DEMO_MOTIONS[0].id, ground: 'sky', story: STORIES[0].id, statText: STAT_TEXTS[0].id, signFont: SIGN_FONTS[0].id, signEnter: SIGN_ENTERS[0].id, rule: RULE_LINES[0].id, laneLine: LANE_LINES[0].id, signupFont: SIGNUP_FONTS[0].id };
 
 const ROWS: { key: keyof HeroLabChoice; title: string; options: { id: string; label: string }[] }[] = [
   { key: 'headline', title: 'Headline', options: HEADLINES },
@@ -265,6 +277,7 @@ const ROWS: { key: keyof HeroLabChoice; title: string; options: { id: string; la
   { key: 'story', title: 'Problem story', options: STORIES },
   { key: 'statText', title: 'Stat words', options: STAT_TEXTS },
   { key: 'signFont', title: 'Sign font', options: SIGN_FONTS },
+  { key: 'signEnter', title: 'Sign entrance', options: SIGN_ENTERS },
   { key: 'rule', title: 'Divider line', options: RULE_LINES },
   { key: 'laneLine', title: 'Ground line', options: LANE_LINES },
   { key: 'signupFont', title: 'Sign-up font', options: SIGNUP_FONTS },
@@ -301,6 +314,8 @@ export interface HeroLabView {
   statText: string | undefined;
   /** The signs' lettering, as custom properties to set over the lane, or undefined for the shipped face. */
   signFont: Record<string, string> | undefined;
+  /** How the first fact comes in, or undefined for the shipped long mist. */
+  signEnter: string | undefined;
   /** The line between the thread and the walkers, or undefined for the shipped pen line. */
   rule: string | undefined;
   /** The lane's ground line, or undefined for the shipped drawn one. */
@@ -326,6 +341,7 @@ export function heroLabView(choice: HeroLabChoice): HeroLabView {
     doodles: choice.story !== 'plain',
     statText: pick(STAT_TEXTS, choice.statText)?.id,
     signFont: ((font) => (font ? signFontVars(font) : undefined))(pick(SIGN_FONTS, choice.signFont)),
+    signEnter: pick(SIGN_ENTERS, choice.signEnter)?.id,
     rule: pick(RULE_LINES, choice.rule)?.id,
     laneLine: pick(LANE_LINES, choice.laneLine)?.id,
     signupFont: pick(SIGNUP_FONTS, choice.signupFont)?.family,

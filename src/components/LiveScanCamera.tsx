@@ -399,8 +399,6 @@ export default function LiveScanCamera({
           const { profile, sessionId, url, scanS3Key } = await processCapture(dataUrl);
           onScanComplete(profile, sessionId, url, scanS3Key);
         } else {
-          /* TODO: replace with your old ScanCamera upload pipeline.
-             Until wired, hand the raw dataUrl up so the flow still moves. */
           onScanComplete({} as UserHeadProfile, null, dataUrl, null);
         }
       } finally {

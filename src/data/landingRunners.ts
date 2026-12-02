@@ -25,10 +25,10 @@ export const LANDING_RUNNERS: LandingRunner[] = [
 
 /** Who walks across the lane, group after group, round and round: each entry is a group, of the
     walkers above by their place in the list, in the order they set out (the first in front, the
-    rest a little behind him, overlapping). The client walks alone and first. No walker is in two
-    groups that are out at once while the page is scrolled. Left to itself the lane has its groups
-    closer (lib/doodleStory's PASSIVE_GROUP_GAP), and then two of them (1 and 4) are for a moment
-    out twice, one just leaving on the right as the other comes in on the left: with five bad cuts
-    no round of these groups avoids it (it needs a sixth; lib/doodleStory's test holds it to the
-    lane's two ends). */
-export const LANE_GROUPS: number[][] = [[0], [1, 2], [3], [4, 5, 1], [2], [3, 4]];
+    rest a little behind him, overlapping). The client walks alone and first. Seven walk in a
+    round (it was ten: the lane read as a crowd): one pair behind the client, then one at a time.
+    The one walker who is in two groups (2) has three groups between his walks, both ways round,
+    so he is never out twice at once: not while the page is scrolled, and not when the lane is
+    left to itself with its groups closer (lib/doodleStory's PASSIVE_GROUP_GAP). Whoever is last
+    in a group stands as tall as the client (the bob, 5, does not: he walks in front of 1). */
+export const LANE_GROUPS: number[][] = [[0], [5, 1], [2], [3], [4], [2]];

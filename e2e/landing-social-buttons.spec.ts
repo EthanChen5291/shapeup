@@ -34,6 +34,5 @@ test('in development a font picked for the sign-up card is the font of all of it
   expect(await card.locator('input').first().evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/^Geist/);
   await expect(google).toHaveCSS('font-weight', '400');
   // (There is no switch for it on the page: the pick is a stored one.)
-  // (The only switches up are the two for the lane's signs, which are still being chosen.)
-  await expect(page.locator('.lab-switch:not([aria-label^="Sign"])')).toHaveCount(0);
+  await expect(page.locator('.lab-switch')).toHaveCount(0);
 });

@@ -10,7 +10,7 @@ import Link from 'next/link';
 import { BarberMascot, BouncyButton, Reveal } from '@/components/AppUI';
 import SignUpWidget from '@/components/SignUpWidget';
 import HeroTurntable from '@/components/HeroTurntable';
-import { HeroLabSwitch, SIGN_FONTS_CSS, heroLabView, useHeroLabChoice } from '@/components/HeroLab';
+import { heroLabView, useHeroLabChoice } from '@/components/HeroLab';
 import ProblemStory from '@/components/ProblemStory';
 import type { LaneLine, StatText } from '@/components/StatLane';
 import type { ThreadRule } from '@/components/ProblemStory';
@@ -20,6 +20,8 @@ import HowItWorksSend from '@/components/HowItWorksSend';
 import type { ReelMotion } from '@/lib/demoScript';
 import { useIsMobile } from '@/hooks/useMediaQuery';
 import { useKeepScrollAcrossBreakpoint } from '@/hooks/useKeepScrollAcrossBreakpoint';
+import { useRestoreScroll } from '@/hooks/useRestoreScroll';
+import { Wordmark } from '@/components/Wordmark';
 import { useInMiddleOfWindow } from '@/hooks/useInMiddleOfWindow';
 import { useT } from '@/lib/i18n';
 import { heroBlobRadius, withinHeadRadius } from '@/lib/headHitArea';
@@ -349,6 +351,7 @@ const SEND_SPOT_SIZE = Math.round(SEND_HOVER_SIZE * 1.3);
 const SEND_GROW = '420ms cubic-bezier(0.34, 1.56, 0.64, 1)';
 
 function DescribePhoneDemo({ onSend, spotlight = false }: { onSend?: (videoIdx: number) => void; spotlight?: boolean }) {
+  const t = useT();
   const [msgs, setMsgs] = useState<DescribeChatMsg[]>([]);
   const [curIdx, setCurIdx] = useState(0);
   const idRef = useRef(0);
@@ -570,7 +573,7 @@ function DescribePhoneDemo({ onSend, spotlight = false }: { onSend?: (videoIdx: 
           <button
             ref={sendBtnRef}
             data-spotlight={sendSpot ? '' : undefined}
-            aria-label="Send"
+            aria-label={t('Send')}
             onClick={handleSend}
             onMouseEnter={() => setSendHovered(true)}
             onMouseLeave={() => setSendHovered(false)}
@@ -646,7 +649,7 @@ function DescribePhoneDemo({ onSend, spotlight = false }: { onSend?: (videoIdx: 
 function ShowBarberDemo({ activeIdx }: { activeIdx?: number }) {
   return (
     <div style={{ position: 'relative', width: '100%' }}>
-      <Image src="/blob.webp" alt="" width={619} height={677} style={{ width: '100%', height: 'auto', display: 'block' }} />
+      <Image src="/blob.webp" alt="" width={619} height={677} sizes="(max-width: 768px) calc(100vw - 84px), calc((min(100vw, 1320px) - 152px) / 3 - 44px)" style={{ width: '100%', height: 'auto', display: 'block' }} />
       <Face1VideoSwiper externalIdx={activeIdx} disableInteraction />
       {/* Live request pill — names what's rendering, re-pops on every send */}
       <div style={{ position: 'absolute', bottom: '5%', left: '50%', transform: 'translateX(-50%)', zIndex: 3, pointerEvents: 'none' }}>
@@ -1222,7 +1225,7 @@ function LandingPricingCards({ onPricingClick, checkoutLoading }: { onPricingCli
                     background: plan.id === 'starter' ? 'rgba(248,200,24,0.18)' : plan.id === 'pro' ? 'rgba(240,70,130,0.18)' : plan.freeOnly ? 'rgba(255,248,234,0.07)' : 'rgba(80,150,255,0.18)',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                   }}>
-                    <img src="/shapeup_token.webp" alt="token" draggable={false} style={{ width: 26, height: 26, borderRadius: '50%', display: 'block' }} />
+                    <img src="/shapeup_token.webp" alt={t('token')} draggable={false} style={{ width: 26, height: 26, borderRadius: '50%', display: 'block' }} />
                   </div>
                   <span style={{ fontFamily: 'var(--font-dmsans), sans-serif', fontSize: 15, fontWeight: 700, color: 'var(--cream)' }}>
                     {t(plan.tokenLabel)}
@@ -1339,6 +1342,7 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
   };
 
   useKeepScrollAcrossBreakpoint();
+  useRestoreScroll('shapeup.scroll.landing');
   const scrollToHowItWorks = () => smoothScrollTo('how-it-works');
   const scrollToPricing = () => smoothScrollTo('pricing');
 
@@ -1362,7 +1366,7 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
           animation: 'spin 0.75s linear infinite',
         }} />
         <span style={{ fontFamily: 'var(--font-fraunces), Georgia, serif', fontSize: 18, color: '#555', fontWeight: 600 }}>
-          Opening checkout…
+          {t('Opening checkout…')}
         </span>
       </div>
     );
@@ -1393,9 +1397,7 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
             onMouseLeave={() => setLogoHover(false)}
           >
             <div style={{ width: 46 }}><BarberMascot isStatic={!logoHover} snap={logoHover} color="#2a201a" /></div>
-            <div className="type-chonk lp-logo-word" style={{ lineHeight: 1, margin: 0, color: 'var(--ink)' }}>
-              shape<em style={{ color: 'var(--tomato)' }}>up</em>
-            </div>
+            <Wordmark />
           </div>
           <div className="lp-nav-links" style={{ display: 'flex', alignItems: 'center' }}>
             {/* Desktop fits all three. Mobile only has room for two, so "how it
@@ -1408,7 +1410,7 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
                   onMouseEnter={e => ((e.target as HTMLElement).style.opacity = '1')}
                   onMouseLeave={e => ((e.target as HTMLElement).style.opacity = '0.7')}
                 >
-                  how it works
+                  {t('how it works')}
                 </button>
                 <span aria-hidden className="lp-nav-desk" style={{ width: 1, height: 15, background: 'rgba(42,32,26,0.22)', flexShrink: 0 }} />
             </>
@@ -1420,7 +1422,7 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
                 onMouseEnter={e => ((e.target as HTMLElement).style.opacity = '1')}
                 onMouseLeave={e => ((e.target as HTMLElement).style.opacity = '0.7')}
               >
-                pricing
+                {t('pricing')}
               </button>
             )}
             {!FREE_MODE && <span aria-hidden style={{ width: 1, height: 15, background: 'rgba(42,32,26,0.22)', flexShrink: 0, ...(isMobile ? { height: 18 } : {}) }} />}
@@ -1431,7 +1433,7 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
               onMouseEnter={e => ((e.currentTarget as HTMLElement).style.opacity = '1')}
               onMouseLeave={e => ((e.currentTarget as HTMLElement).style.opacity = '0.7')}
             >
-              contact us
+              {t('contact us')}
             </Link>
           </div>
           <BouncyButton
@@ -1493,7 +1495,7 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
           >
             <div className="lp-hero-art__inner" style={{ position: 'relative', width: '100%', zIndex: 1 }}>
               {/* priority: the blob is the hero's backdrop, above the fold; don't lazy-load it. */}
-              <Image src="/blob.webp" alt="" width={619} height={677} priority draggable={false} style={{ width: '100%', height: 'auto', display: 'block' }} />
+              <Image src="/blob.webp" alt="" width={619} height={677} sizes="(max-width: 768px) min(360px, calc(100vw - 40px)), min(624px, calc((min(100vw, 1320px) - 168px) / 2))" priority draggable={false} style={{ width: '100%', height: 'auto', display: 'block' }} />
               <HeroTurntable />
             </div>
           </div>
@@ -1516,9 +1518,7 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
       <div style={{ maxWidth: 1320, margin: '0 auto', padding: '0 56px', ...(isMobile ? { padding: '0 20px' } : {}) }}>
 
         {/* ── Problem section ── */}
-        {/* (While the signs are being chosen: which sign the facts are on, and its lettering. Development only.) */}
-        {process.env.NODE_ENV === 'development' && <><link rel="stylesheet" href={SIGN_FONTS_CSS} /><HeroLabSwitch row="statText" label="Sign" /><HeroLabSwitch row="signFont" label="Sign font" slot={1} /></>}
-        <div className="problem" data-ground={lab.ground} style={lab.signFont as React.CSSProperties | undefined}>
+        <div className="problem" data-ground={lab.ground} data-sign-enter={lab.signEnter ?? 'mist-long'} style={lab.signFont as React.CSSProperties | undefined}>
           {/* The thread and the lane under it: a story the scroll plays, pinned while it does. */}
           <ProblemStory sent={t('you describe it.')} received={t('your barber hears something different...')} doodles={lab.doodles} statText={lab.statText as StatText | undefined} rule={lab.rule as ThreadRule | undefined} laneLine={lab.laneLine as LaneLine | undefined} />
 
@@ -1573,7 +1573,7 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
                 borderBottom: '3px solid var(--tomato)',
               }}>
                 <span className="step-num">
-                  <Image src="/1.webp" alt="Step 1" width={50} height={50} style={{ width: 50, height: 50, objectFit: 'contain' }} />
+                  <Image src="/1.webp" alt={t('Step 1')} width={50} height={50} style={{ width: 50, height: 50, objectFit: 'contain' }} />
                 </span>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <span style={{ fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif", fontSize: 22, fontWeight: 800, color: '#F5F1EA', letterSpacing: '0.01em', textTransform: 'uppercase', lineHeight: 1 }}>{t('Selfie')}</span>
@@ -1587,7 +1587,7 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
                   <div className="tape tape-tr" />
                   <Image
                     src={FACE1_SELFIE}
-                    alt="Scan your face"
+                    alt={t('Scan your face')}
                     width={600} height={600}
                     style={{ width: '100%', height: 'auto', borderRadius: 2, display: 'block' }}
                   />
@@ -1611,7 +1611,7 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
                 borderBottom: '3px solid var(--tomato)',
               }}>
                 <span className="step-num">
-                  <Image src="/2.webp" alt="Step 2" width={50} height={50} style={{ width: 50, height: 50, objectFit: 'contain' }} />
+                  <Image src="/2.webp" alt={t('Step 2')} width={50} height={50} style={{ width: 50, height: 50, objectFit: 'contain' }} />
                 </span>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <span style={{ fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif", fontSize: 22, fontWeight: 800, color: '#F5F1EA', letterSpacing: '0.01em', textTransform: 'uppercase', lineHeight: 1 }}>{t('Describe')}</span>
@@ -1640,7 +1640,7 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
                 borderBottom: '3px solid var(--tomato)',
               }}>
                 <span className="step-num">
-                  <Image src="/3.webp" alt="Step 3" width={50} height={50} style={{ width: 50, height: 50, objectFit: 'contain' }} />
+                  <Image src="/3.webp" alt={t('Step 3')} width={50} height={50} style={{ width: 50, height: 50, objectFit: 'contain' }} />
                 </span>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <span style={{ fontFamily: "var(--font-montserrat), 'Montserrat', sans-serif", fontSize: 22, fontWeight: 800, color: '#F5F1EA', letterSpacing: '0.01em', textTransform: 'uppercase', lineHeight: 1 }}>{t('Show your barber')}</span>
@@ -1753,7 +1753,7 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
               {/* Brand (desktop only: on phones the row is too tight for three items) */}
               {!isMobile && (
               <div style={{ textAlign: 'center' }}>
-                <span className="font-serif" style={{ fontSize: 21, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--cream)', opacity: 0.92 }}>Shape Up</span>
+                <Wordmark onDark size={21} />
                 <sup className="font-sans" style={{ fontSize: 9, marginLeft: 2, verticalAlign: 'super', color: 'rgba(255,248,234,0.7)' }}>™</sup>
               </div>
               )}

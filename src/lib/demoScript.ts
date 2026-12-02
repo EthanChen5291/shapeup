@@ -341,35 +341,57 @@ function steadyFrame(place: number, count: number): RackFrame {
   };
 }
 
-/** The clips were filmed turning unevenly: slowly past the face and quickly round the back (speed
-    1 + CLIP_SLOW·sin over the turn; scripts/landing-step-clips.mjs). This is the moment in a clip,
-    0 to 1, at which the head has turned `angle` of a turn: playing through these moments at an
-    even pace turns the head at an even pace. */
-const CLIP_SLOW = 5;
-const CLIP_TIMES = (() => {
-  const steps = 720;
+/** The clips were filmed turning unevenly: quickly round the back of the head and in slow motion
+    past the face, where the head keeps a steady slow pace and never stops (speed
+    1 + CLIP_SLOW·sin^CLIP_ROUND over the clip's time: level at the face, five times as fast at the
+    back), and the half of the turn that faces the visitor is taken at CLIP_FRONT of that speed
+    (eased back to the whole of it between a quarter and three eighths of a turn from the face).
+    scripts/landing-step-clips.mjs has the same curve: change both together.
+    CLIP_ANGLES is how far round the head is, 0 to 1, at evenly spaced moments of a clip. */
+const CLIP_SLOW = 4;
+const CLIP_ROUND = 4;
+const CLIP_FRONT = 0.85;
+const CLIP_ANGLES = (() => {
+  const steps = 2880;
+  const turned = [0];
+  for (let k = 1; k <= steps; k++) turned.push(turned[k - 1] + 1 + CLIP_SLOW * Math.sin((Math.PI * (k - 0.5)) / steps) ** CLIP_ROUND);
+  const gear = (angle: number) => {
+    const u = Math.min(1, Math.max(0, (Math.min(angle, 1 - angle) - 0.25) / 0.125));
+    return CLIP_FRONT + (1 - CLIP_FRONT) * u * u * (3 - 2 * u);
+  };
   const time = [0];
-  for (let k = 1; k <= steps; k++) time.push(time[k - 1] + 1 / (1 + CLIP_SLOW * Math.sin((Math.PI * (k - 0.5)) / steps)));
-  return time.map((v) => v / time[steps]);
+  for (let k = 1; k <= steps; k++) time.push(time[k - 1] + 1 / gear((turned[k - 1] + turned[k]) / 2 / turned[steps]));
+  const moments = 720;
+  const angles = [0];
+  for (let i = 1, k = 0; i < moments; i++) {
+    const at = (time[steps] * i) / moments;
+    while (time[k + 1] <= at) k++;
+    angles.push((turned[k] + (turned[k + 1] - turned[k]) * ((at - time[k]) / (time[k + 1] - time[k]))) / turned[steps]);
+  }
+  angles.push(1);
+  return angles;
 })();
-export function clipTimeAt(angle: number): number {
-  const whole = Math.floor(angle);
-  const at = (angle - whole) * (CLIP_TIMES.length - 1);
-  const k = Math.min(CLIP_TIMES.length - 2, Math.floor(at));
-  return whole + CLIP_TIMES[k] + (CLIP_TIMES[k + 1] - CLIP_TIMES[k]) * (at - k);
+
+/** How far round the head is, 0 to 1, at the moment `time` (0 to 1) of one of those clips. */
+export function clipAngleAt(time: number): number {
+  const at = Math.min(1, Math.max(0, time)) * (CLIP_ANGLES.length - 1);
+  const k = Math.min(CLIP_ANGLES.length - 2, Math.floor(at));
+  return CLIP_ANGLES[k] + (CLIP_ANGLES[k + 1] - CLIP_ANGLES[k]) * (at - k);
 }
 
-/** The other way round from clipTimeAt: how far round the head is, 0 to 1, at the moment `time`
-    (0 to 1) of one of those clips. */
-export function clipAngleAt(time: number): number {
-  const at = Math.min(1, Math.max(0, time));
-  let low = 0, high = CLIP_TIMES.length - 1;
+/** The other way round from clipAngleAt: the moment in a clip, 0 to 1, at which the head has
+    turned `angle` of a turn (whole turns carry over). Playing through these moments at an even
+    pace turns the head at an even pace. */
+export function clipTimeAt(angle: number): number {
+  const whole = Math.floor(angle);
+  const part = angle - whole;
+  let low = 0, high = CLIP_ANGLES.length - 1;
   while (high - low > 1) {
     const mid = (low + high) >> 1;
-    if (CLIP_TIMES[mid] <= at) low = mid; else high = mid;
+    if (CLIP_ANGLES[mid] <= part) low = mid; else high = mid;
   }
-  const span = CLIP_TIMES[high] - CLIP_TIMES[low];
-  return (low + (span > 0 ? (at - CLIP_TIMES[low]) / span : 0)) / (CLIP_TIMES.length - 1);
+  const span = CLIP_ANGLES[high] - CLIP_ANGLES[low];
+  return whole + (low + (span > 0 ? (part - CLIP_ANGLES[low]) / span : 0)) / (CLIP_ANGLES.length - 1);
 }
 
 export function rackFrame(place: number, count: number, motion: ReelMotion = 'turntable'): RackFrame {

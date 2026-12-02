@@ -26,12 +26,6 @@ import catalog from './prebakeCatalog.json';
 export type HairColor = 'black' | 'brown' | 'blonde';
 export type PresetGender = 'man' | 'woman';
 
-export const HAIR_COLOR_LABEL: Record<HairColor, string> = {
-  black: 'Black',
-  brown: 'Brown',
-  blonde: 'Blonde',
-};
-
 // Swatch used for the little color dot in the UI.
 export const HAIR_COLOR_SWATCH: Record<HairColor, string> = {
   black: '#2b2622',
@@ -301,31 +295,3 @@ export const PRESET_CATEGORIES: PresetCategory[] = HAND_CUT.map((hand) => {
     cuts: [...listedHandCuts, ...fromCatalog.flatMap((s) => s.cuts), ...hand.cuts.filter((c) => c.hidden)],
   };
 });
-
-export function getCategory(id: PresetGender): PresetCategory | undefined {
-  return PRESET_CATEGORIES.find((c) => c.id === id);
-}
-
-// Pick the variant to feature for a cut given the user's hair color: prefer a
-// matching color, otherwise fall back to the cut's first variant.
-export function primaryVariant(cut: HairCut, userColor: HairColor): PresetVariant {
-  return cut.variants.find((v) => v.color === userColor) ?? cut.variants[0];
-}
-
-// ── Hair-color classification ──────────────────────────────
-// Map a hex hair color (profile.currentStyle.colorRGB) to one of our three
-// preset buckets by luminance: very dark → black, very light/warm → blonde,
-// everything in between → brown.
-export function classifyHairColor(hex: string | undefined | null): HairColor {
-  if (!hex) return 'brown';
-  const m = hex.replace('#', '').match(/^([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
-  if (!m) return 'brown';
-  const r = parseInt(m[1], 16);
-  const g = parseInt(m[2], 16);
-  const b = parseInt(m[3], 16);
-  // Perceived luminance (0–255).
-  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  if (lum < 70) return 'black';
-  if (lum > 150) return 'blonde';
-  return 'brown';
-}

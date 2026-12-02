@@ -5,7 +5,9 @@ import { expect, test, type Page } from '@playwright/test';
 // head. The tick beside the box keeps the cut and ends on the finale. The scroll demo it replaced
 // is e2e/landing-reel.spec.ts (a lab choice).
 
-const LOOKS = ['Side part', 'Afro', 'Silver', 'Long curls', 'Platinum'];
+const LOOKS = ['Side part', 'Twists', 'Silver', 'Long curls', 'Platinum'];
+/** What is typed in the prompt box: its letters, as they come. (The box also holds a hidden copy of the whole request, .reel-box__ghost, which it is fitted by: not that.) */
+const typed = (page: Page) => page.locator('.reel-box__text .reel-char').evaluateAll((letters) => letters.map((letter) => letter.textContent).join(''));
 const FIRST_MESSAGE = 'Give me a clean side part';
 const SEND = '.reel-box .reel-send';
 const KEEP = '.reel-keep';
@@ -79,7 +81,7 @@ for (const [name, size] of [['desktop', { width: 1280, height: 900 }], ['phone',
 
     test('types its first request, and has Send ready before the first press; keep is disabled until then', async ({ page }) => {
       await open(page);
-      await expect(page.locator('.reel-box__text')).toHaveText(FIRST_MESSAGE, { timeout: 10_000 });
+      await expect.poll(() => typed(page), { timeout: 10_000 }).toBe(FIRST_MESSAGE);
       await expect(page.locator('.reel-cue--press')).toHaveAttribute('data-on', '');
       await expect(page.locator('.reel-cue--press')).toHaveText('Press send');
       await expect(page.locator(SEND)).toHaveAttribute('data-ready', '');
@@ -125,7 +127,7 @@ for (const [name, size] of [['desktop', { width: 1280, height: 900 }], ['phone',
       expect(result.gap).toBeLessThan(0.06);
       expect(await rack(page)).toEqual({ count: 1, newest: `01${LOOKS[0]}` });
       // The next request is typed.
-      await expect(page.locator('.reel-box__text')).toHaveText('Big jet black afro', { timeout: 10_000 });
+      await expect.poll(() => typed(page), { timeout: 10_000 }).toBe('Two-strand twists');
     });
 
     test('five quick presses, 120 ms apart, end on the fifth look', async ({ page }) => {
@@ -138,7 +140,7 @@ for (const [name, size] of [['desktop', { width: 1280, height: 900 }], ['phone',
       await expect.poll(() => rack(page), { timeout: 5000 }).toEqual({ count: 5, newest: `05${LOOKS[4]}` });
       await expect.poll(async () => (await shown(page)).i, { timeout: 3000 }).toBe(5);
       await expect.poll(async () => (await shown(page)).paused, { timeout: 3000 }).toBe(false);
-      await expect(page.locator('.reel-box__text')).toHaveText('Tied up man bun', { timeout: 10_000 }).catch(() => {});
+      await expect.poll(() => typed(page), { timeout: 10_000 }).toBe('Tied up man bun').catch(() => {});
       expect(await page.locator(SEND).getAttribute('aria-label')).toMatch(/^Send: /);
     });
 
@@ -261,6 +263,20 @@ for (const [name, size] of [['desktop', { width: 1280, height: 900 }], ['phone',
       await expect(page.locator('.reel-finale .reel-wave')).toHaveCount(3);
       await expect(page.locator('.reel-finale .reel-wave circle')).toHaveCount(0);
       await expect(page.locator('.reel-finale .reel-wave path')).toHaveCount(3);
+      // Each streamer winds round its white stroke: a second copy of it is drawn behind the strokes,
+      // in step with the one in front (same dash pattern at the same moment), and both are masked.
+      await expect(page.locator('.reel-finale .reel-under path')).toHaveCount(3);
+      const copies = await page.evaluate(() => {
+        const dash = (el: Element) => { const css = getComputedStyle(el); return `${css.strokeDasharray} / ${css.strokeDashoffset} / ${css.opacity}`; };
+        const fronts = [...document.querySelectorAll('.reel-finale .reel-wave path')];
+        const backs = [...document.querySelectorAll('.reel-finale .reel-under path')];
+        return fronts.map((front, i) => ({
+          same: dash(front) === dash(backs[i]),
+          masked: [front, backs[i]].every((path) => !!path.parentElement!.getAttribute('mask')),
+          behind: !!(backs[i].compareDocumentPosition(document.querySelector('.reel-finale .reel-ray')!) & Node.DOCUMENT_POSITION_FOLLOWING),
+        }));
+      });
+      for (const copy of copies) expect(copy).toEqual({ same: true, masked: true, behind: true });
       // The slow clip of the kept cut (2.4 s for the first look) is on show and turning, slowed.
       await expect.poll(() => page.evaluate(() => {
         const slow = document.querySelector<HTMLVideoElement>('video.reel-clip[data-slow]')!;
@@ -293,7 +309,7 @@ for (const [name, size] of [['desktop', { width: 1280, height: 900 }], ['phone',
     test('with reduced motion nothing plays, and a press still changes the shown still and the rack', async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await open(page, false);
-      await expect(page.locator('.reel-box__text')).toHaveText(FIRST_MESSAGE, { timeout: 10_000 });
+      await expect.poll(() => typed(page), { timeout: 10_000 }).toBe(FIRST_MESSAGE);
       await page.waitForTimeout(800);
       expect((await shown(page)).anyPlaying).toBe(false);
       expect((await shown(page)).i).toBe(0);

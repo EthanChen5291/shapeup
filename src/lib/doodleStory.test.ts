@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   GLOOM_AT, GLOOM_WAIT_MS, gloomy,
-  AUTO_STEPS_PER_SECOND, CROSS_STEPS, CURSOR_GONE, DRAG, DROP_AT, FIRST_PASSIVE_GROUP, FLOAT, FLOAT_BOW, GRAB_AT, GROUP_GAP, PASSIVE_FACT_EVERY, PASSIVE_GROUP_GAP, HAND_COMES, MEMBER_GAP, RISE_AT, RISE_SPEED, SCISSORS_AT, SECOND_WAIT, SETTLE_STEP, SHINE_AT, SNIP_AT, STEPS_ASIDE, THIRD_WAIT, THUMB_AT, STEPS_PER_SCREEN, STORY_BEATS, STORY_SCREENS,
-  cursorAt, dragAt, factBringer, factWipes, groupStart, handComing, shining, snipped, stepAside, storyStage, storyTime, thoughtFloat, thoughtGone, walkStep, walkerAt, wiperAt, SETTLE_HOLD_STEPS,
+  AUTO_STEPS_PER_SECOND, CROSS_STEPS, CURSOR_GONE, DRAG, DROP_AT, FIRST_PASSIVE_GROUP, FLOAT, FLOAT_BOW, GRAB_AT, GROUP_GAP, PASSER_AHEAD, PASSER_EVERY, PASSIVE_FACT_EVERY, PASSIVE_GROUP_GAP, HAND_COMES, MEMBER_GAP, RISE_AT, RISE_SPEED, SCISSORS_AT, SECOND_WAIT, SETTLE_STEP, SHINE_AT, SNIP_AT, STEPS_ASIDE, THIRD_WAIT, THUMB_AT, STEPS_PER_SCREEN, STORY_BEATS, STORY_SCREENS,
+  cursorAt, dragAt, factBringer, factWipes, groupStart, passerBehind, passerStart, handComing, shining, snipped, stepAside, storyStage, storyTime, thoughtFloat, thoughtGone, walkStep, walkerAt, wiperAt, SETTLE_HOLD_STEPS,
 } from './doodleStory';
 import { LANE_GROUPS } from '@/data/landingRunners';
 
@@ -94,8 +96,12 @@ describe('the order of the story', () => {
     expect((CURSOR_GONE - SHINE_AT) * STORY_SCREENS).toBeCloseTo(0.72, 9);
     expect(cursorAt(RISE_AT)).toBe('thumb'); // the thumb is still up as the story goes up the window
   });
-  it('the story is 9.08 window heights long', () => {
-    expect(STORY_SCREENS).toBe(9.08);
+  it('the story is 7.4 window heights long: 1.68 less than it was (the scroll the second and third facts used to take, less the longer hold on the first)', () => {
+    expect(STORY_SCREENS).toBe(7.4);
+    // (The lane used to take over at the third group, 183 steps in, and be held 16; now at the client, 63, and held SETTLE_HOLD_STEPS.)
+    expect(9.08 - STORY_SCREENS).toBeCloseTo((183 + 16 - SETTLE_STEP - SETTLE_HOLD_STEPS) / STEPS_PER_SCREEN, 1);
+    // The stylesheet holds the page that tall before the script has run (its fallback for --story-extra).
+    expect(readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8')).toContain(`height: var(--story-extra, ${Math.round(STORY_SCREENS * 100)}vh);`);
   });
   it('the barber and his reply take 15% more scroll to come after the client\'s thought than they did (0.54 of a screen, now 0.62)', () => {
     expect((STORY_BEATS[4] - STORY_BEATS[3]) * STORY_SCREENS).toBeCloseTo(0.62, 9);
@@ -406,33 +412,47 @@ describe('factWipes', () => {
 });
 
 describe('SETTLE_HOLD_STEPS', () => {
-  it('is a short pause on the last fact: a quarter of a screen of scroll, give or take', () => {
-    expect(SETTLE_HOLD_STEPS / STEPS_PER_SCREEN).toBeGreaterThan(0.15);
-    expect(SETTLE_HOLD_STEPS / STEPS_PER_SCREEN).toBeLessThan(0.4);
+  it('is a pause on the first fact that can be felt: about half a screen of scroll (a quarter less than the 40 steps it was)', () => {
+    expect(SETTLE_HOLD_STEPS).toBe(30);
+    expect(SETTLE_HOLD_STEPS / 40).toBe(0.75);
+    expect(SETTLE_HOLD_STEPS / STEPS_PER_SCREEN).toBeGreaterThan(0.4);
+    expect(SETTLE_HOLD_STEPS / STEPS_PER_SCREEN).toBeLessThan(0.6);
   });
 });
 
 describe('SETTLE_STEP', () => {
   const SIZES = LANE_GROUPS.map((group) => group.length);
-  it('is a little after the third group is over the middle of the lane: the third fact is there, well past the middle, and the first has gone', () => {
-    const third = groupStart(2) + CROSS_STEPS / 2;
-    expect(SETTLE_STEP).toBeGreaterThan(third);
-    expect(SETTLE_STEP - third).toBeGreaterThanOrEqual(10);
+  it('is a little after the client is over the middle of the lane: the first fact is there behind him, well past the middle, and nothing has begun to wipe it', () => {
+    const middle = groupStart(0) + CROSS_STEPS / 2;
+    expect(SETTLE_STEP).toBe(63);
+    expect(SETTLE_STEP - middle).toBeGreaterThanOrEqual(10);
     expect(Number.isInteger(SETTLE_STEP)).toBe(true);
-    const [first, , last] = factWipes(SETTLE_STEP, SIZES, 3);
-    expect(first).toBeNull();
-    expect(last).not.toBeNull();
-    expect(last!.to).toBeGreaterThan(0.6); // its edge is past the middle, where the words are
-    expect(last!.from).toBeNull(); // and the fourth group has not begun to wipe it
+    const [first, second, third] = factWipes(SETTLE_STEP, SIZES, 3);
+    expect(first).not.toBeNull();
+    expect(first!.to).toBeGreaterThan(0.6); // its edge is past the middle, where the words are
+    expect(first!.from).toBeNull(); // and the second group's last walker has not come in to wipe it
+    // Only his fact is the scroll's: the second and the third are brought on the lane's own time.
+    expect([second, third]).toEqual([null, null]);
   });
-  it('by then the client has crossed and gone, and others are still on their way', () => {
+
+  it('is two screens of scroll sooner than it was: the walking is a screen and two thirds of scroll, the hold counted', () => {
+    expect((SETTLE_STEP + SETTLE_HOLD_STEPS) / STEPS_PER_SCREEN).toBeLessThan(1.7);
+    expect((183 - SETTLE_STEP) / STEPS_PER_SCREEN).toBeGreaterThan(1.9);
+  });
+  it('by then the client is still out, most of the way over, and the next group has begun to come in behind him; nobody else has', () => {
     const groups = LANE_GROUPS.length;
-    expect(walkerAt(SETTLE_STEP, 0, 0, groups)).toBeNull();
-    expect(walkerAt(SETTLE_STEP, 2, 0, groups)).not.toBeNull();
-    expect(walkerAt(SETTLE_STEP, 3, 0, groups)).not.toBeNull();
+    expect(walkerAt(SETTLE_STEP, 0, 0, groups)).toBeGreaterThan(0.7);
+    expect(walkerAt(SETTLE_STEP, 0, 0, groups)).toBeLessThan(0.8);
+    expect(walkerAt(SETTLE_STEP, 1, 0, groups)).not.toBeNull();
+    expect(walkerAt(SETTLE_STEP, 2, 0, groups)).toBeNull();
+    expect(walkerAt(SETTLE_STEP, 3, 0, groups)).toBeNull();
   });
   it('left to itself the lane walks a few steps a second', () => {
-    expect(AUTO_STEPS_PER_SECOND).toBe(9);
+    expect(AUTO_STEPS_PER_SECOND).toBe(16);
+    // Left to itself a fact comes every second group: that often, 44% sooner than at the 9 steps a second it was.
+    const every = (PASSIVE_FACT_EVERY * PASSIVE_GROUP_GAP) / AUTO_STEPS_PER_SECOND;
+    expect(every).toBeCloseTo(3.875, 9);
+    expect(1 - every / ((PASSIVE_FACT_EVERY * PASSIVE_GROUP_GAP) / 9)).toBeCloseTo(0.4375, 9);
   });
 });
 
@@ -636,11 +656,15 @@ describe('the lane left to itself (`passive`)', () => {
   const SIZES = LANE_GROUPS.map((group) => group.length);
   const FACTS = 3;
 
-  it('the groups set out 30% closer together, from the first that is not out yet when the lane takes over', () => {
-    expect(PASSIVE_GROUP_GAP).toBe(31);
-    expect(Math.abs(PASSIVE_GROUP_GAP - GROUP_GAP * 0.7)).toBeLessThan(0.5); // (a whole step: as near 30% less as that allows)
+  it('the groups set out further apart, one to a fact, from the first that is not out yet when the lane takes over', () => {
+    expect(PASSIVE_GROUP_GAP).toBe(62);
+    expect(PASSIVE_GROUP_GAP).toBeGreaterThan(GROUP_GAP);
+    // (A fact comes as often as it did when they walked 31 apart and every second one brought it: 3.9 s at the lane's 16 steps a second.)
+    expect(PASSIVE_FACT_EVERY * PASSIVE_GROUP_GAP).toBe(62);
     for (let g = 0; g < FIRST_PASSIVE_GROUP; g++) expect(groupStart(g, true), `group ${g}`).toBe(groupStart(g));
-    for (let g = FIRST_PASSIVE_GROUP; g < 40; g++) expect(groupStart(g, true) - groupStart(g - 1, true), `group ${g}`).toBe(PASSIVE_GROUP_GAP);
+    expect(FIRST_PASSIVE_GROUP).toBe(2);
+    // (The third group still waits its THIRD_WAIT more, as it does scrolled: the second fact is up for longer.)
+    for (let g = FIRST_PASSIVE_GROUP; g < 40; g++) expect(groupStart(g, true) - groupStart(g - 1, true), `group ${g}`).toBe(PASSIVE_GROUP_GAP + (g === 2 ? THIRD_WAIT : 0));
     expect(groupStart(FIRST_PASSIVE_GROUP - 1)).toBeLessThanOrEqual(SETTLE_STEP);
     expect(groupStart(FIRST_PASSIVE_GROUP, true)).toBeGreaterThan(SETTLE_STEP);
     expect(groupStart(FIRST_PASSIVE_GROUP)).toBeGreaterThan(SETTLE_STEP);
@@ -669,35 +693,63 @@ describe('the lane left to itself (`passive`)', () => {
     }
   });
 
-  it('more of them are out at once than while the page is scrolled', () => {
-    const out = (step: number, passive: boolean) => LANE_GROUPS.filter((_, g) => walkerAt(step, g, 0, GROUPS, passive) !== null).length;
-    const most = (passive: boolean) => Math.max(...Array.from({ length: 600 }, (_, i) => out(groupStart(8, passive) + i, passive)));
-    expect(most(false)).toBe(Math.ceil((CROSS_STEPS + 1) / GROUP_GAP));
-    expect(most(true)).toBe(Math.ceil((CROSS_STEPS + 1) / PASSIVE_GROUP_GAP));
-    expect(most(true)).toBeGreaterThan(most(false));
+  it('one group to a fact, and a second only now and then: mostly one or two groups are on the lane, three only while a second group walks by', () => {
+    /** The groups with somebody on the lane (as the lane has them: a place in the round, whoever of it is out). */
+    const out = (step: number) => LANE_GROUPS.filter((group, g) => group.some((_, m) => walkerAt(step, g, m, GROUPS, true) !== null)).length;
+    const from = groupStart(8, true), steps = Array.from({ length: 12 * PASSIVE_GROUP_GAP }, (_, i) => from + i);
+    const counts = steps.map(out);
+    expect(Math.max(...counts)).toBe(3);
+    expect(Math.min(...counts)).toBeGreaterThanOrEqual(1);
+    // Three at once is under a quarter of the time (a second group walks behind every PASSER_EVERY-th: here every fourth).
+    expect(counts.filter((n) => n === 3).length / counts.length).toBeLessThan(0.25);
+    expect(counts.filter((n) => n <= 2).length / counts.length).toBeGreaterThan(0.75);
+    // With no second group behind it, a group and the next are all there is: never three.
+    for (let g = 8; g < 20; g++) if (!passerBehind(g) && !passerBehind(g - 1) && !passerBehind(g - 2)) {
+      for (let step = groupStart(g, true); step < groupStart(g + 1, true); step++) expect(out(step), `step ${step}`).toBeLessThanOrEqual(2);
+    }
   });
 
-  it('only every second group brings a fact, so each fact is up for longer than a scrolled one, not shorter', () => {
-    expect(PASSIVE_FACT_EVERY).toBe(2);
+  it('the second group, when there is one, sets out half a gap behind the group it follows, brings no fact, and is a group whose own turn is two gaps off', () => {
+    expect(PASSER_EVERY).toBe(4);
+    expect(PASSER_AHEAD).toBe(2);
+    expect([2, 3, 4, 5, 6, 7, 8, 11, 15].map((g) => passerBehind(g))).toEqual([false, true, false, false, false, true, false, true, true]);
+    expect(passerBehind(1)).toBe(false); // (nobody by the scroll: only left to itself)
+    for (const g of [3, 7, 11, 15, 19, 23]) {
+      const place = (g + PASSER_AHEAD) % GROUPS, s = passerStart(g);
+      expect(s - groupStart(g, true)).toBe(PASSIVE_GROUP_GAP / 2);
+      expect(walkerAt(s - 1, place, 0, GROUPS, true), `group ${g}`).toBeNull();
+      expect(walkerAt(s, place, 0, GROUPS, true)).toBe(0);
+      expect(walkerAt(s + CROSS_STEPS / 2, place, 0, GROUPS, true)).toBeCloseTo(0.5, 9);
+      // He brings nothing: the facts are as they would be without him, edge for edge.
+      const wipes = factWipes(s + CROSS_STEPS / 2, SIZES, FACTS, true);
+      for (const wipe of wipes) if (wipe) for (const edge of [wipe.to, wipe.from]) if (edge !== null) expect(edge).not.toBeCloseTo(0.5, 6);
+    }
+    // In a round and its next, the second group is three different groups in turn.
+    expect(new Set([3, 7, 11].map((g) => (g + PASSER_AHEAD) % GROUPS)).size).toBe(3);
+  });
+
+  it('every group brings a fact, and each fact is up for longer than a scrolled one, not shorter', () => {
+    expect(PASSIVE_FACT_EVERY).toBe(1);
     expect([0, 1, 2, 3, 4, 5, 6].map((k) => factBringer(k))).toEqual([0, 1, 2, 3, 4, 5, 6]);
-    expect([0, 1, 2, 3, 4, 5, 6].map((k) => factBringer(k, true))).toEqual([0, 1, 2, 3, 5, 7, 9]);
+    expect([0, 1, 2, 3, 4, 5, 6].map((k) => factBringer(k, true))).toEqual([0, 1, 2, 3, 4, 5, 6]);
     for (let k = FIRST_PASSIVE_GROUP - 1; k < 30; k++) {
       const up = groupStart(factBringer(k + 1, true), true) - groupStart(factBringer(k, true), true);
-      expect(up, `fact ${k}`).toBe(PASSIVE_FACT_EVERY * PASSIVE_GROUP_GAP);
+      // (The second fact, the first that is brought on the lane's time, has the third group's wait as well.)
+      expect(up, `fact ${k}`).toBe(PASSIVE_FACT_EVERY * PASSIVE_GROUP_GAP + (k === 1 ? THIRD_WAIT : 0));
       expect(up).toBeGreaterThanOrEqual(GROUP_GAP);
     }
   });
 
-  it('a group that brings no fact walks past the words: the fact that is up keeps its far edge until the next bringer comes in', () => {
-    const passer = FIRST_PASSIVE_GROUP, bringer = factBringer(FIRST_PASSIVE_GROUP, true);
-    expect(bringer).toBe(passer + 1);
-    const up = (FIRST_PASSIVE_GROUP - 1) % FACTS; // the fact the last scrolled group brought
-    for (let step = groupStart(passer, true); step <= groupStart(bringer, true) + (SIZES[bringer % GROUPS] - 1) * MEMBER_GAP; step++) {
-      expect(factWipes(step, SIZES, FACTS, true)[up]?.from, `step ${step}`).toBeNull();
-    }
-    const first = groupStart(bringer, true) + (SIZES[bringer % GROUPS] - 1) * MEMBER_GAP + 1;
+  it('a second group walks past the words: the fact that is up keeps its far edge until the next group to bring one comes in', () => {
+    const g = 7; // (a second group walks behind this one)
+    expect(passerBehind(g)).toBe(true);
+    const up = g % FACTS, last = (h: number) => groupStart(h, true) + (SIZES[h % GROUPS] - 1) * MEMBER_GAP;
+    for (let step = last(g) + CROSS_STEPS + 1; step <= last(g + 1); step++) expect(factWipes(step, SIZES, FACTS, true)[up]?.from ?? null, `step ${step}`).toBeNull();
+    // (He is on the lane for part of that: over the words, and they are whole.)
+    expect(walkerAt(passerStart(g) + CROSS_STEPS / 2, (g + PASSER_AHEAD) % GROUPS, 0, GROUPS, true)).toBeCloseTo(0.5, 9);
+    const first = last(g + 1) + 1;
     expect(factWipes(first, SIZES, FACTS, true)[up]!.from).toBeCloseTo(1 / CROSS_STEPS, 9);
-    expect(factWipes(first, SIZES, FACTS, true)[FIRST_PASSIVE_GROUP % FACTS]!.to).toBeCloseTo(1 / CROSS_STEPS, 9);
+    expect(factWipes(first, SIZES, FACTS, true)[(g + 1) % FACTS]!.to).toBeCloseTo(1 / CROSS_STEPS, 9);
   });
 
   it('there are always words on the lane once the client has brought the first, however long it is left walking', () => {
@@ -722,7 +774,7 @@ describe('the lane left to itself (`passive`)', () => {
     expect(new Set(fact.values()).size).toBe(FACTS);
   });
 
-  it('scrolled, no walker is on the lane twice at once; left to itself two of them are for a moment, and only at its two ends', () => {
+  it('scrolled, no walker is on the lane twice at once; left to itself nobody is either (seven walk a round, and were one twice out, only at its two ends)', () => {
     const slots = LANE_GROUPS.flatMap((group, g) => group.map((who, member) => ({ who, g, member })));
     /** Where each walker is on the lane (strictly inside it) after `step` steps: one place each, unless he is out twice. */
     const inside = (step: number, passive: boolean) => {
@@ -751,7 +803,9 @@ describe('the lane left to itself (`passive`)', () => {
       run = any ? run + 1 : 0;
       longest = Math.max(longest, run);
     }
-    expect([...twice].sort()).toEqual([1, 4]);
+    // The walker in two groups (2) has three groups between his walks, both ways round.
+    expect(LANE_GROUPS.flat()).toHaveLength(7);
+    expect([...twice].sort()).toEqual([]);
     expect(longest / AUTO_STEPS_PER_SECOND).toBeLessThan(2); // (under two seconds at a time)
   });
 });

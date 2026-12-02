@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { startCheckout } from '@/lib/checkout';
 import { useT } from '@/lib/i18n';
 import { FREE_MODE } from '@/lib/freeMode';
+import { Wordmark } from '@/components/Wordmark';
 
 /* ── Brand logo mark (self-contained, no shared import) ── */
 function ScissorsMark({ size = 28 }: { color?: string; size?: number }) {
@@ -14,6 +15,13 @@ function ScissorsMark({ size = 28 }: { color?: string; size?: number }) {
     <img src="/shapeup_logo_ui.webp" alt="ShapeUp" draggable={false} style={{ width: size, height: 'auto', display: 'block' }} />
   );
 }
+
+// Text on the charcoal card. The card is the same dark picture in both themes, so its
+// text is a fixed cream: var(--cream) turns into the dark panel grey in dark mode, which
+// left the heading unreadable there (the app's default theme).
+const ON_CHARCOAL = '#fff8ea';
+// The call to action on that card: butter with ink text, fixed for the same reason.
+const CTA_ON_CHARCOAL = { color: '#2a201a', background: '#ffe7b0' } as const;
 
 const PLANS = [
   {
@@ -114,13 +122,11 @@ export default function PricingPage() {
   // single "everything's free right now" panel — no plans, no prices.
   if (FREE_MODE) {
     return (
-      <div style={{ background: 'var(--biscuit)', minHeight: '100vh', padding: '28px 40px 72px', fontFamily: 'var(--font-dmsans), system-ui, sans-serif' }}>
+      <div style={{ background: 'var(--biscuit)', minHeight: '100vh', padding: '28px clamp(16px, 5vw, 40px) 72px', fontFamily: 'var(--font-dmsans), system-ui, sans-serif' }}>
         <nav style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', maxWidth: 1160, margin: '0 auto 52px' }}>
           <Link href="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 8 }}>
             <ScissorsMark color="#2a201a" size={65} />
-            <span style={{ fontFamily: 'var(--font-fraunces), Georgia, serif', fontSize: 28, fontWeight: 900, color: 'var(--ink)', lineHeight: 1, letterSpacing: '-0.02em' }}>
-              shape<em style={{ color: 'var(--tomato)' }}>up</em>
-            </span>
+            <Wordmark />
           </Link>
           <Link href="/" style={{ fontFamily: 'var(--font-fraunces), Georgia, serif', fontStyle: 'italic', fontSize: 15, color: 'var(--char)', opacity: 0.65, textDecoration: 'none' }}>
             ← {t('back')}
@@ -134,7 +140,7 @@ export default function PricingPage() {
           overflow: 'hidden',
         }}>
           <div style={{ padding: 'clamp(52px, 9vw, 96px) 24px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 20 }}>
-            <h1 style={{ fontFamily: 'var(--font-fraunces), Georgia, serif', fontSize: 'clamp(2.8rem, 6vw, 4.6rem)', fontWeight: 900, color: 'var(--cream)', lineHeight: 0.95, margin: 0, letterSpacing: '-0.03em' }}>
+            <h1 style={{ fontFamily: 'var(--font-fraunces), Georgia, serif', fontSize: 'clamp(2.1rem, 9vw, 4.6rem)', fontWeight: 900, color: ON_CHARCOAL, lineHeight: 0.95, margin: 0, letterSpacing: '-0.03em', overflowWrap: 'anywhere' }}>
               {t('ShapeUp is completely free!')}
             </h1>
             <p style={{ fontFamily: 'var(--font-fraunces), Georgia, serif', fontStyle: 'italic', fontSize: 20, color: 'rgba(255,248,234,0.72)', margin: 0, maxWidth: 680, lineHeight: 1.35 }}>
@@ -142,7 +148,7 @@ export default function PricingPage() {
             </p>
             <button
               onClick={() => (isSignedIn ? router.push('/dashboard') : openSignIn())}
-              style={{ marginTop: 8, fontFamily: 'var(--font-dmsans), system-ui, sans-serif', fontSize: 16, fontWeight: 700, color: 'var(--ink)', background: 'var(--butter)', border: 'none', borderRadius: 14, padding: '14px 28px', cursor: 'pointer' }}
+              style={{ marginTop: 8, fontFamily: 'var(--font-dmsans), system-ui, sans-serif', fontSize: 16, fontWeight: 700, ...CTA_ON_CHARCOAL, border: 'none', borderRadius: 14, padding: '14px 28px', cursor: 'pointer' }}
             >
               {t('Start free')}
             </button>
@@ -153,7 +159,7 @@ export default function PricingPage() {
   }
 
   return (
-    <div style={{ background: 'var(--biscuit)', minHeight: '100vh', padding: '28px 40px 72px', fontFamily: 'var(--font-dmsans), system-ui, sans-serif' }}>
+    <div style={{ background: 'var(--biscuit)', minHeight: '100vh', padding: '28px clamp(16px, 5vw, 40px) 72px', fontFamily: 'var(--font-dmsans), system-ui, sans-serif' }}>
       <style>{`
         @keyframes led-flicker-green {
           0%    { box-shadow: 0 0 0 1px rgba(82,202,120,0.5), 0 0 12px 3px rgba(82,202,120,0.42), 0 0 30px 8px rgba(82,202,120,0.15), inset 0 1px 0 rgba(255,248,234,0.09); }
@@ -179,9 +185,7 @@ export default function PricingPage() {
       <nav style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', maxWidth: 1160, margin: '0 auto 52px' }}>
         <Link href="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 8 }}>
           <ScissorsMark color="#2a201a" size={65} />
-          <span style={{ fontFamily: 'var(--font-fraunces), Georgia, serif', fontSize: 28, fontWeight: 900, color: 'var(--ink)', lineHeight: 1, letterSpacing: '-0.02em' }}>
-            shape<em style={{ color: 'var(--tomato)' }}>up</em>
-          </span>
+          <Wordmark />
         </Link>
         <Link
           href="/"
@@ -205,7 +209,7 @@ export default function PricingPage() {
 
         {/* ── Header ── */}
         <div style={{ padding: '52px 56px 52px', borderBottom: '1px solid rgba(255,248,234,0.14)', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 16 }}>
-          <h1 style={{ fontFamily: 'var(--font-fraunces), Georgia, serif', fontSize: 'clamp(2.8rem, 5vw, 4.2rem)', fontWeight: 900, color: 'var(--cream)', lineHeight: 0.95, margin: 0, letterSpacing: '-0.03em' }}>
+          <h1 style={{ fontFamily: 'var(--font-fraunces), Georgia, serif', fontSize: 'clamp(2.8rem, 5vw, 4.2rem)', fontWeight: 900, color: ON_CHARCOAL, lineHeight: 0.95, margin: 0, letterSpacing: '-0.03em' }}>
             {t('pricing')}
           </h1>
           <p style={{ fontFamily: 'var(--font-fraunces), Georgia, serif', fontStyle: 'italic', fontSize: 20, color: 'rgba(255,248,234,0.72)', margin: 0, maxWidth: 460, lineHeight: 1.3 }}>
@@ -222,7 +226,7 @@ export default function PricingPage() {
               <div style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.12em', color: 'rgba(255,248,234,0.62)', marginBottom: 8 }}>
                 {t('avg barber visit')}
               </div>
-              <div style={{ fontFamily: 'var(--font-fraunces), Georgia, serif', fontSize: 'clamp(1.9rem, 2.6vw, 2.6rem)', fontWeight: 900, color: 'var(--cream)', lineHeight: 1, letterSpacing: '-0.03em' }}>
+              <div style={{ fontFamily: 'var(--font-fraunces), Georgia, serif', fontSize: 'clamp(1.9rem, 2.6vw, 2.6rem)', fontWeight: 900, color: ON_CHARCOAL, lineHeight: 1, letterSpacing: '-0.03em' }}>
                 $56
               </div>
             </div>
@@ -310,7 +314,7 @@ export default function PricingPage() {
                   <span style={{
                     fontFamily: 'var(--font-fraunces), Georgia, serif',
                     fontSize: 'clamp(2rem, 3vw, 2.8rem)', fontWeight: 900,
-                    color: 'var(--cream)', lineHeight: 1, letterSpacing: '-0.03em',
+                    color: ON_CHARCOAL, lineHeight: 1, letterSpacing: '-0.03em',
                   }}>
                     {plan.price}
                   </span>
@@ -341,7 +345,7 @@ export default function PricingPage() {
                   <span style={{
                     fontFamily: 'var(--font-dmsans), sans-serif',
                     fontSize: 15, fontWeight: 700,
-                    color: 'var(--cream)',
+                    color: ON_CHARCOAL,
                   }}>
                     {t(plan.tokenLabel)}
                   </span>
@@ -367,7 +371,7 @@ export default function PricingPage() {
                     fontSize: 13, fontWeight: 700, borderRadius: 12, cursor: 'pointer',
                     border: isFeatured ? 'none' : '1px solid rgba(255,248,234,0.18)',
                     background: isFeatured ? undefined : 'rgba(255,248,234,0.07)',
-                    color: isFeatured ? undefined : 'var(--cream)',
+                    color: isFeatured ? undefined : ON_CHARCOAL,
                     boxShadow: isFeatured ? '0 4px 18px rgba(217,78,58,0.28)' : 'none',
                     transition: 'background 160ms cubic-bezier(0.16,1,0.3,1), transform 240ms cubic-bezier(0.34,1.56,0.64,1), box-shadow 240ms cubic-bezier(0.16,1,0.3,1)',
                     opacity: loading === plan.id ? 0.6 : 1,

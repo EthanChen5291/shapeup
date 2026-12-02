@@ -2,13 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-@font-face {
-  font-family: 'Hinato';
-  src: url('/fonts/Hinato.otf') format('opentype');
-  font-weight: 700;
-  font-style: normal;
-}
-
 /* ============================================================
    SHAPE UP — Modern Neighborhood Barbershop
    Warm + cozy, but fresh. Soft shadows, gentle wonk, clean shapes.
@@ -110,11 +103,6 @@ body {
   z-index: 0;
 }
 
-.bg-dusk {
-  background: linear-gradient(180deg, #241a14 0%, #17110d 100%);
-  color: var(--cream);
-}
-
 /* Bold tomato canvas — Old Iron Press style */
 .bg-tomato-shop {
   background: var(--tomato);
@@ -157,6 +145,11 @@ html:has(main.landing) { overscroll-behavior-y: none; }
 .landing .type-chonk em,
 .landing .font-display,
 .landing .font-serif { font-style: normal; font-variation-settings: normal; }
+/* The name, written one way on every page (components/Wordmark): the landing's letter, set
+   here by itself so it does not depend on being inside .landing. */
+.wordmark { font-family: var(--font-geist), system-ui, sans-serif; font-weight: 800; letter-spacing: -0.045em; font-variation-settings: normal; font-size: 30px; line-height: 1; white-space: nowrap; text-transform: none; }
+.wordmark em { font-style: normal; font-weight: 800; }
+@media (max-width: 768px) { .wordmark { font-size: 22px; } }
 /* The lighter line under a headline, in the page's copy face. */
 .landing-sub { font-family: var(--font-montserrat), Montserrat, sans-serif; font-style: normal; font-weight: 500; }
 
@@ -269,9 +262,7 @@ html:has(main.landing) { overscroll-behavior-y: none; }
 
 /* ── Soft wonk ───────────────────────────────────────────── */
 .wonky-l { transform: rotate(-0.8deg); }
-.wonky-r { transform: rotate(0.8deg); }
 .wonky-sm-l { transform: rotate(-0.4deg); }
-.wonky-sm-r { transform: rotate(0.4deg); }
 
 /* ── Polaroid — modernized ───────────────────────────────── */
 .polaroid {
@@ -357,23 +348,10 @@ html.dark .studio-polaroid__photo { background: #232327; color: rgba(255, 248, 2
 }
 .tape-tl { top: -8px; left: -14px; transform: rotate(-18deg); }
 .tape-tr { top: -8px; right: -14px; transform: rotate(16deg); }
-.tape-bl { bottom: -8px; left: -14px; transform: rotate(18deg); }
-.tape-br { bottom: -8px; right: -14px; transform: rotate(-16deg); }
 
 /* ── Cards ───────────────────────────────────────────────── */
 .card {
   background: var(--cream);
-  border-radius: 22px;
-  padding: 28px 26px;
-  box-shadow:
-    0 1px 0 rgba(42,32,26,0.04),
-    0 2px 6px rgba(42,32,26,0.06),
-    0 20px 50px -20px rgba(42,32,26,0.2);
-  border: 1px solid rgba(42,32,26,0.08);
-}
-
-.card-warm {
-  background: linear-gradient(180deg, var(--cream), var(--biscuit-lt));
   border-radius: 22px;
   padding: 28px 26px;
   box-shadow:
@@ -427,19 +405,6 @@ html.dark .studio-polaroid__photo { background: #232327; color: rgba(255, 248, 2
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 10' preserveAspectRatio='none'><path d='M0 5 Q 15 0 30 5 T 60 5 T 90 5 T 120 5' stroke='%234a3a2e' stroke-width='1.2' fill='none' stroke-linecap='round' opacity='0.4'/></svg>");
   background-repeat: repeat-x;
   background-size: 80px 10px;
-}
-.squiggle-tomato {
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 10' preserveAspectRatio='none'><path d='M0 5 Q 15 0 30 5 T 60 5 T 90 5 T 120 5' stroke='%23d94e3a' stroke-width='1.8' fill='none' stroke-linecap='round'/></svg>");
-  background-size: 80px 10px;
-}
-
-/* Soft scribble underline for accent words */
-.scribble-under {
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 8' preserveAspectRatio='none'><path d='M4 5 Q 25 1 55 4 T 110 5 T 156 3' stroke='%23d94e3a' stroke-width='2.2' fill='none' stroke-linecap='round'/></svg>");
-  background-repeat: no-repeat;
-  background-size: 100% 8px;
-  background-position: 0 100%;
-  padding-bottom: 6px;
 }
 
 /* ── Buttons ─────────────────────────────────────────────── */
@@ -544,30 +509,6 @@ html.dark .studio-polaroid__photo { background: #232327; color: rgba(255, 248, 2
   86%  { transform: scale(1.08)  rotate(-2.2deg);}
   93%  { transform: scale(1.085) rotate(-0.7deg);}
   100% { transform: scale(1.09)  rotate(0deg);   }
-}
-
-/* ── Blue dot-fill CTA ───────────────────────────────────── */
-.btn-blue-fill {
-  position: relative;
-  overflow: hidden;
-  color: var(--cream);
-  transition: color 300ms ease;
-}
-.btn-blue-fill::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: rgb(40, 100, 210);
-  clip-path: circle(6px at 50% 50%);
-  transition: clip-path 600ms cubic-bezier(0.16, 1, 0.3, 1);
-  pointer-events: none;
-}
-.btn-blue-fill:hover:not(:disabled)::before {
-  clip-path: circle(150% at 50% 50%);
-}
-.btn-blue-fill:hover:not(:disabled) {
-  color: #ffffff;
-  box-shadow: 0 12px 36px -6px rgba(40, 100, 210, 0.55) !important;
 }
 
 /* ── Tokens widget ───────────────────────────────────────── */
@@ -1164,37 +1105,15 @@ html.dark .pill-tomato {
   to   { opacity: 1; transform: translateY(0); }
 }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-@keyframes sway {
-  0%, 100% { transform: rotate(-1.2deg); }
-  50%      { transform: rotate(1.2deg); }
-}
-@keyframes bounce-in {
-  0%   { transform: scale(0.92); opacity: 0; }
-  60%  { transform: scale(1.02); opacity: 1; }
-  100% { transform: scale(1); }
-}
 @keyframes spin { to { transform: rotate(360deg); } }
-@keyframes dot-cycle {
-  0%, 100% { opacity: 1; font-weight: 900; transform: scale(1.5); }
-  33%, 66%  { opacity: 0.2; font-weight: 400; transform: scale(1); }
-}
-.dot-pulse span {
-  display: inline-block;
-  animation: dot-cycle 0.9s ease-in-out infinite;
-}
-.dot-pulse span:nth-child(2) { animation-delay: 0.3s; }
-.dot-pulse span:nth-child(3) { animation-delay: 0.6s; }
 
 .anim-fade-up { animation: fadeUp 700ms cubic-bezier(.2,.7,.2,1) both; }
 .anim-fade-in { animation: fadeIn 600ms ease both; }
-.anim-sway    { animation: sway 3.8s ease-in-out infinite; transform-origin: 70% 100%; }
-.anim-bounce  { animation: bounce-in 500ms cubic-bezier(.34,1.56,.64,1) both; }
 
 .delay-100 { animation-delay: 100ms; }
 .delay-200 { animation-delay: 200ms; }
 .delay-300 { animation-delay: 300ms; }
 .delay-400 { animation-delay: 400ms; }
-.delay-500 { animation-delay: 500ms; }
 
 /* ── Scroll reveal — house entrance for anything below the fold ──
    Used by the <Reveal> component (IntersectionObserver, fires once).
@@ -1264,7 +1183,7 @@ html.dark .pill-tomato {
 /* Pinned while its extra scroll runs out (both set by the script); with reduced motion, not. */
 /* (A spacer after the pin, not padding: a pinned box can only travel inside its parent's
    content.) */
-.story[data-mode="scroll"]::after { content: ""; display: block; height: var(--story-extra, 908vh); }
+.story[data-mode="scroll"]::after { content: ""; display: block; height: var(--story-extra, 740vh); }
 .story[data-mode="scroll"] .story__pin { position: sticky; top: var(--pin-top, 12px); }
 /* (While the thread plays the lane is out of sight below the window: the script opens a gap
    above it, at the foot of the headline (not a margin on the lane: that would fold into the headline's own). And when the story is over, `settled`, it is unpinned for good and the script
@@ -1327,6 +1246,61 @@ html { --font-dmsans-real: var(--font-dmsans); }
 .story__pin { padding-top: 40px; }
 /* (Room under the thread for the client to be put down in before the lane.) */
 .story__headline { margin: 0 0 clamp(170px, 27vh, 250px); font-size: clamp(1.9rem, 3.2vw, 2.8rem); line-height: 1.05; text-align: center; color: var(--ink); }
+/* A short window (a small or zoomed-in one, a laptop with half the screen): what is pinned is
+   the thread and the room under it, and a stage taller than the window stands on the window's
+   bottom edge (ProblemStory's read), so its top, the first text and the heads, is pinned above
+   the window where nobody sees it: at 851x375 most of the scroll showed empty sky. Here the
+   thread is set by the window's height as well as its width, and the room under it is what the
+   client put down there needs (3.9em) and no more, so the stage fits. (Wide layout only: a
+   phone has its own, below.) */
+@media (min-width: 769px) and (max-height: 600px) {
+  .story__pin { padding-top: 34px; }
+  /* (The stage is 34px + about 12em while the reply stays on one line: 6.6vh keeps that inside
+     the window, and 3.1vw, with no floor, keeps the reply on one line: wrapped, the thread is
+     3.3em taller.) */
+  .story[data-mode="scroll"] .story__headline { font-size: min(2.8rem, 3.1vw, 6.6vh); margin-bottom: max(3.7em, 24vh); }
+  /* The "try it yourself" stage is sized to fit the window's height too (74vh), and in a short
+     window that made it a thumbnail: 462px wide at 375px of height, its words 7px tall. It is
+     never under 620px wide here; a stage a little taller than the window is scrolled past,
+     which is better than one nobody can read. (.reel .reel-stage: over the plain rule further down.) */
+  .reel .reel-stage { width: min(100%, 1080px, max(calc(74vh * 1.6667), 620px)); }
+}
+/* A very large window (a big monitor, or the page zoomed out): the thread stopped growing at
+   2.8rem and stood small in a great deal of sky. It goes on growing with the window, to 4rem. */
+@media (min-width: 1800px) and (min-height: 1000px) {
+  .story__headline { font-size: clamp(2.8rem, 2.3vw, 4rem); }
+  /* The rest of the landing, scaled the same way. --u is one pixel as laid out at 1440x900, grown
+     with the window (the smaller of its width and height against that size, never over 1.8): the
+     hero, the lane and the demo take their laptop sizes times it. (These rules are in this block
+     alone, and a window under 1800x1000 never meets them.) */
+  :root { --u: min(calc(100vw / 1440), calc(100vh / 900), 1.8px); }
+  /* The hero. (.lp-shell's own max-width is an inline 1320px, so !important is the only way over it.) */
+  .lp-shell { max-width: calc(1320 * var(--u)) !important; padding: calc(16 * var(--u)) calc(56 * var(--u)) calc(56 * var(--u)); }
+  .lp-shell .wordmark { font-size: calc(30 * var(--u)); }
+  .lp-nav > div:first-child > div:first-child { width: calc(46 * var(--u)) !important; } /* (the mascot: an inline 46px) */
+  .lp-nav-links { gap: calc(24 * var(--u)); }
+  .lp-nav .nav-geist { font-size: calc(16 * var(--u)) !important; } /* (inline sizes) */
+  .lp-nav .btn-tomato.nav-geist { font-size: calc(15 * var(--u)) !important; padding: calc(11 * var(--u)) calc(22 * var(--u)) !important; }
+  .lp-hero { gap: calc(56 * var(--u)); margin-top: calc(36 * var(--u)); }
+  .lp-hero-h1.type-chonk { font-size: calc(53.28 * var(--u)); margin-top: calc(8 * var(--u)); }
+  .lp-hero-sub { font-size: calc(19 * var(--u)); max-width: calc(480 * var(--u)) !important; margin-top: calc(18 * var(--u)) !important; } /* (inline max-width and margin) */
+  .lp-hero-art { height: calc(640 * var(--u)); }
+  .lp-hero-art__inner { max-width: calc(624 * var(--u)); }
+  /* The walking lane: --lane drives the walkers, --lu is the lane's own scale (the same, held to
+     1.52 so the lane is never over 420px). The safety plate is sized from --sign-w, and its
+     lettering from that in em, so it follows. (.problem in front: these come before the lane's own rules.) */
+  .problem .statlane { --lu: min(var(--u), 1.52px); --lane: calc(276 * var(--lu)); --mist-w: calc(600 * var(--lu)); }
+  /* (Written sign-then-mode, the other way round from the signs' own rules: components/landingSigns.test
+     finds a sign's rule by the first selector written mode-then-sign, and must go on finding the original.) */
+  .problem .statlane[data-sign="plate"][data-mode="scroll"] .statlane__sign { --sign-w: min(calc(430 * var(--lu)), calc(100vw - 32px)); }
+  .problem .statlane[data-sign="poster"][data-mode="scroll"] .statlane__sign { --sign-w: min(calc(324 * var(--lu)), calc(100vw - 32px)); }
+  .problem .statlane__note { font-size: calc(12 * var(--lu)); }
+  /* The sign-up card has sizes of its own, so it is zoomed (a fixed 1.3: zoom takes a plain number, so it cannot follow --u). */
+  .lp-hero .hero-rise:has(> .lp-signup) { zoom: 1.3; }
+  /* The demo: the stage's cap (1080px) grows, and so does the inline 1320px cap of the block it is in. */
+  .reel .reel-stage { width: min(100%, calc(1080 * var(--u)), calc(74vh * 1.6667)); }
+  div:has(> #how-it-works) { max-width: calc(1320 * var(--u)) !important; }
+}
 @keyframes doodle-pop {
   from { opacity: 0; scale: 0.7; }
   1% { opacity: 1; }
@@ -1480,6 +1454,11 @@ html { --font-dmsans-real: var(--font-dmsans); }
    to his thought, above him in the room left of "you describe it.". */
 .doodle--barber { right: 100%; bottom: -1.5em; width: 8em; height: 5.9em; margin-right: 0.4em; }
 .doodle--barber .doodle__who { right: 0; }
+/* Once the story is over the thumbs-up is the barber's (components/MessageThread's thumbBy): held
+   up on his right, by his shoulder, clear of his reply's tail. It is the same cursor, in his
+   box in place of the client's; it does not move there and it does not pop in again. */
+.doodle--barber .doodle__cursor { --cursor: 1.8em; left: auto; right: -0.62em; top: auto; bottom: 0.05em; translate: none; }
+.msg-thread--staged .doodle--barber .doodle__cursor .cursor { animation: none; }
 .doodle--barber .doodle__dot--1 { right: 3.57em; top: 1.57em; }
 /* (Both circles a little left and a touch up of where they were, 3.35em/1.64em and 3.67em/0.9em;
    any further and the larger one meets the big circle.) */
@@ -1509,6 +1488,8 @@ html { --font-dmsans-real: var(--font-dmsans); }
   .doodle__drag .doodle__who { transform-origin: 1.8em 3.05em; }
   .doodle--barber { right: auto; left: 0; bottom: auto; top: 100%; width: 7.4em; height: 4.2em; margin: -0.3em 0 0; }
   .doodle--barber .doodle__who { right: auto; left: 0; }
+  /* (30% larger than the cursor is at the client's side on a phone, 1.45em: the owner's size for it here.) */
+  .doodle--barber .doodle__cursor { --cursor: 1.885em; right: auto; left: 2.75em; bottom: -0.14em; }
   .doodle--barber .doodle__dot--1 { right: auto; left: 3.65em; top: 1.6em; }
   .doodle--barber .doodle__dot--2 { right: auto; left: 4.16em; top: 1.3em; }
   .doodle--barber .doodle__bubble { right: auto; left: 5em; top: -0.3em; }
@@ -1610,6 +1591,42 @@ html { --font-dmsans-real: var(--font-dmsans); }
 .statlane[data-mode="scroll"][data-sign="road"] .statlane__caption { padding: 127px calc(37px + (var(--sign-stretch, 1) - 1) * 66px) 22px; font-size: calc(var(--sign-cap, 1) * 14.5px); letter-spacing: calc(0.01em + var(--sign-track, 0em)); }
 .statlane[data-mode="scroll"][data-sign="road"] .statlane__caption[data-size="s"] { font-size: calc(var(--sign-cap, 1) * 17px); }
 .statlane[data-mode="scroll"][data-sign="road"] .statlane__caption[data-size="l"] { font-size: calc(var(--sign-cap, 1) * 11.8px); }
+/* The signs' lettering as shipped: Overpass (the page's own copy: layout.tsx), fitted as
+   components/HeroLab's SIGN_FONTS has it. Set on the problem section, where a face picked in
+   development is set over it. */
+.problem { --sign-font: var(--font-overpass), "Overpass", system-ui, sans-serif; --sign-weight: 800; --sign-heavy: 900; --sign-scale: 1.08; --sign-cap: 1.05; --sign-stretch: 1; --sign-track: 0.01em; --sign-tall: 1; }
+/* How the first fact comes in (data-sign-enter on the problem section; components/HeroLab's
+   SIGN_ENTERS; the long mist is the one shipped). It comes over the bare sky behind the client
+   on his first walk across. Cut at his middle, there is a hard upright edge above his head. The others
+   put a mask on it for that walk (StatLane marks it data-fresh and gives --lead, how far across
+   he is, on past the window's edge so that a trailing edge can finish):
+   - mist: a cloudy edge (the picture: scripts/landing-signs.mjs), its right side on his middle.
+     Below the top of his head (--head-y above the fact's foot: the client's hair is 0.739 of a
+     walker's height up) the sign is there to just behind him; above it the mist rises from
+     his head, leaning back. mist-long, the one shipped: the same picture drawn out a little
+     sideways (--mist-long) and laid ahead of him by a fifth of its width (--mist-lead): the
+     mist rolls in before he is there and the sign is whole close behind him, so it is whole
+     about when the lane takes over, with as long to read it as a cut would give. (Drawn out
+     to 1.8 and trailing him, as it first was, it was whole for under a second before the next
+     walker came over it.)
+   - soft: a straight soft edge. fog: a fade as long as the sign is wide. */
+.statlane { --head-y: calc((var(--lane) - 36px) * 0.739 - 17px); --mist-w: 600px; }
+.problem[data-sign-enter] .statlane__fact[data-fresh="true"] {
+  --lead-x: calc(var(--lead) * var(--span) - var(--runner-w) / 2); --to-x: var(--lead-x);
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+}
+.problem[data-sign-enter^="mist"] .statlane__fact[data-fresh="true"] {
+  --mist-wide: calc(var(--mist-w) * var(--mist-long, 1));
+  -webkit-mask-image: url(/landing_signs/mist.webp), linear-gradient(#000, #000); mask-image: url(/landing_signs/mist.webp), linear-gradient(#000, #000);
+  -webkit-mask-size: var(--mist-wide) calc(var(--mist-w) * 4 / 3), max(0px, calc(var(--lead-x) + var(--mist-lead, 0px) - var(--mist-wide) + 1px)) 100%; mask-size: var(--mist-wide) calc(var(--mist-w) * 4 / 3), max(0px, calc(var(--lead-x) + var(--mist-lead, 0px) - var(--mist-wide) + 1px)) 100%;
+  -webkit-mask-position: left calc(var(--lead-x) + var(--mist-lead, 0px) - var(--mist-wide)) bottom calc(var(--head-y) - var(--mist-w) * 2 / 3), 0 0; mask-position: left calc(var(--lead-x) + var(--mist-lead, 0px) - var(--mist-wide)) bottom calc(var(--head-y) - var(--mist-w) * 2 / 3), 0 0;
+}
+.problem[data-sign-enter="mist-long"] .statlane__fact[data-fresh="true"] { --mist-long: 1.1; --mist-lead: calc(var(--mist-w) * 0.2); --to-x: calc(var(--lead-x) + var(--mist-lead)); }
+.problem[data-sign-enter="soft"] .statlane__fact[data-fresh="true"] { --feather: 150px; }
+.problem[data-sign-enter="fog"] .statlane__fact[data-fresh="true"] { --feather: min(460px, 100vw); }
+.problem[data-sign-enter="soft"] .statlane__fact[data-fresh="true"], .problem[data-sign-enter="fog"] .statlane__fact[data-fresh="true"] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(var(--lead-x) - var(--feather)), transparent var(--lead-x)); mask-image: linear-gradient(to right, #000 calc(var(--lead-x) - var(--feather)), transparent var(--lead-x));
+}
 .statlane__lines { position: absolute; inset: 0; display: block; pointer-events: none; }
 .statlane__lines path { fill: none; stroke: #161616; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 /* (Never squeezed: on a narrow screen the stroke keeps its long, slow wander and runs off the right edge.) */
@@ -1657,6 +1674,8 @@ html { --font-dmsans-real: var(--font-dmsans); }
   .story__pin { padding-top: 16px; }
   .story__headline { margin-bottom: 26px; }
   .statlane[data-mode="scroll"] { --lane: 172px; height: calc(150px + var(--lane)); }
+  /* (The walkers are smaller, and so is the mist that trails the client; the facts' foot is 26px up, not 30.) */
+  .statlane { --head-y: calc((var(--lane) - 36px) * 0.739 - 13px); --mist-w: 340px; }
   .statlane[data-mode="scroll"] .statlane__house { bottom: 26px; height: calc(var(--lane) - 26px); }
   .statlane[data-mode="scroll"] .statlane__out { height: calc(var(--lane) - 13px); }
   .statlane[data-mode="scroll"] .statlane__figure { font-size: 3rem; }
@@ -1693,15 +1712,23 @@ html { --font-dmsans-real: var(--font-dmsans); }
    in Apple's interface type on a rounded tile of blue shag rug. */
 .problem { position: relative; padding: 96px 0 0; }
 .problem-bridge {
-  /* (As far below the walkers as they are below the messages: from the ground line to this card is
-     the gap from the thread to the walkers' heads, which follows the window's height in the same
-     way (20vh, within the same bounds: the settled headline's margin and --rule-over).) */
-  max-width: 780px; margin: clamp(323px, calc(20vh + 193px), 393px) auto 0; padding: 34px 44px; border-radius: 28px;
+  /* (Close under the walkers: a quarter of the room it used to stand off by, which was the gap from
+     the thread to the walkers' heads (20vh + 193px within 323px and 393px), so it still follows
+     the window's height in the same way.) */
+  max-width: 780px; margin: clamp(81px, calc(5vh + 48px), 98px) auto 0; padding: 34px 44px; border-radius: 28px;
+  /* (It is that close now, so it must not be there before the story is: see the rule under this one.) */
+  transition: opacity 600ms ease-out 160ms;
   background: linear-gradient(rgba(22, 48, 86, 0.24), rgba(22, 48, 86, 0.5)), url(/landing_grounds/denim.webp) center / cover;
   color: #fff; text-align: center; text-wrap: balance;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
   font-size: clamp(1.25rem, 2vw, 1.65rem); font-weight: 600; line-height: 1.32; letter-spacing: 0.004em;
 }
+/* While the story is pinned and playing (and through the pause on the walkers' first fact) the
+   card is not shown; it fades in once the story has let go (`settled`). On a phone the story
+   lets go only when the scroll has come to rest, so a swipe can carry the window down to where
+   the card is before that: it is still not there until then. Only a story the script has taken
+   up (data-ready) hides it: with no script, or reduced motion (`still`), it is simply there. */
+.problem:has(.story[data-ready][data-mode="scroll"]) .problem-bridge { opacity: 0; }
 
 /* Grounds, switched by data-ground (an option in components/HeroLab). The pictures are in
    public/landing_grounds. Text never sits straight on a busy picture: it gets a calm picture
@@ -1771,7 +1798,7 @@ html { --font-dmsans-real: var(--font-dmsans); }
   background: rgba(255, 253, 249, 0.95); box-shadow: 0 22px 44px -28px rgba(70, 46, 34, 0.5);
 }
 @media (max-width: 768px) {
-  .problem-bridge { margin-top: clamp(420px, calc(20vh + 290px), 490px); padding: 26px 22px; border-radius: 24px; }
+  .problem-bridge { margin-top: clamp(105px, calc(5vh + 73px), 123px); padding: 26px 22px; border-radius: 24px; }
   .problem[data-ground="tapestry"] { padding: 62px 30px 54px; border-radius: 30px; }
   .problem[data-ground="tapestry"]::before { inset: 18px; border-radius: 18px; }
 }
@@ -1950,6 +1977,34 @@ html { --font-dmsans-real: var(--font-dmsans); }
 .reel-ray path { transform: scaleX(0); }
 .reel-stage[data-sent] .reel-ray path { transform: none; animation: reel-ray-in 520ms cubic-bezier(0.16, 1, 0.3, 1) calc(520ms + var(--wait)) backwards; }
 @keyframes reel-ray-in { from { transform: scaleX(0); } }
+/* The finale's other celebrations (FinaleAccents), drawn on the closing line's last word. Their
+   own keyframes come with them; here only where they sit. `end`: centred on the full stop, a unit
+   0.16 of the font size; `word`: stretched over the word's box. */
+.reel-finale__last { position: relative; white-space: nowrap; }
+.reel-accent { position: absolute; overflow: visible; pointer-events: none; }
+.reel-accent[data-place="end"] { left: calc(100% - 0.11em); top: 0.94em; width: 1.6em; height: 1.6em; translate: 0 0; }
+.reel-accent[data-place="word"] { left: 0; top: 0; width: 100%; height: 100%; }
+.reel-accent[data-behind] { z-index: -1; }
+.reel-accent__line { fill: none; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.reel-accent__star { opacity: 0; scale: 0; transform-box: fill-box; transform-origin: center; }
+/* The burst lab (dev only, /lab/burst): finale copies side by side. */
+.burst-lab { min-height: 100vh; padding: 28px 32px 60px; background: #efe6d6; color: #1f1a17; font: 15px/1.45 var(--font-geist), system-ui, sans-serif; }
+.burst-lab h1 { margin: 0 0 6px; font-size: 22px; font-weight: 700; }
+.burst-lab p { margin: 0 0 16px; max-width: 70ch; color: #6b5d4f; }
+.burst-lab h2 { margin: 30px 0 12px; font-size: 17px; font-weight: 700; }
+.burst-lab__bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 18px; }
+.burst-lab__bar > span { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: rgba(31, 26, 23, 0.07); }
+.burst-lab button { min-height: 36px; padding: 6px 14px; border: 0; border-radius: 999px; background: #fffaf2; color: #1f1a17; font: inherit; font-weight: 600; cursor: pointer; }
+.burst-lab button[aria-pressed="true"] { background: #1f1a17; color: #fffaf2; }
+.burst-lab button:focus-visible { outline: 2px solid #1f1a17; outline-offset: 2px; }
+.burst-lab__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); gap: 18px; }
+.burst-lab__card { margin: 0; padding: 14px; border-radius: 16px; background: linear-gradient(#f7efe0, #ece5d8); }
+.burst-lab__card figcaption { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; margin-bottom: 6px; }
+.burst-lab__card figcaption span { grid-column: 1; color: #6b5d4f; font-size: 13px; }
+.burst-lab__card figcaption button { grid-row: 1 / span 2; grid-column: 2; }
+.burst-lab__window { position: relative; overflow: hidden; }
+.burst-lab__stage { position: absolute; left: 0; top: 0; aspect-ratio: auto; height: 640px; transform-origin: 0 0; }
+.burst-lab__stage .burst-lab__finale { left: 3%; top: 5%; }
 /* The streamers over the burst. A streamer's path is a hundred long (pathLength) and one dash
    pattern on it is the whole streamer: a long piece, a gap, and a piece of no length whose round
    ends make a dot. It only ever goes forwards, and in one movement: it comes out along the path
@@ -1958,19 +2013,22 @@ html { --font-dmsans-real: var(--font-dmsans); }
    grew past its length and came back: that read as a jitter at the end.) At rest the piece
    covers 22 to 80 and the dot sits at 88; from there
    all of it creeps on toward the path's end, and drifts outward, with --out. One flat colour
-   each, one weight, round ends; the path's shape never changes. */
-.reel-wave { transform: translate(calc(var(--out, 0) * var(--dx) * 1px), calc(var(--out, 0) * var(--dy) * 1px)); }
-.reel-wave path {
-  fill: none; stroke: currentColor; stroke-width: 1.15; stroke-linecap: round; stroke-linejoin: round; opacity: 0;
+   each, one weight, round ends; the path's shape never changes.
+   A streamer winds round its white stroke: the same piece is drawn behind the strokes too
+   (.reel-under), and each copy is masked to its own stretches of the path (ReelBurst).
+   Other ways of coming in (lib/burstMotion) bring their own keyframes, scoped by [data-motion]. */
+.reel-wave, .reel-under { transform: translate(calc(var(--out, 0) * var(--dx) * 1px), calc(var(--out, 0) * var(--dy) * 1px)); }
+.reel-wave path, .reel-under path {
+  fill: none; stroke: currentColor; stroke-width: var(--w, 1.15); stroke-linecap: round; stroke-linejoin: round; opacity: 0;
   stroke-dasharray: 58 8 0.01 300; stroke-dashoffset: calc(-22px - var(--out, 0) * 10px);
 }
-.reel-stage[data-sent] .reel-wave path { opacity: 1; animation: reel-wave-in 1000ms cubic-bezier(0.22, 1, 0.36, 1) calc(820ms + var(--wait)) backwards; }
+.reel-stage[data-sent] .reel-wave path, .reel-stage[data-sent] .reel-under path { opacity: 1; animation: reel-wave-in 1000ms cubic-bezier(0.22, 1, 0.36, 1) calc(820ms + var(--wait)) backwards; }
 @keyframes reel-wave-in {
   from { stroke-dasharray: 0.01 0 0.01 300; stroke-dashoffset: 0px; opacity: 0; }
   6% { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .reel-stage[data-sent] .reel-wave path { animation: none; }
+  .reel-stage[data-sent] .reel-wave path, .reel-stage[data-sent] .reel-under path { animation: none; }
   .reel-stage[data-sent] .reel-finale__saved, .reel-stage[data-sent] .reel-again { animation: none; }
   .reel-stage[data-sent] .reel-canvas, .reel-stage[data-sent] .reel-ray path { animation: none; }
   .reel-stage[data-finale] .reel-canvas { transition: none; }
@@ -2009,8 +2067,10 @@ html { --font-dmsans-real: var(--font-dmsans); }
   height: 6.6cqi; display: flex; align-items: center; gap: 0.8cqi; padding: 0 0.9cqi 0 2.3cqi; border-radius: 9cqi;
   background: #fff; box-shadow: 0 0.4cqi 1cqi rgba(92, 62, 30, 0.1), 0 2.6cqi 4.6cqi -2.2cqi rgba(92, 62, 30, 0.45);
 }
-.reel-box__text { flex: 1; min-width: 0; display: flex; align-items: center; overflow: hidden; white-space: pre; font-size: 1.8cqi; font-weight: 500; line-height: 1.3; letter-spacing: -0.01em; color: #1f1a17; }
+.reel-box__text { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; overflow: hidden; white-space: pre; font-size: calc(1.8cqi * var(--fit, 1)); font-weight: 500; line-height: 1.3; letter-spacing: -0.01em; color: #1f1a17; }
 .reel-box__hint { color: rgba(31, 26, 23, 0.4); }
+/* The whole request, unseen: what the text is measured against to set --fit (components/HowItWorksSend). */
+.reel-box__ghost { position: absolute; left: 0; top: 0; display: flex; align-items: center; width: max-content; visibility: hidden; pointer-events: none; }
 /* Each letter lands with a small rise out of a blur, the way a text animator brings letters on. */
 .reel-char { display: inline-block; white-space: pre; animation: reel-char 150ms cubic-bezier(0.23, 1, 0.32, 1) both; }
 @keyframes reel-char { from { opacity: 0; translate: 0 0.4cqi; filter: blur(0.1cqi); } }
@@ -2182,7 +2242,7 @@ button.reel-send:hover svg.reel-ring { scale: 0.89; }
   .reel-rail b { width: 1.8cqi; height: 1.8cqi; }
   .reel-boxwrap { left: 34%; top: 88%; width: 60%; translate: calc(var(--rise, 0) * 3cqi) calc(var(--rise, 0) * -107.5cqi); }
   .reel-box { height: 11cqi; gap: 1.4cqi; padding: 0 1.5cqi 0 3.8cqi; }
-  .reel-box__text { font-size: 3.5cqi; }
+  .reel-box__text { font-size: calc(3.5cqi * var(--fit, 1)); }
   .reel-caret { width: 0.45cqi; height: 4.4cqi; margin: 0 0.5cqi; }
   .reel-send { width: 8cqi; height: 8cqi; }
   .reel-send svg { width: 3.6cqi; height: 3.6cqi; }
@@ -2290,37 +2350,6 @@ button.reel-send:hover svg.reel-ring { scale: 0.89; }
   transform: rotate(0.6deg) scale(1.02);
 }
 
-/* Scissor loader */
-.scissor-loader {
-  width: 36px;
-  height: 36px;
-  border: 3px solid var(--butter);
-  border-top-color: var(--tomato);
-  border-radius: 9999px;
-  animation: spin 900ms linear infinite;
-}
-
-/* ── Scissor mascot — gentle idle snip ───────────────────── */
-.scissor-blade-left,
-.scissor-blade-right {
-  transform-origin: 100px 180px;
-  transform-box: view-box;
-  will-change: transform;
-}
-.scissor-blade-left  { animation: scissor-snip-left  3.2s ease-in-out infinite; }
-.scissor-blade-right { animation: scissor-snip-right 3.2s ease-in-out infinite; }
-
-@keyframes scissor-snip-left {
-  0%, 70%, 100% { transform: rotate(0deg); }
-  82%           { transform: rotate(10deg); }
-  90%           { transform: rotate(8deg); }
-}
-@keyframes scissor-snip-right {
-  0%, 70%, 100% { transform: rotate(0deg); }
-  82%           { transform: rotate(-10deg); }
-  90%           { transform: rotate(-8deg); }
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -2340,26 +2369,6 @@ button.reel-send:hover svg.reel-ring { scale: 0.89; }
   border-radius: 999px;
 }
 .cozy-scroll::-webkit-scrollbar-thumb:hover { background: rgba(42,32,26,0.35); }
-
-.cozy-scroll-dark::-webkit-scrollbar { width: 6px; }
-.cozy-scroll-dark::-webkit-scrollbar-track { background: transparent; }
-.cozy-scroll-dark::-webkit-scrollbar-thumb {
-  background: rgba(245,241,234,0.09);
-  border-radius: 999px;
-}
-.cozy-scroll-dark::-webkit-scrollbar-thumb:hover { background: rgba(245,241,234,0.18); }
-
-/* ── Dark studio background ───────────────────────────── */
-.bg-void {
-  background-color: var(--void);
-  color: var(--offwhite);
-}
-
-/* Placeholder color for inputs on dark bg */
-.bg-void input::placeholder {
-  color: rgba(245, 241, 234, 0.28);
-  font-style: italic;
-}
 
 /* ── Pipeline progress bars ────────────────────────────── */
 /* Smoothly lerp the loading UI (and the Toolbox card) open/closed.
@@ -2516,20 +2525,6 @@ button.reel-send:hover svg.reel-ring { scale: 0.89; }
   border: 1px solid var(--ink);
 }
 
-/* ── Loading screen ─────────────────────────────────────── */
-@keyframes scissor-snap-load {
-  0%, 6%, 100%   { transform: rotate(0deg); }
-  2%             { transform: rotate(12deg); }
-  4%             { transform: rotate(8deg); }
-}
-@keyframes scissor-snap-load-r {
-  0%, 6%, 100%   { transform: rotate(0deg); }
-  2%             { transform: rotate(-12deg); }
-  4%             { transform: rotate(-8deg); }
-}
-.scissor-snap-left  { animation: scissor-snap-load   8s ease-in-out infinite; transform-origin: 100px 180px; transform-box: view-box; }
-.scissor-snap-right { animation: scissor-snap-load-r 8s ease-in-out infinite; transform-origin: 100px 180px; transform-box: view-box; }
-
 @keyframes dots-cycle {
   0%   { content: "."; }
   33%  { content: ".."; }
@@ -2537,36 +2532,13 @@ button.reel-send:hover svg.reel-ring { scale: 0.89; }
   100% { content: "."; }
 }
 
-/* Loading menu lerp upward */
-@keyframes menu-rise {
-  from { transform: translateY(60px); opacity: 0; }
-  to   { transform: translateY(0);    opacity: 1; }
-}
-.menu-rise { animation: menu-rise 700ms cubic-bezier(.2,.85,.2,1) both; }
-
 /* ── Popup animations ────────────────────────────────────── */
 @keyframes popup-in {
   0%   { transform: scale(0.82); opacity: 0; }
   65%  { transform: scale(1.03); opacity: 1; }
   100% { transform: scale(1);    opacity: 1; }
 }
-@keyframes popup-out {
-  0%   { transform: scale(1);    opacity: 1; }
-  25%  { transform: scale(1.05); opacity: 1; }
-  100% { transform: scale(0.72); opacity: 0; }
-}
 .popup-in  { animation: popup-in  420ms cubic-bezier(.34,1.56,.64,1) both; }
-.popup-out { animation: popup-out 280ms cubic-bezier(.4,0,1,1) both; }
-
-/* ── Profile dropdown ────────────────────────────────────── */
-@keyframes dropdown-open {
-  from { transform: scaleY(0.6) translateY(-8px); opacity: 0; }
-  to   { transform: scaleY(1)   translateY(0);    opacity: 1; }
-}
-.dropdown-open {
-  transform-origin: top center;
-  animation: dropdown-open 280ms cubic-bezier(.2,.85,.2,1) both;
-}
 
 /* ── Send button idle pulse ──────────────────────────────── */
 @keyframes send-pulse {
@@ -2619,16 +2591,6 @@ button.reel-send:hover svg.reel-ring { scale: 0.89; }
   100% { transform: scale(1); }
 }
 .project-zoom { animation: project-zoom 340ms cubic-bezier(.34,1.56,.64,1) both; }
-
-/* ── Project card hover wiggle ─────────────────────────────── */
-@keyframes card-wiggle {
-  0%   { transform: rotate(var(--card-rotate, 0deg)); }
-  20%  { transform: rotate(calc(var(--card-rotate, 0deg) + 1.8deg)); }
-  50%  { transform: rotate(calc(var(--card-rotate, 0deg) - 1.4deg)); }
-  75%  { transform: rotate(calc(var(--card-rotate, 0deg) + 0.8deg)); }
-  100% { transform: rotate(var(--card-rotate, 0deg)); }
-}
-.card-wiggle { animation: card-wiggle 320ms cubic-bezier(.36,.07,.19,.97) both; }
 
 /* ── "Show my barber a 360°" picker: shake every cut, badge the target ── */
 @keyframes pcard-shake {
@@ -2920,16 +2882,6 @@ button.reel-send:hover svg.reel-ring { scale: 0.89; }
 .flip-digit-out { animation: flip-digit-out-anim 0.28s cubic-bezier(0.4, 0, 1, 1) forwards; }
 .flip-digit-in  { animation: flip-digit-in-anim  0.28s cubic-bezier(0, 0, 0.6, 1) forwards; }
 
-/* ── Organic scan loading bar — fill managed via JS state ─── */
-.organic-bar-fill {
-  position: absolute;
-  top: 0; left: 0;
-  height: 100%;
-  min-width: 10px;
-  border-radius: 9999px;
-  background: var(--tomato);
-}
-
 /* ── Artist spinner — hand-drawn rounded loops ────────────── */
 @keyframes artist-spin     { to { transform: rotate(360deg); } }
 @keyframes artist-spin-rev { to { transform: rotate(-360deg); } }
@@ -2982,13 +2934,6 @@ button.reel-send:hover svg.reel-ring { scale: 0.89; }
 }
 
 /* ── Profile pill expand bounce ──────────────────────────── */
-@keyframes profile-pill-bounce {
-  0%   { transform: translateY(0); }
-  35%  { transform: translateY(-6px); }
-  65%  { transform: translateY(0); }
-  100% { transform: translateY(0); }
-}
-.profile-pill-bounce { animation: profile-pill-bounce 300ms cubic-bezier(.2,.7,.2,1); }
 
 /* ── Profile pill dynamic-island swallow (selfie arrives) ── */
 @keyframes profile-pill-swallow {
@@ -3019,46 +2964,6 @@ button.reel-send:hover svg.reel-ring { scale: 0.89; }
 }
 .slide-in-right {
   animation: slide-in-right 620ms cubic-bezier(.2,.85,.2,1) both;
-}
-
-/* ── Get More button shine sweep ─────────────────────────── */
-@keyframes get-more-shine {
-  0%   { transform: translateX(50%)  skewX(-10deg); opacity: 0; }
-  6%   { transform: translateX(50%)  skewX(-10deg); opacity: 1; }
-  30%  { transform: translateX(-12%) skewX(-10deg); opacity: 1; }
-  86%  { transform: translateX(-50%) skewX(-10deg); opacity: 1; }
-  100% { transform: translateX(-50%) skewX(-10deg); opacity: 0; }
-}
-.shine-sweep {
-  position: absolute;
-  top: 0; bottom: 0;
-  left: 30%; width: 40%;
-  background: linear-gradient(90deg,
-    transparent 0%,
-    rgba(255,255,255,0.14) 25%,
-    rgba(255,255,255,0.34) 50%,
-    rgba(255,255,255,0.14) 75%,
-    transparent 100%
-  );
-  animation: get-more-shine 3.4s linear 1.8s infinite;
-  pointer-events: none;
-}
-
-/* ── Phone frame (landing face swiper) ───────────────────── */
-.phone-frame-bg {
-  background: var(--tomato);
-  position: relative;
-  overflow: visible;
-}
-.phone-frame-bg::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='pf'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.06  0 0 0 0 0.02  0 0 0 0 0.01  0 0 0 0.38 0'/></filter><rect width='100%' height='100%' filter='url(%23pf)' opacity='0.5'/></svg>");
-  background-size: 260px 260px;
-  pointer-events: none;
-  z-index: 0;
 }
 
 /* ── Explore floor cog animation ─────────────────────────── */
@@ -3599,20 +3504,8 @@ html.dark .pcard-photo {
   background: rgba(20, 14, 10, 0.7);
 }
 
-.lsc-caption {
-  margin: 0;
-  font-style: italic; font-weight: 500;
-  font-size: 17px;
-  text-align: center;
-  color: rgba(255, 248, 234, 0.8);
-  animation: lsc-caption-in 260ms ease both;
-}
 .lsc-shutter-row {
   display: flex; justify-content: center;
-}
-@keyframes lsc-caption-in {
-  from { opacity: 0; transform: translateY(5px); }
-  to   { opacity: 1; transform: translateY(0); }
 }
 
 /* shutter button — disarmed ink ring, armed tomato with butter pulse */
@@ -3903,10 +3796,10 @@ html.dark .pcard-photo {
 /* ── Reduced motion: settle everything instantly ────────────────── */
 @media (prefers-reduced-motion: reduce) {
   .pcard, .pcard-img, .fresh-sheet-plus { transition: none; }
-  .pcard-sheen, .pcard-crumple,
+  .pcard-crumple,
   .grid-settle, .hl-swipe,
   .saved-ghost-bookmark,
-  .lsc-oval-dash, .lsc-oval-ready, .lsc-caption,
+  .lsc-oval-dash, .lsc-oval-ready,
   .lsc-shutter-armed .lsc-shutter-core, .lchk-row, .lchk-pin,
   .lchk-tick path, .lsc-develop-img {
     animation: none !important;
@@ -4107,99 +4000,6 @@ html.dark .studio-shell::after { background: rgba(255, 248, 234, 0.08); }
     linear-gradient(-45deg, var(--chalk) 5px, transparent 5.05px);
   background-size: 11px 7px;
   background-repeat: repeat-x;
-}
-
-/* paper feeds out of the printer — fill backwards so hover can
-   straighten the paper after the print completes */
-.receipt-print {
-  animation: receipt-feed 1100ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-}
-@keyframes receipt-feed {
-  0%   { clip-path: inset(0 0 97% 0); transform: rotate(-0.5deg) translateY(-10px); }
-  100% { clip-path: inset(0 0 -14% 0); transform: rotate(-0.5deg) translateY(0); }
-}
-
-/* each printed line settles in, staggered by --ri */
-.receipt-row {
-  animation: receipt-row-in 460ms cubic-bezier(0.2, 0.85, 0.2, 1) both;
-  animation-delay: calc(var(--ri, 0) * 130ms + 120ms);
-}
-@keyframes receipt-row-in {
-  from { opacity: 0; transform: translateY(7px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-.receipt-rule {
-  border-top: 1.5px dashed rgba(42, 32, 26, 0.25);
-  margin: 12px 0;
-}
-
-.receipt-zone {
-  padding: 8px 0;
-  border-bottom: 1px dotted rgba(42, 32, 26, 0.14);
-}
-.receipt-zone:last-of-type { border-bottom: none; }
-
-.receipt-tear {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 12px 0 10px;
-  color: rgba(42, 32, 26, 0.4);
-  font-size: 11px;
-}
-.receipt-tear::before,
-.receipt-tear::after {
-  content: '';
-  flex: 1;
-  border-top: 1.5px dashed rgba(42, 32, 26, 0.3);
-}
-
-.receipt-askfor {
-  background: var(--butter);
-  border-radius: 10px;
-  padding: 10px 12px;
-  transform: rotate(0.4deg);
-  box-shadow: inset 0 0 0 1px rgba(42, 32, 26, 0.08);
-}
-
-.receipt-barcode {
-  height: 30px;
-  margin: 0 18px;
-  opacity: 0.85;
-  background: repeating-linear-gradient(
-    90deg,
-    var(--ink) 0 2px, transparent 2px 4px,
-    var(--ink) 4px 7px, transparent 7px 9px,
-    var(--ink) 9px 10px, transparent 10px 14px,
-    var(--ink) 14px 15px, transparent 15px 17px
-  );
-}
-
-/* ── Confidence meter — fills after its row prints ──────────────── */
-.conf-meter {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
-.conf-track {
-  display: inline-block;
-  width: 58px;
-  height: 5px;
-  border-radius: 3px;
-  background: rgba(42, 32, 26, 0.12);
-  overflow: hidden;
-}
-.conf-fill {
-  display: block;
-  height: 100%;
-  border-radius: 3px;
-  background: linear-gradient(90deg, var(--caramel), var(--tomato));
-  animation: conf-in 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-@keyframes conf-in {
-  from { width: 0; }
 }
 
 /* ── Printing stub — shown while the order is being written ─────── */
@@ -4544,19 +4344,6 @@ html.dark .hair-reference-add:hover:not(:disabled) { background: #5a8dba; }
   border-radius: 50%;
   animation: spin 800ms linear infinite;
 }
-.rec-dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--cream);
-  animation: rec-pulse 1.2s ease-in-out infinite;
-}
-@keyframes rec-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 248, 234, 0.5); opacity: 1; }
-  50%      { box-shadow: 0 0 0 5px rgba(255, 248, 234, 0); opacity: 0.7; }
-}
 
 /* the order button — dashed ticket edge, scroll tips on hover */
 .btn-order {
@@ -4565,13 +4352,6 @@ html.dark .hair-reference-add:hover:not(:disabled) { background: #5a8dba; }
 .btn-order:hover:not(:disabled) {
   border-color: var(--tomato);
   border-style: solid;
-}
-.btn-order-icon {
-  display: inline-block;
-  transition: transform 220ms cubic-bezier(0.34, 1.6, 0.64, 1);
-}
-.btn-order:hover:not(:disabled) .btn-order-icon {
-  transform: rotate(-12deg) translateY(-1px);
 }
 
 /* ── Pipeline entrance + completed-pip pop ──────────────────────── */
@@ -4589,48 +4369,6 @@ html.dark .hair-reference-add:hover:not(:disabled) { background: #5a8dba; }
   0%   { transform: scale(0.6); }
   60%  { transform: scale(1.5); }
   100% { transform: scale(1); }
-}
-
-/* ── Suggestion chips — pop in staggered when refreshed ─────────── */
-.chip-pop {
-  animation: chip-pop-in 360ms cubic-bezier(0.2, 0.85, 0.2, 1) both;
-  animation-delay: calc(var(--ci, 0) * 55ms);
-}
-@keyframes chip-pop-in {
-  from { opacity: 0; transform: translateY(4px) scale(0.96); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-/* refresh button — spins a full turn each press */
-.chip-refresh {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  flex-shrink: 0;
-  margin-top: 1px;
-  border-radius: 50%;
-  border: 1px solid rgba(42, 32, 26, 0.18);
-  background: rgba(255, 248, 234, 0.7);
-  color: var(--char);
-  cursor: pointer;
-  transition: border-color 140ms ease, color 140ms ease, background 140ms ease,
-              transform 140ms cubic-bezier(0.34, 1.4, 0.64, 1);
-}
-.chip-refresh:hover:not(:disabled) {
-  border-color: var(--tomato);
-  color: var(--tomato);
-  background: var(--cream);
-  transform: rotate(35deg);
-}
-.chip-refresh:active:not(:disabled) { transform: rotate(80deg) scale(0.88); }
-.chip-refresh-spin {
-  animation: refresh-spin 520ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
-}
-@keyframes refresh-spin {
-  from { transform: rotate(-360deg); }
-  to   { transform: rotate(0deg); }
 }
 
 /* ── Gender swap button — sits under the refresh button, toggles which
@@ -4664,51 +4402,6 @@ html.dark .hair-reference-add:hover:not(:disabled) { background: #5a8dba; }
   82% { box-shadow: 0 0 0 4px rgba(225, 75, 50, 0.16); }
 }
 
-/* ── Present mode — receipt lerps to centre stage ───────────────── */
-.receipt-clickable { cursor: zoom-in; }
-.receipt-instant .receipt-row,
-.receipt-instant .conf-fill {
-  animation: none !important;
-}
-.present-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 70;
-  background: rgba(23, 17, 13, 0);
-  backdrop-filter: blur(0px);
-  transition: background 480ms ease, backdrop-filter 480ms ease;
-  cursor: zoom-out;
-}
-.present-backdrop.is-open {
-  background: rgba(23, 17, 13, 0.62);
-  backdrop-filter: blur(4px);
-}
-.present-wrap {
-  position: fixed;
-  left: 50%;
-  top: 50%;
-  z-index: 71;
-  transition: transform 540ms cubic-bezier(0.3, 1.04, 0.35, 1);
-  will-change: transform;
-}
-.present-wrap .receipt-clickable { cursor: zoom-out; }
-.present-hint {
-  position: fixed;
-  bottom: 22px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 72;
-  font-family: var(--font-jetbrains), ui-monospace, monospace;
-  font-size: 10px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: rgba(255, 248, 234, 0.65);
-  opacity: 0;
-  transition: opacity 480ms ease 240ms;
-  pointer-events: none;
-}
-.present-hint.is-open { opacity: 1; }
-
 /* ── Error nudge — the box shakes in like a head shake ──────────── */
 .error-shake { animation: err-shake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
 @keyframes err-shake {
@@ -4721,19 +4414,15 @@ html.dark .hair-reference-add:hover:not(:disabled) { background: #5a8dba; }
 
 /* ── Reduced motion — receipt prints instantly, stamp just shows ── */
 @media (prefers-reduced-motion: reduce) {
-  .receipt-print, .receipt-row, .conf-fill, .chatter-line,
+  .chatter-line,
   .cut-develop, .chip-suggest, .pipeline-wrapper,
-  .stage-pip-done, .error-shake, .rec-dot,
-  .prompt-frame::before, .chip-pop, .chip-refresh-spin,
-  .chip-gender-nudge,
-  .present-wrap, .present-backdrop,
-  .present-hint {
+  .stage-pip-done, .error-shake,
+  .prompt-frame::before,
+  .chip-gender-nudge {
     animation: none !important;
     transition: none !important;
   }
-  .receipt-row, .pipeline-wrapper, .chip-pop { opacity: 1; }
-  .present-backdrop { background: rgba(23, 17, 13, 0.62); }
-  .present-hint { opacity: 1; }
+  .pipeline-wrapper { opacity: 1; }
   .stamp-fresh { animation: stamp-slam-static 2.1s step-end both; }
   @keyframes stamp-slam-static {
     0%, 99% { opacity: 1; transform: translate(-50%, -50%) rotate(-6deg); }
@@ -4841,13 +4530,11 @@ html.dark .pill-credits {
    opaque in dark mode, leaving light text on a light fill. Darken the fill and
    lighten the outline so they read against the charcoal background. */
 html.dark .chip-suggest,
-html.dark .chip-refresh,
 html.dark .chip-gender {
   background: rgba(255, 255, 255, 0.06);
   border-color: rgba(255, 255, 255, 0.22);
 }
 html.dark .chip-suggest:hover:not(:disabled),
-html.dark .chip-refresh:hover:not(:disabled),
 html.dark .chip-gender:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.1);
 }
@@ -4860,18 +4547,6 @@ html.dark .chip-suggest.chip-selected:hover:not(:disabled) {
 
 html.dark .btn-tokens-cta {
   color: #ffffff;
-}
-
-html.dark /* language select — strip OS chrome */
-.settings-lang-select {
-  -webkit-appearance: none;
-  appearance: none;
-}
-html.dark .settings-lang-select {
-  background: var(--biscuit-lt);
-  border: 1px solid rgba(255, 255, 255, 0.15) !important;
-  color: var(--ink);
-  border-radius: 8px;
 }
 
 /* ── Floor-0 search border (visible in dark mode) ──────────── */
@@ -4933,53 +4608,7 @@ html.dark .btn-progress-ring path { stroke: #ffe2a0; }
 /* ── Quick try-ons style picker (studio viewport, bottom-left) ──────
    Sits on the dark 3D scene in both themes, like the other viewport
    controls, so it uses fixed cream-on-charcoal rather than theme tokens. */
-.quick-tryons-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-width: min(560px, calc(100vw - 48px));
-  padding: 10px;
-  border-radius: 16px;
-  border: 1px solid rgba(255, 248, 234, 0.12);
-  background: rgba(23, 17, 13, 0.76);
-  backdrop-filter: blur(8px);
-}
-.quick-tryons-panel[aria-busy="true"] { cursor: progress; }
-.quick-tryons-tabs { display: inline-flex; gap: 4px; }
-.quick-tryons-tab {
-  padding: 6px 10px;
-  border-radius: 9999px;
-  color: rgba(255, 248, 234, 0.6);
-  font-family: var(--font-jetbrains), ui-monospace, monospace;
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.16em;
-  cursor: pointer;
-}
-.quick-tryons-tab[aria-selected="true"] { background: rgba(255, 248, 234, 0.12); color: #fff8ea; }
-.quick-tryons-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-.quick-tryons-chips::-webkit-scrollbar { display: none; }
-.quick-tryons-chip {
-  flex-shrink: 0;
-  min-height: 36px;
-  padding: 0 13px;
-  border-radius: 9999px;
-  border: 1px solid rgba(255, 248, 234, 0.14);
-  background: rgba(255, 248, 234, 0.08);
-  color: rgba(255, 248, 234, 0.88);
-  font-family: var(--font-dmsans), sans-serif;
-  font-size: 12.5px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 150ms ease, color 150ms ease;
-}
-.quick-tryons-chip:hover { background: rgba(255, 248, 234, 0.14); }
-.quick-tryons-chip[aria-pressed="true"] { background: #ffe2a0; color: #2a201a; border-color: transparent; }
-.quick-tryons-chip:focus-visible,
-.quick-tryons-tab:focus-visible,
 .quick-tryons-swatch:focus-visible { outline: 2px solid #ffe2a0; outline-offset: 2px; }
-.quick-tryons-colors { display: flex; gap: 10px; padding: 2px 4px; }
 .quick-tryons-swatch {
   width: 24px;
   height: 24px;
@@ -4989,60 +4618,12 @@ html.dark .btn-progress-ring path { stroke: #ffe2a0; }
 }
 .quick-tryons-swatch[aria-pressed="true"] { border-color: #ffe2a0; box-shadow: 0 0 0 2px rgba(255, 226, 160, 0.35); }
 @media (prefers-reduced-motion: reduce) {
-  .btn-progress-ring path, .card-action, .quick-tryons-chip { transition: none; }
+  .btn-progress-ring path, .card-action { transition: none; }
 }
 
 
 html.dark .fresh-sheet {
   background: var(--cream);
-}
-
-/* ── Sun brightness glass slider ─────────────────────────── */
-.slider-glass {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  height: 20px;
-  background: transparent;
-  cursor: pointer;
-  outline: none;
-}
-.slider-glass::-webkit-slider-runnable-track {
-  height: 4px;
-  background: rgba(255, 255, 255, 0.18);
-  border-radius: 2px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.18);
-}
-.slider-glass::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255,255,255,0.9);
-  margin-top: -7px;
-  cursor: pointer;
-  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
-}
-.slider-glass::-webkit-slider-thumb:hover {
-  transform: scale(1.18);
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255,255,255,0.9);
-}
-.slider-glass::-moz-range-track {
-  height: 4px;
-  background: rgba(255, 255, 255, 0.18);
-  border-radius: 2px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-}
-.slider-glass::-moz-range-thumb {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  cursor: pointer;
 }
 
 @keyframes sunBounceIn {
@@ -5387,7 +4968,6 @@ html.dark .fresh-sheet {
   .contact-mascot { width: 36px !important; }
   .contact-dash { padding: 10px 16px !important; }
   .contact-shell nav { gap: 10px; }
-  .contact-page .lp-logo-word.type-chonk { font-size: 22px; }
   .contact-header { margin: 32px auto 32px; }
   .contact-card { padding: 24px 20px; border-radius: 20px; }
   /* Same as the landing nav: "how it works" folds away on a phone. */
@@ -5848,46 +5428,6 @@ html.dark .fresh-sheet {
 @keyframes bc-orbit-swallow { 0%,58% { opacity: 1; } 82% { transform: translate(-50%,-50%) rotate(var(--a)) translateY(-25px) scale(.85); opacity: 1; } 100% { transform: translate(-50%,-50%) scale(.12); opacity: 0; filter: blur(5px); } }
 @keyframes bc-camera-bump { 0%,62% { transform: translate(-50%,-50%) scale(1); } 70% { transform: translate(-50%,-50%) scale(1.05) rotate(-1deg); } 78% { transform: translate(-50%,-50%) scale(.98) rotate(1deg); } 100% { transform: translate(-50%,-50%) scale(3.8); border-radius: 8px; opacity: 1; color: #111113; background: #fff; border-color: #fff; box-shadow: 0 0 80px rgba(255,255,255,.32); } }
 
-.bc-filters {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-  margin: 0 -4px;
-  padding: 4px;
-}
-
-.bc-filters::-webkit-scrollbar {
-  display: none;
-}
-
-.bc-filter {
-  flex-shrink: 0;
-  min-height: 44px;
-  padding: 8px 16px;
-  border-radius: 9999px;
-  background: transparent;
-  border: 1px solid var(--bc-line);
-  color: var(--bc-dim);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
-}
-
-.bc-filter:hover,
-.bc-filter:focus-visible {
-  border-color: rgba(245, 241, 234, 0.3);
-  color: var(--bc-text);
-}
-
-.bc-filter.is-on {
-  background: var(--bc-text);
-  border-color: var(--bc-text);
-  color: #101012;
-}
-
 .bc-grid {
   list-style: none;
   margin: 0;
@@ -5896,16 +5436,6 @@ html.dark .fresh-sheet {
   grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
   gap: 10px;
 }
-.bc-empty {
-  margin: 28px 0 0;
-  padding: 28px 20px;
-  border: 1px dashed var(--bc-line);
-  border-radius: 14px;
-  color: var(--bc-dim);
-  line-height: 1.55;
-  text-align: center;
-}
-
 /* The whole tile is the button: art fills it, the label rides a scrim along
    the bottom edge. Pointer devices earn the label on hover/focus; touch
    screens keep it visible — never gate information behind hover alone. */
@@ -5946,22 +5476,6 @@ html.dark .fresh-sheet {
   line-height: 1.25;
   text-align: left;
   /* Wrap rather than truncate — the cut's name is the whole point. */
-}
-
-.bc-tile-badge {
-  position: absolute;
-  top: 7px;
-  left: 7px;
-  padding: 4px 8px;
-  border-radius: 6px;
-  background: rgba(14, 14, 16, 0.78);
-  border: 1px solid rgba(232, 97, 77, 0.55);
-  color: var(--bc-accent);
-  font-size: 8.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
 }
 
 .bc-tile:hover,
@@ -6127,8 +5641,7 @@ a.bc-choice-btn {
 @media (prefers-reduced-motion: reduce) {
   .bc-tile,
   .bc-tile-label,
-  .bc-link,
-  .bc-filter {
+  .bc-link {
     transition: none;
   }
   .bc-tile:active,
@@ -7075,12 +6588,6 @@ html.dark .barber-banner-drop { border-color: rgba(245, 241, 234, 0.28); backgro
 .selfie-match:hover:not(:disabled), .selfie-match:focus-visible:not(:disabled) { transform: translateY(-2px); background: #f07764; }
 .selfie-match:disabled { opacity: .46; cursor: wait; }
 
-.selfie-no-camera {
-  font-size: 13px;
-  color: var(--bc-dim);
-  margin: 0;
-  text-align: center;
-}
 .selfie-starting { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; color: rgba(255,255,255,.76); font-size: 13px; background: radial-gradient(circle at center, #242428, #0b0b0c); }
 .selfie-camera-recovery { width: min(100%, 360px); aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 28px; border: 1px solid rgba(255,255,255,.16); border-radius: 20px; text-align: center; color: var(--bc-text); background: linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.025)); box-shadow: inset 0 1px rgba(255,255,255,.12); backdrop-filter: blur(20px); }
 .selfie-camera-recovery-icon { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 17px; color: #111113; background: #fff; box-shadow: 0 14px 32px rgba(0,0,0,.24); }
@@ -7420,12 +6927,6 @@ html.dark .barber-banner-drop { border-color: rgba(245, 241, 234, 0.28); backgro
 .bt-prompt-go:active:not(:disabled) { transform: scale(0.96); }
 .bt-prompt-go:disabled { opacity: 0.5; cursor: not-allowed; }
 
-.bt-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
 .bt-style-browser { display: flex; flex-direction: column; gap: 10px; padding-top: 2px; }
 .bt-style-tabs { display: flex; border-bottom: 1px solid var(--bc-line); }
 .bt-style-tabs button { position: relative; flex: 1; min-height: 44px; border: 0; background: transparent; color: var(--bc-faint); font: 600 13px var(--font-dmsans); cursor: pointer; }
@@ -7445,38 +6946,6 @@ html.dark .barber-banner-drop { border-color: rgba(245, 241, 234, 0.28); backgro
 .barber-banner-drop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .barber-banner-drop::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent, rgba(0,0,0,.52)); }
 .barber-banner-edit { position: absolute; z-index: 1; left: 12px; bottom: 9px; color: white; font-size: 9px; letter-spacing: .13em; text-transform: uppercase; }
-
-.bt-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 6px 14px 6px 6px;
-  border-radius: 9999px;
-  border: 1px solid var(--bc-line);
-  background: var(--bc-card);
-  color: var(--bc-dim);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: border-color 160ms ease, color 160ms ease, transform 160ms ease;
-}
-
-.bt-chip img {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.bt-chip:hover:not(:disabled),
-.bt-chip:focus-visible:not(:disabled) {
-  border-color: rgba(232, 97, 77, 0.55);
-  color: var(--bc-text);
-}
-
-.bt-chip:active:not(:disabled) { transform: scale(0.97); }
-.bt-chip:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .bt-actions {
   display: flex;
@@ -7542,14 +7011,12 @@ html.dark .barber-banner-drop { border-color: rgba(245, 241, 234, 0.28); backgro
   .bt-btn,
   .bt-back,
   .bt-view-btn,
-  .bt-chip,
   .bt-prompt-go,
   .selfie-shutter,
   .selfie-upload {
     transition: none;
   }
   .bt-btn:active,
-  .bt-chip:active,
   .bt-prompt-go:active {
     transform: none;
   }
@@ -8268,6 +7735,11 @@ html.lang-mist-in :is(h1, h2, h3, h4, h5, h6, p, span, label, a, button, li, sma
 .floor-tab:hover { background: rgba(42, 32, 26, 0.08); color: var(--ink); }
 .floor-tab[aria-pressed="true"] { background: #ffe7b0; border-color: #ffe7b0; color: #2a201a; }
 .floor-tab:focus-visible { outline: 2px solid #d9a441; outline-offset: 2px; }
+/* Touch: the pill stays 34px tall to look at, but takes a tap over 44px. */
+@media (pointer: coarse) {
+  .floor-tab { position: relative; }
+  .floor-tab::before { content: ""; position: absolute; inset: -5px 0; }
+}
 /* Dark variants — also used by the Saved floor, which sits on charcoal in both themes. */
 html.dark .floor-search, .floor-on-dark .floor-search { background: rgba(245, 241, 234, 0.05); }
 .floor-on-dark .floor-search { border-color: rgba(255, 255, 255, 0.28); color: #f5f1ea; }

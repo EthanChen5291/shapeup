@@ -23,6 +23,9 @@ const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  // The scan uses the camera on our own pages; nothing here uses the microphone or location,
+  // and no embedded third party gets any of them.
+  { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(), browsing-topics=()' },
 ];
 
 const nextConfig: NextConfig = {

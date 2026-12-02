@@ -53,7 +53,7 @@ function StoryCursorIcon({ kind, left = false }: { kind: StoryCursor; /** It was
   );
 }
 
-export default function MessageThread({ sent, received, doodles = false, stage, cursor = 'none', thoughtGone = false, shine = false, gloom = false, cut = false, live = true }: {
+export default function MessageThread({ sent, received, doodles = false, stage, cursor = 'none', thoughtGone = false, shine = false, gloom = false, cut = false, live = true, thumbBy = 'client' }: {
   sent: string;
   received: string;
   doodles?: boolean;
@@ -71,6 +71,10 @@ export default function MessageThread({ sent, received, doodles = false, stage, 
   /** The stage given is where the story really is (not the whole-story placeholder a page is
       sent with before its script has read the scroll): only then is how far it has got kept. */
   live?: boolean;
+  /** Whose side the cursor is at: the client's, where it comes, takes hold of him and cuts (the
+      story as it plays); or the barber's, once the story is over: the thumbs-up is his, held up
+      on his right. Nothing else is anywhere else for it. */
+  thumbBy?: 'client' | 'barber';
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [state, setState] = useState<ThreadState>('rest');
@@ -126,7 +130,7 @@ export default function MessageThread({ sent, received, doodles = false, stage, 
               <span className="boil doodle__gloom" style={strip(GLOOM_STRIP)} />
             </span>
           </span>
-          <StoryCursorIcon kind={cursor} left={cursor === 'none' && cursorWas.current} />
+          {thumbBy === 'client' && <StoryCursorIcon kind={cursor} left={cursor === 'none' && cursorWas.current} />}
         </span>
         <span className="doodle__item doodle__dot doodle__dot--1" data-on={from(2)} data-left={left(2)} data-gone={thoughtGone}><span className="boil" style={strip('dot', -0.2)} /></span>
         <span className="doodle__item doodle__dot doodle__dot--2" data-on={from(3)} data-left={left(3)} data-gone={thoughtGone}><span className="boil" style={strip('dot', -0.5)} /></span>
@@ -146,6 +150,7 @@ export default function MessageThread({ sent, received, doodles = false, stage, 
           <span className="boil doodle__before" style={strip('barber', -0.6)} />
           <span className="boil doodle__after" style={strip(GLAD_STRIP, -0.6)} />
         </span>
+        {thumbBy === 'barber' && <StoryCursorIcon kind={cursor} />}
         <span className="doodle__item doodle__dot doodle__dot--1" data-on={from(6)} data-left={left(6)}><span className="boil" style={strip('dot', -0.35)} /></span>
         <span className="doodle__item doodle__dot doodle__dot--2" data-on={from(7)} data-left={left(7)}><span className="boil" style={strip('dot', -0.1)} /></span>
         <span className="doodle__item doodle__bubble" data-on={from(8)} data-left={left(8)}><span className="boil" style={strip('bubble-heard', -0.75)} /></span>

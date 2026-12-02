@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Contact ShapeUp',
     description: 'Talk to a real human. Support, refunds, privacy, partnerships, and press.',
-    url: 'https://tryshapeup.cc/contact',
+    url: '/contact',
   },
 };
 

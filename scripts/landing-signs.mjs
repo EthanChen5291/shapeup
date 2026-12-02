@@ -184,8 +184,42 @@ async function road() {
   return { size: [box.width, box.height], bar: Object.fromEntries(Object.entries(bar).map(([k, v]) => [k, +v.toFixed(4)])), corners: corners.map((p) => p.map((v) => +v.toFixed(4))), face: roadFace(corners, [box.width, box.height], bar) };
 }
 
+// ── the mist ────────────────────────────────────────────────────────────────────────────────
+/** The edge the first sign can come in by (the stylesheet's mist entrances): a mask, opaque
+    where the sign is there and clear where it is not yet, laid with its right edge on the
+    middle of the client as he walks. `size`: the picture (px, at a desktop's size). `head`: the
+    row his head's top is on. Below that row the sign is there up to `feather` px behind his
+    middle (he is in front of the rest). Above it the mist rises from his head: the edge leans
+    back, `lean` px for each px above his head. `wobble`: how far the cloud pulls the edge back
+    here and there. */
+export const MIST = { size: [600, 800], head: 400, feather: 150, lean: 2.2, wobble: 70 };
+/** Smooth noise, 0..1, the same every run: a few octaves of a hashed lattice. */
+function cloud(x, y) {
+  const hash = (i, j) => { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  let sum = 0, amp = 0.5, all = 0;
+  for (let octave = 0, f = 1 / 64; octave < 4; octave++, f *= 2, amp /= 2) {
+    const u = x * f, v = y * f, i = Math.floor(u), j = Math.floor(v), s = (t) => t * t * (3 - 2 * t), a = s(u - i), b = s(v - j);
+    sum += amp * ((hash(i, j) * (1 - a) + hash(i + 1, j) * a) * (1 - b) + (hash(i, j + 1) * (1 - a) + hash(i + 1, j + 1) * a) * b); all += amp;
+  }
+  return sum / all;
+}
+/** How much of the sign is there at a place on the mask (0..1). */
+export function mistAt(x, y) {
+  const [w] = MIST.size, above = Math.max(0, MIST.head - y);
+  const edge = w - MIST.lean * above - MIST.wobble * cloud(x * 0.6, y);
+  const t = (edge - x) / MIST.feather + 0.55 * (cloud(x + 311, y * 1.7 + 97) - 0.5) * (x < edge ? 1 : 0);
+  const c = Math.max(0, Math.min(1, t));
+  return c * c * (3 - 2 * c);
+}
+async function mist() {
+  const [w, h] = MIST.size, out = Buffer.alloc(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) out[(y * w + x) * 4 + 3] = Math.round(255 * mistAt(x, y));
+  await sharp(out, { raw: { width: w, height: h, channels: 4 } }).webp({ quality: 80, alphaQuality: 90, effort: 6 }).toFile(join(OUT, 'mist.webp'));
+  return MIST;
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   mkdirSync(SRC, { recursive: true }); mkdirSync(OUT, { recursive: true });
   if (arg('generate')) await generate(arg('generate'));
-  for (const [name, make] of Object.entries({ poster, plate, road })) console.log(name, JSON.stringify(await make()));
+  for (const [name, make] of Object.entries({ poster, plate, road, mist })) console.log(name, JSON.stringify(await make()));
 }

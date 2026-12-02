@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { Wordmark } from '@/components/Wordmark';
 
 export function ClockCounter({ value, className, style }: { value: number; className?: string; style?: React.CSSProperties }) {
   const [current, setCurrent] = useState(value);
@@ -66,7 +67,7 @@ export function LogoHomeLink({
   const [bouncing, setBouncing] = useState(false);
   const color = cream ? 'text-[var(--cream)]' : 'text-[var(--ink)]';
   const mascotColor = cream ? 'rgba(245,241,234,0.88)' : 'currentColor';
-  const baseTextPx = small ? 13 : 18;
+  const baseTextPx = small ? 16 : 22; // the shared wordmark's letter size beside the mascot
   const textSize = small ? 'text-[13px]' : 'text-[18px]';
   const logoSize = Math.round((small ? 50 : 46) * 1.15);
 
@@ -103,9 +104,7 @@ export function LogoHomeLink({
       {wordmarkSlot !== undefined ? (
         wordmarkSlot
       ) : (
-        <span style={{ fontWeight: 700, letterSpacing: '0.06em', fontSize: textScale !== 1 ? baseTextPx * textScale : undefined }}>
-          Shape <span style={{ display: 'inline' }}>Up</span>
-        </span>
+        <Wordmark size={Math.round(baseTextPx * textScale)} onDark={cream} />
       )}
     </div>
   );
@@ -120,9 +119,7 @@ export function InlineWordmark({ cream = false, small = false }: { cream?: boole
       <span style={{ width: small ? 50 : 46, display: 'inline-block' }}>
         <BarberMascot color={mascotColor} />
       </span>
-      <span style={{ fontWeight: 700, letterSpacing: '0.06em' }}>
-        Shape <span style={{ display: 'inline' }}>Up</span>
-      </span>
+      <Wordmark size={small ? 16 : 22} onDark={cream} />
     </div>
   );
 }
