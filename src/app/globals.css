@@ -1690,6 +1690,28 @@ html { --font-dmsans-real: var(--font-dmsans); }
   -webkit-mask: linear-gradient(transparent, #000 var(--reach)); mask: linear-gradient(transparent, #000 var(--reach));
 }
 .wave-cut--flip { top: var(--reach); margin: calc(-1 * var(--reach)) 0 0; transform: scaleY(-1); }
+/* The edge over the sky is held in the window while the story under it is pinned, as much of it
+   showing as when the pin took hold, and goes up with the story to the lane (--wave-top, set on
+   the band by components/landing/ProblemStory; with none, a top it never reaches, so it simply
+   scrolls). Sticky, so `top` is where it is held: the reach it is lifted by is a translate. */
+.problem-band > .wave-cut:not(.wave-cut--flip) { position: sticky; top: var(--wave-top, -200vh); } /* (its translate: below) */
+/* (Held, the paper it faded into has scrolled away, and its top would fade into the sky: it does
+   not fade then. It is held from the moment its top is just above the window, so the change is not seen.) */
+.problem-band[data-wave-held] > .wave-cut:not(.wave-cut--flip) { -webkit-mask: none; mask: none; }
+/* As the client is dragged down (--follow, 0 to 1: lib/doodleStory's followAt) the view follows
+   him: the edge goes up and out of the window (its height and its shadow's), and the thread comes
+   down a little, all of it, as if it had come down with him. Both by the scroll, so both ways. */
+.problem-band > .wave-cut:not(.wave-cut--flip) { translate: 0 calc(-1 * var(--reach) - var(--follow, 0) * (var(--wave-h) + 24px)); }
+.story .msg-thread { translate: 0 calc(var(--follow, 0) * 0.45em); }
+/* Before the story's script is up (a page scrolled straight down after a reload, before it has
+   loaded) nothing tells the edge where to be held, and it would scroll away with the paper and
+   jump back when the script came. So until the story is ready the stylesheet holds it at the
+   window's top itself (only where there is a script to come), and on the story's first reading
+   it glides from there to where the story holds it (data-wave-easing, set for that moment). */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .problem-band:has(.story[data-mode="scroll"]:not([data-ready])) > .wave-cut:not(.wave-cut--flip) { top: 0px; }
+}
+.problem-band[data-wave-easing] > .wave-cut:not(.wave-cut--flip) { transition: top 400ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 .problem[data-ground="sky"] { padding-top: 72px; --pb-ink: #10243c; }
 .problem[data-ground="sky"] .msg-thread { --msg-grey: #fff; }
 

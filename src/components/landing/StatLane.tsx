@@ -162,7 +162,7 @@ export default function StatLane({ still, walk, auto = false, text = 'plate', li
           const runner = LANDING_RUNNERS[who];
           // How far across he is (--p), and which foot he is on: a step is a lean the other way.
           // (--lag: his place in his group, for a narrow window, where a step is a shorter way.)
-          const across = still ? null : walkerAt(step, g, member, LANE_GROUPS.length, passive);
+          const across = still ? null : walkerAt(step, g, member, LANE_GROUPS.length, passive, group.length);
           // (Standing still, each walker is shown once: where he first comes in the round.)
           if (still && LANE_GROUPS.slice(0, g).some((earlier) => earlier.includes(who))) return null;
           return (

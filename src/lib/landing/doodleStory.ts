@@ -120,6 +120,14 @@ export function thoughtFloat(t: number): { along: number; off: number } {
   return { along: glide(u), off: FLOAT_BOW * Math.sin(Math.PI * glide(u)) };
 }
 
+/** How far the view has followed him down while he is dragged, 0 to 1, over the DRAG times:
+    slow to start, slow to arrive, and no further than all the way (it does not run past and come
+    back as his drag does). As it goes the paper's wavy edge over the story goes up out of the
+    window, and the thread settles a little lower, as if it had all come down with him. */
+export function followAt(t: number): number {
+  return glide(within(t, DRAG));
+}
+
 /** Whether the client's thought (and its circles) has gone by time `t`: it goes, shrinking away,
     the moment the hand starts to move him, and not before. */
 export function thoughtGone(t: number): boolean {
@@ -206,6 +214,33 @@ export const THIRD_WAIT = 26;
 /** The second group waits this many steps more before it sets out behind the client (and so
     does everyone after it): he walks alone a quarter longer than a group gap. */
 export const SECOND_WAIT = 11;
+/** The second group (the first after the client) sets out SECOND_LATE steps after its turn (a
+    second on the lane's own time: AUTO_STEPS_PER_SECOND) and walks quicker, so that its last walker
+    is over the middle of the lane, where the sign stands (SIGN_ACROSS), on the same step as if it
+    had set out on time: the sign changes when it always did. (The owner, 2026-12-02: "appear a bit
+    later … but go a bit faster to change the sign at around the same time".) Only that first
+    time: a round later the group walks as everyone does. */
+export const SECOND_LATE = 16;
+export const SIGN_ACROSS = 0.5;
+/** How much quicker than everyone else that second group walks, for a group of `size` walkers:
+    what its last walker had to walk to the middle of the lane, over what is left of it once it
+    sets out SECOND_LATE late (the walkers keep their places in the group: MEMBER_GAP apart). */
+export function secondPace(size: number): number {
+  const way = (size - 1) * MEMBER_GAP + SIGN_ACROSS * CROSS_STEPS;
+  return way / (way - SECOND_LATE);
+}
+/** The step on which group `g` (counted on and on) actually sets out: its turn (groupStart), or
+    SECOND_LATE after it for the second group. */
+export function setsOut(g: number, passive = false): number {
+  return groupStart(g, passive) + (g === 1 ? SECOND_LATE : 0);
+}
+/** How many steps walker `member` of group `g` (counted on and on, of `size` walkers) has walked
+    after `step` steps: below 0 he has not set out. */
+function walked(step: number, g: number, member: number, size: number, passive: boolean): number {
+  const since = step - setsOut(g, passive);
+  return (since < 0 || g !== 1 ? since : since * secondPace(size)) - member * MEMBER_GAP;
+}
+
 /** Left to itself the lane walks this many steps a second. (It was 9: a fact was up for 6.9 s
     before the next came over it, and the owner asked for about 45% less: at 16 it is 3.9 s. The
     walkers cross that much quicker; so that they do not rock twice as fast as well, on its own
@@ -266,13 +301,14 @@ function lastGroupOut(step: number, passive: boolean): number {
     again, one after the last, for as long as the steps go on: round after round the group is
     group `group + groups`, `group + 2 * groups`, ... of the groups counted on and on (which is
     how `groupStart` and the words' edges count them, so a walker and the edge he carries agree
-    in every round, the third group's wait included). */
-export function walkerAt(step: number, group: number, member: number, groups: number, passive = false): number | null {
+    in every round, the third group's wait included). `size`: how many walk in the group (the
+    second group's pace depends on it: secondPace; give it, or every walker is taken to be its last). */
+export function walkerAt(step: number, group: number, member: number, groups: number, passive = false, size = member + 1): number | null {
   // The group's last turn to have set out, and the one before it (he may still be crossing).
   const latest = lastGroupOut(step, passive);
   const turn = latest - ((((latest - group) % groups) + groups) % groups);
   for (let g = turn; g >= 0 && g > turn - 2 * groups; g -= groups) {
-    const own = step - groupStart(g, passive) - member * MEMBER_GAP;
+    const own = walked(step, g, member, size, passive);
     if (own >= 0 && own <= CROSS_STEPS) return own / CROSS_STEPS;
   }
   // Or he is walking by as the second group behind one of the last few to set out (passerBehind).
@@ -288,7 +324,7 @@ export function walkerAt(step: number, group: number, member: number, groups: nu
     to 0..1: below 0 he has not come in yet, above 1 he has gone. Here the groups are counted on
     and on (0, 1, 2, ... without coming round), each of `size` walkers. */
 export function wiperAt(step: number, group: number, size: number, passive = false): number {
-  return (step - groupStart(group, passive) - (size - 1) * MEMBER_GAP) / CROSS_STEPS;
+  return walked(step, group, size - 1, size, passive) / CROSS_STEPS;
 }
 
 /** What is to be seen of a fact: from the left it is shown up to the walker who is bringing it

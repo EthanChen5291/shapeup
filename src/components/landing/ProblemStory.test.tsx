@@ -3,8 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 
-import ProblemStory, { REST_MS, STORY_SCROLL } from './ProblemStory';
-import { GLOOM_WAIT_MS, GLOOM_AT, AUTO_STEPS_PER_SECOND, CROSS_STEPS, CURSOR_GONE, DRAG, DROP_AT, FLOAT, GRAB_AT, HAND_COMES, MEMBER_GAP, RISE_AT, RISE_SPEED, SCISSORS_AT, SETTLE_HOLD_STEPS, SETTLE_STEP, SNIP_AT, STEPS_PER_SCREEN, SHINE_AT, THUMB_AT, STORY_BEATS, STORY_SCREENS, groupStart, walkerAt } from '@/lib/landing/doodleStory';
+import ProblemStory, { REST_MS, STORY_SCROLL, WAVE_EASE_MS } from './ProblemStory';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { GLOOM_WAIT_MS, GLOOM_AT, AUTO_STEPS_PER_SECOND, CROSS_STEPS, CURSOR_GONE, DRAG, DROP_AT, FLOAT, GRAB_AT, HAND_COMES, MEMBER_GAP, RISE_AT, RISE_SPEED, SCISSORS_AT, SETTLE_HOLD_STEPS, SETTLE_STEP, SNIP_AT, STEPS_PER_SCREEN, SHINE_AT, THUMB_AT, STORY_BEATS, STORY_SCREENS, groupStart, walkerAt, setsOut, wiperAt } from '@/lib/landing/doodleStory';
 import { LANE_GROUPS } from '@/data/landingRunners';
 
 const SENT = 'you describe it.';
@@ -38,10 +40,11 @@ const RISE_SCROLL = RISE / RISE_SPEED;
 /** Scroll on until the walking has gone `step` steps (they are counted from the end of the rise). */
 const walked = (step: number) => scrollToTop(risenTop(RISE_SCROLL) - ((step + 0.5) / STEPS_PER_SCREEN) * VIEWPORT);
 /** Every place in the lane's groups, in the order the lane draws them. */
-const SLOTS = LANE_GROUPS.flatMap((group, g) => group.map((_, member) => ({ g, member })));
+const SLOTS = LANE_GROUPS.flatMap((group, g) => group.map((_, member) => ({ g, member, size: group.length })));
 /** The steps on which the last walker of group `g` sets out (the next fact comes in behind him) and has gone. */
-const sets = (g: number) => groupStart(g) + (LANE_GROUPS[g].length - 1) * MEMBER_GAP;
-const gone = (g: number) => sets(g) + CROSS_STEPS;
+// (Counted, not worked out: the second group sets out late and walks quicker: lib/doodleStory's SECOND_LATE.)
+const sets = (g: number) => { let s = groupStart(g); while (wiperAt(s + 1, g, LANE_GROUPS[g].length) <= 0) s++; return s; };
+const gone = (g: number) => { let s = sets(g); while (wiperAt(s, g, LANE_GROUPS[g].length) < 1) s++; return s; };
 /** How many times the story has read where it is (it is the only thing that measures its own box). */
 const storyReads = () => vi.mocked(Element.prototype.getBoundingClientRect).mock.contexts.filter((el) => (el as Element).classList.contains('story')).length;
 
@@ -489,6 +492,70 @@ describe('ProblemStory', () => {
       expect(FLOAT[1]).toBeLessThan(SNIP_AT);
     });
 
+    it('holds the paper\'s wavy edge above it as it was when the pin took hold, goes up with the story to the lane, and lets it scroll again once settled or gone', () => {
+      // The band's top (where the edge's box is) is 300px above the story's.
+      const ABOVE = 300;
+      vi.mocked(Element.prototype.getBoundingClientRect).mockImplementation(function (this: Element) {
+        const y = this.classList.contains('problem-band') ? top - ABOVE : top;
+        return { top: y, bottom: y + 100, left: 0, right: 300, width: 300, height: 100, x: 0, y, toJSON() {} } as DOMRect;
+      });
+      const { container, unmount } = render(<div className="problem-band"><ProblemStory sent={SENT} received={RECEIVED} /></div>);
+      const band = container.querySelector<HTMLElement>('.problem-band')!;
+      const wave = () => band.style.getPropertyValue('--wave-top');
+      // Pinned (and before it is, a top it has not come up to yet): where the edge was as the story pinned.
+      for (const t of [-0.2, 0, 0.3, RISE_AT]) { at(t); expect(wave(), String(t)).toBe(`${PIN_TOP - ABOVE}px`); }
+      // Held (from the moment the story pins, not before it), its top does not fade: data-wave-held.
+      at(-0.2);
+      expect(band.hasAttribute('data-wave-held')).toBe(false);
+      at(0.3);
+      expect(band.hasAttribute('data-wave-held')).toBe(true);
+      // As he is dragged down it follows him (--follow: the edge goes up out of the window, the thread comes down a little).
+      const follow = () => band.style.getPropertyValue('--follow');
+      at(DRAG[0] - 0.01);
+      expect(follow()).toBe('0.0000');
+      at((DRAG[0] + DRAG[1]) / 2);
+      expect(Number(follow())).toBeGreaterThan(0.2);
+      expect(Number(follow())).toBeLessThan(0.8);
+      at(DROP_AT);
+      expect(follow()).toBe('1.0000');
+      at(RISE_AT);
+      // Rising, it goes up as far as the story does.
+      scrollToTop(risenTop(100));
+      expect(wave()).toBe(`${Math.round(PIN_TOP - 100 * RISE_SPEED) - ABOVE}px`);
+      scrollToTop(risenTop(RISE_SCROLL + 0.5));
+      expect(wave()).toBe(`${LANE_CENTRED - ABOVE}px`);
+      // Settled, nothing holds it.
+      walked(SETTLES + 4);
+      expect(story(container as HTMLElement).getAttribute('data-mode')).toBe('settled');
+      expect(wave()).toBe('');
+      expect(band.hasAttribute('data-wave-held')).toBe(false);
+      expect(follow()).toBe('');
+      unmount();
+    });
+
+    it('lets the wavy edge glide, not jump, from where the stylesheet held it before the script was up to where the story holds it, for a moment only', () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      const { container } = render(<div className="problem-band"><ProblemStory sent={SENT} received={RECEIVED} /></div>);
+      const band = container.querySelector<HTMLElement>('.problem-band')!;
+      expect(band.hasAttribute('data-wave-easing')).toBe(true);
+      act(() => { vi.advanceTimersByTime(WAVE_EASE_MS); });
+      expect(band.hasAttribute('data-wave-easing')).toBe(false);
+      // The stylesheet's hold is for a story the script has not taken up yet, and the glide is shorter than the moment it is allowed.
+      const css = readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8');
+      expect(css).toContain('.problem-band:has(.story[data-mode="scroll"]:not([data-ready])) > .wave-cut:not(.wave-cut--flip) { top: 0px; }');
+      const ms = Number(css.match(/\[data-wave-easing\] > \.wave-cut:not\(\.wave-cut--flip\) \{ transition: top (\d+)ms/)![1]);
+      expect(ms).toBeLessThan(WAVE_EASE_MS);
+    });
+
+    it('lets go of the wavy edge when it is taken off the page mid-story', () => {
+      const { container, unmount } = render(<div className="problem-band"><ProblemStory sent={SENT} received={RECEIVED} /></div>);
+      const band = container.querySelector<HTMLElement>('.problem-band')!;
+      at(0.3);
+      expect(band.style.getPropertyValue('--wave-top')).not.toBe('');
+      unmount();
+      expect(band.style.getPropertyValue('--wave-top')).toBe('');
+    });
+
     it('holds the story where it pins until RISE_AT; then where it is held goes up with the scroll, RISE_SPEED px for a px, until the lane is in the middle of the window, and there it stays', () => {
       const { container } = render(<ProblemStory sent={SENT} received={RECEIVED} />);
       const c = container as HTMLElement;
@@ -535,12 +602,12 @@ describe('ProblemStory', () => {
       expect(fact(0).getAttribute('data-to')).toBe('true');
       expect(fact(0).style.getPropertyValue('--to')).toBe(String(places(c)[0])); // shown up to where he is
       expect(container.querySelector('.statlane .count-up')).toBeNull(); // the figure is plain text, no count-up
-      // The second group's first walker sets out while he is still out. Its last, who brings the
-      // second fact, does not set out by the scroll at all: from SETTLE_STEP the lane is on its own time.
+      // The second group does not set out by the scroll at all: it comes a second after its turn
+      // (SECOND_LATE), and from SETTLE_STEP the lane is on its own time.
+      expect(setsOut(1)).toBeGreaterThan(SETTLE_STEP);
       expect(sets(1)).toBeGreaterThanOrEqual(SETTLE_STEP);
       walked(groupStart(1) + 4);
-      expect(outs(c).slice(0, 4)).toEqual(['true', 'true', 'false', 'false']);
-      expect(places(c)[0]).toBeGreaterThan(places(c)[1]);
+      expect(outs(c).slice(0, 4)).toEqual(['true', 'false', 'false', 'false']);
       expect(facts(c)).toEqual(['true', 'false', 'false']); // still only his fact
       expect(fact(0).hasAttribute('style') ? fact(0).style.getPropertyValue('--from') : '').toBe('');
       expect(story(c).getAttribute('data-mode')).toBe('scroll'); // not over yet
@@ -558,7 +625,7 @@ describe('ProblemStory', () => {
       const c = container as HTMLElement;
       for (const step of [5, groupStart(0) + 30, groupStart(1) + 3, SETTLE_STEP - 1]) {
         walked(step);
-        const want = SLOTS.map((slot) => walkerAt(step, slot.g, slot.member, LANE_GROUPS.length));
+        const want = SLOTS.map((slot) => walkerAt(step, slot.g, slot.member, LANE_GROUPS.length, false, slot.size));
         expect(outs(c), `step ${step}`).toEqual(want.map((p) => String(p !== null)));
         places(c).forEach((p, i) => expect(p, `runner ${i} at step ${step}`).toBeCloseTo(want[i] ?? 0, 9));
         const before = places(c);
@@ -572,7 +639,7 @@ describe('ProblemStory', () => {
       // (The settled lane keeps its own time: only that clock is faked, the frames are the stub above.)
       beforeEach(() => { vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] }); });
       const tick = (steps: number) => act(() => { for (let i = 0; i < steps; i++) vi.advanceTimersToNextTimer(); });
-      const placedAt = (step: number) => SLOTS.map((slot) => walkerAt(step, slot.g, slot.member, LANE_GROUPS.length, true) ?? 0);
+      const placedAt = (step: number) => SLOTS.map((slot) => walkerAt(step, slot.g, slot.member, LANE_GROUPS.length, true, slot.size) ?? 0);
 
       it('is over once the scroll is SETTLE_HOLD_STEPS past SETTLE_STEP, not a step before: the story is `settled` and the lane is left to itself', () => {
         const { container } = render(<ProblemStory sent={SENT} received={RECEIVED} />);

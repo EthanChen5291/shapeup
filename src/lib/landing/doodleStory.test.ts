@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  followAt,
   GLOOM_AT, GLOOM_WAIT_MS, gloomy,
   AUTO_STEPS_PER_SECOND, CROSS_STEPS, CURSOR_GONE, DRAG, DROP_AT, FIRST_PASSIVE_GROUP, FLOAT, FLOAT_BOW, GRAB_AT, GROUP_GAP, PASSER_AHEAD, PASSER_EVERY, PASSIVE_FACT_EVERY, PASSIVE_GROUP_GAP, HAND_COMES, MEMBER_GAP, RISE_AT, RISE_SPEED, SCISSORS_AT, SECOND_WAIT, SETTLE_STEP, SHINE_AT, SNIP_AT, STEPS_ASIDE, THIRD_WAIT, THUMB_AT, STEPS_PER_SCREEN, STORY_BEATS, STORY_SCREENS,
   cursorAt, dragAt, factBringer, factWipes, groupStart, passerBehind, passerStart, handComing, shining, snipped, stepAside, storyStage, storyTime, thoughtFloat, thoughtGone, walkStep, walkerAt, wiperAt, SETTLE_HOLD_STEPS,
+  SECOND_LATE, SIGN_ACROSS, secondPace, setsOut,
 } from './doodleStory';
 import { LANE_GROUPS } from '@/data/landingRunners';
 
@@ -178,12 +180,53 @@ describe('groupStart', () => {
   });
 });
 
+describe('the second group (the first after the client)', () => {
+  const size = LANE_GROUPS[1].length;
+  const onTime = (member: number, step: number) => (step - groupStart(1) - member * MEMBER_GAP) / CROSS_STEPS; // where it would be, setting out on its turn
+  it('sets out about a second later on the lane\'s own time (SECOND_LATE steps after its turn)', () => {
+    expect(SECOND_LATE).toBe(AUTO_STEPS_PER_SECOND);
+    const s = groupStart(1) + SECOND_LATE;
+    expect(walkerAt(s - 1, 1, 0, LANE_GROUPS.length, false, size)).toBeNull();
+    expect(walkerAt(s, 1, 0, LANE_GROUPS.length, false, size)).toBe(0);
+    // (It sets out after the lane has gone on by itself: a second of its own time, not of scrolling.)
+    expect(s).toBeGreaterThan(SETTLE_STEP);
+  });
+  it('walks a bit quicker than everyone, so that its last walker is over the middle of the lane, where the sign is, on the same step as before: the sign changes when it did', () => {
+    const pace = secondPace(size);
+    expect(pace).toBeGreaterThan(1.3);
+    expect(pace).toBeLessThan(1.6);
+    const signStep = groupStart(1) + (size - 1) * MEMBER_GAP + SIGN_ACROSS * CROSS_STEPS;
+    expect(onTime(size - 1, signStep)).toBeCloseTo(SIGN_ACROSS, 9);
+    expect(wiperAt(signStep, 1, size)).toBeCloseTo(SIGN_ACROSS, 9);
+    expect(walkerAt(signStep, 1, size - 1, LANE_GROUPS.length, false, size)).toBeCloseTo(SIGN_ACROSS, 9);
+    // The words it brings are in up to there on that step, as they were.
+    const wipes = factWipes(signStep, LANE_GROUPS.map((g) => g.length), 4);
+    expect(wipes[1]!.to).toBeCloseTo(SIGN_ACROSS, 9);
+    expect(wipes[0]!.from).toBeCloseTo(SIGN_ACROSS, 9);
+  });
+  it('keeps its walkers in their places in the group, and only ever walks on', () => {
+    let last = -1;
+    for (let step = groupStart(1) + SECOND_LATE + MEMBER_GAP; step < groupStart(1) + SECOND_LATE + 50; step++) {
+      const [front, back] = [0, 1].map((m) => walkerAt(step, 1, m, LANE_GROUPS.length, false, size)!);
+      expect(front - back).toBeCloseTo(MEMBER_GAP / CROSS_STEPS, 9);
+      expect(front).toBeGreaterThan(last);
+      last = front;
+    }
+  });
+  it('only the first time: a round later the same group walks as everyone does', () => {
+    const groups = LANE_GROUPS.length;
+    const again = groupStart(1 + groups);
+    expect(walkerAt(again, 1, 0, groups, false, size)).toBe(0);
+    expect(walkerAt(again + CROSS_STEPS / 2, 1, 0, groups, false, size)).toBeCloseTo(0.5, 9);
+  });
+});
+
 describe('walkerAt', () => {
   const GROUPS = 6;
   const ROUND = GROUPS * GROUP_GAP;
   it('is null before he sets out, 0 as he does, runs to 1 across CROSS_STEPS steps, and is null once he has gone', () => {
     expect(CROSS_STEPS).toBe(86);
-    for (const g of [0, 1, 4]) {
+    for (const g of [0, 4]) { // (the second group, 1, sets out late: see below)
       const s = groupStart(g);
       expect(walkerAt(s - 1, g, 0, GROUPS)).toBeNull();
       expect(walkerAt(s, g, 0, GROUPS)).toBe(0);
@@ -223,14 +266,14 @@ describe('walkerAt', () => {
   });
   it('a later group is out while the one before it is still crossing, behind it', () => {
     expect(GROUP_GAP).toBeLessThan(CROSS_STEPS);
-    const step = groupStart(1) + 3;
+    const step = groupStart(1) + SECOND_LATE + 3;
     expect(walkerAt(step, 0, 0, GROUPS)).not.toBeNull();
-    expect(walkerAt(step, 1, 0, GROUPS)).not.toBeNull();
-    expect(walkerAt(step, 0, 0, GROUPS)!).toBeGreaterThan(walkerAt(step, 1, 0, GROUPS)!);
-    expect(walkerAt(groupStart(1) - 1, 1, 0, GROUPS)).toBeNull();
+    expect(walkerAt(step, 1, 0, GROUPS, false, 2)).not.toBeNull();
+    expect(walkerAt(step, 0, 0, GROUPS)!).toBeGreaterThan(walkerAt(step, 1, 0, GROUPS, false, 2)!);
+    expect(walkerAt(groupStart(1) + SECOND_LATE - 1, 1, 0, GROUPS, false, 2)).toBeNull();
   });
   it('comes round again: a round later he is group g + groups of the groups counted on and on, setting out when that group does, and null between his crossings', () => {
-    for (const [g, m] of [[0, 0], [1, 1], [3, 2]]) {
+    for (const [g, m] of [[0, 0], [2, 0], [3, 2]]) {
       const s = groupStart(g) + m * MEMBER_GAP;
       for (const rounds of [1, 3]) {
         // (Not simply a round of steps later: the third group's wait pushes every group after it back, the first two of a later round included.)
@@ -254,7 +297,7 @@ describe('walkerAt', () => {
     expect(LANE_GROUPS[0]).toEqual([0]); // the client, alone and first
     for (let step = 0; step < 3 * groups * GROUP_GAP; step++) {
       const out: number[] = [];
-      LANE_GROUPS.forEach((group, g) => group.forEach((who, m) => { if (walkerAt(step, g, m, groups) !== null) out.push(who); }));
+      LANE_GROUPS.forEach((group, g) => group.forEach((who, m) => { if (walkerAt(step, g, m, groups, false, group.length) !== null) out.push(who); }));
       expect(new Set(out).size, `step ${step}: ${out.join(',')}`).toBe(out.length);
     }
   });
@@ -262,7 +305,7 @@ describe('walkerAt', () => {
 
 describe('wiperAt', () => {
   it('is how far across the last walker of a group is: 0 as he sets out, 1 as he goes, and not held between them', () => {
-    for (const [g, size] of [[0, 1], [1, 2], [3, 3]]) {
+    for (const [g, size] of [[0, 1], [3, 3]]) { // (the second group, 1, walks quicker: see 'the second group')
       const s = groupStart(g) + (size - 1) * MEMBER_GAP; // the step on which the last of them sets out
       expect(wiperAt(s, g, size)).toBe(0);
       expect(wiperAt(s + CROSS_STEPS / 2, g, size)).toBeCloseTo(0.5, 9);
@@ -275,14 +318,16 @@ describe('wiperAt', () => {
     const groups = LANE_GROUPS.length;
     LANE_GROUPS.forEach((group, g) => {
       const last = group.length - 1;
-      for (let step = groupStart(g) + last * MEMBER_GAP; step <= groupStart(g) + last * MEMBER_GAP + CROSS_STEPS; step += 5) {
-        expect(wiperAt(step, g, group.length), `group ${g} step ${step}`).toBeCloseTo(walkerAt(step, g, last, groups)!, 9);
+      for (let step = setsOut(g) + last * MEMBER_GAP; step <= setsOut(g) + last * MEMBER_GAP + CROSS_STEPS; step += 5) {
+        const there = walkerAt(step, g, last, groups, false, group.length);
+        if (there === null) continue; // (the quicker second group is over before the others would be)
+        expect(wiperAt(step, g, group.length), `group ${g} step ${step}`).toBeCloseTo(there, 9);
       }
     });
   });
   it('counts the groups on and on: it does not come round, so a later group is simply further back, by as many steps as it set out later', () => {
     const step = 500;
-    for (let g = 1; g < 20; g++) expect(wiperAt(step, g, 1)).toBeCloseTo(wiperAt(step, g - 1, 1) - (groupStart(g) - groupStart(g - 1)) / CROSS_STEPS, 9);
+    for (let g = 3; g < 20; g++) expect(wiperAt(step, g, 1)).toBeCloseTo(wiperAt(step, g - 1, 1) - (groupStart(g) - groupStart(g - 1)) / CROSS_STEPS, 9); // (from the third: the second walks at its own pace)
     expect(wiperAt(groupStart(13) + CROSS_STEPS / 2, 13, 1)).toBeCloseTo(0.5, 9);
   });
   it('is still that walker when the groups have come round: group g + n is group g, a round (or more) later', () => {
@@ -307,8 +352,9 @@ describe('factWipes', () => {
   const SIZES = LANE_GROUPS.map((group) => group.length);
   const COUNT = 3;
   /** The steps on which the last walker of group `g` (counted on and on) sets out, and goes. */
-  const sets = (g: number) => groupStart(g) + (SIZES[g % SIZES.length] - 1) * MEMBER_GAP;
-  const gone = (g: number) => sets(g) + CROSS_STEPS;
+  // The first step on which group g's last walker is out, and on which he has gone (the second group walks at its own pace: counted, not worked out).
+  const sets = (g: number) => { let s = groupStart(g); while (wiperAt(s + 1, g, SIZES[g % SIZES.length]) <= 0) s++; return s; };
+  const gone = (g: number) => { let s = sets(g); while (wiperAt(s, g, SIZES[g % SIZES.length]) < 1) s++; return s; };
   const wipes = (step: number) => factWipes(step, SIZES, COUNT);
 
   it('the lane\'s round is a whole number of rounds of the facts, so a group always brings the same fact', () => {
@@ -337,16 +383,16 @@ describe('factWipes', () => {
     const step = sets(1) + 30;
     const [first, second, third] = wipes(step);
     const edge = wiperAt(step, 1, SIZES[1]);
-    expect(edge).toBeCloseTo(30 / CROSS_STEPS, 9);
+    expect(edge).toBeGreaterThanOrEqual(30 / CROSS_STEPS); // (30 steps out: at least that far, the second group being quicker)
     expect(first!.from).toBe(edge);
     expect(first!.fromLag).toBe(SIZES[1] - 1);
     expect(second).toEqual({ to: edge, toLag: SIZES[1] - 1, from: null, fromLag: SIZES[2] - 1 });
     expect(third).toBeNull();
-    expect(edge).toBeCloseTo(walkerAt(step, 1, SIZES[1] - 1, SIZES.length)!, 9);
+    expect(edge).toBeCloseTo(walkerAt(step, 1, SIZES[1] - 1, SIZES.length, false, SIZES[1])!, 9);
   });
   it('a fact is gone once the walker wiping it has gone', () => {
     expect(wipes(gone(1) - 1)[0]).not.toBeNull();
-    expect(wipes(gone(1) - 1)[0]!.from).toBeCloseTo(1 - 1 / CROSS_STEPS, 9);
+    expect(wipes(gone(1) - 1)[0]!.from).toBeGreaterThan(1 - 2 / CROSS_STEPS); // (his last step before he goes)
     expect(wipes(gone(1))[0]).toBeNull();
     expect(wipes(gone(1))[1]).toMatchObject({ to: null }); // and the one he brought is all there
   });
@@ -378,7 +424,10 @@ describe('factWipes', () => {
     for (let g = 0; g < 14; g++) {
       const step = sets(g) + 1;
       const now = wipes(step);
-      expect(now[g % COUNT], `group ${g}`).toMatchObject({ to: 1 / CROSS_STEPS, toLag: SIZES[g % SIZES.length] - 1 });
+      // (A step in: 1 / CROSS_STEPS of the way, or part of a quicker step for the second group.)
+      expect(now[g % COUNT], `group ${g}`).toMatchObject({ to: wiperAt(step, g, SIZES[g % SIZES.length]), toLag: SIZES[g % SIZES.length] - 1 });
+      expect(now[g % COUNT]!.to).toBeGreaterThan(0);
+      expect(now[g % COUNT]!.to).toBeLessThan(2 / CROSS_STEPS);
     }
   });
   it('from the second round on, a whole round of the groups later the words are as they were', () => {
@@ -407,7 +456,7 @@ describe('factWipes', () => {
   it('with one fact, each group brings it again', () => {
     const one = factWipes(sets(1) + 10, SIZES, 1);
     expect(one).toHaveLength(1);
-    expect(one[0]).toMatchObject({ to: 10 / CROSS_STEPS, toLag: SIZES[1] - 1 });
+    expect(one[0]).toMatchObject({ to: wiperAt(sets(1) + 10, 1, SIZES[1]), toLag: SIZES[1] - 1 });
   });
 });
 
@@ -439,11 +488,12 @@ describe('SETTLE_STEP', () => {
     expect((SETTLE_STEP + SETTLE_HOLD_STEPS) / STEPS_PER_SCREEN).toBeLessThan(1.7);
     expect((183 - SETTLE_STEP) / STEPS_PER_SCREEN).toBeGreaterThan(1.9);
   });
-  it('by then the client is still out, most of the way over, and the next group has begun to come in behind him; nobody else has', () => {
+  it('by then the client is still out, most of the way over, and nobody else is: the second group comes in a little later, on the lane\'s own time', () => {
     const groups = LANE_GROUPS.length;
     expect(walkerAt(SETTLE_STEP, 0, 0, groups)).toBeGreaterThan(0.7);
     expect(walkerAt(SETTLE_STEP, 0, 0, groups)).toBeLessThan(0.8);
-    expect(walkerAt(SETTLE_STEP, 1, 0, groups)).not.toBeNull();
+    expect(walkerAt(SETTLE_STEP, 1, 0, groups, false, LANE_GROUPS[1].length)).toBeNull();
+    expect(setsOut(1)).toBeGreaterThan(SETTLE_STEP);
     expect(walkerAt(SETTLE_STEP, 2, 0, groups)).toBeNull();
     expect(walkerAt(SETTLE_STEP, 3, 0, groups)).toBeNull();
   });
@@ -807,5 +857,26 @@ describe('the lane left to itself (`passive`)', () => {
     expect(LANE_GROUPS.flat()).toHaveLength(7);
     expect([...twice].sort()).toEqual([]);
     expect(longest / AUTO_STEPS_PER_SECOND).toBeLessThan(2); // (under two seconds at a time)
+  });
+});
+
+describe('followAt', () => {
+  it('goes from 0 to 1 over the drag, never back and never past, and stays there', () => {
+    expect(followAt(DRAG[0] - 0.01)).toBe(0);
+    expect(followAt(DRAG[0])).toBe(0);
+    expect(followAt(DRAG[1])).toBe(1);
+    expect(followAt(DROP_AT + 0.2)).toBe(1);
+    let last = 0;
+    for (let i = 0; i <= 100; i++) {
+      const f = followAt(DRAG[0] + ((DRAG[1] - DRAG[0]) * i) / 100);
+      expect(f).toBeGreaterThanOrEqual(last);
+      expect(f).toBeLessThanOrEqual(1);
+      last = f;
+    }
+    // Slow to start and slow to arrive.
+    const step = (DRAG[1] - DRAG[0]) / 20;
+    const mid = followAt((DRAG[0] + DRAG[1]) / 2 + step) - followAt((DRAG[0] + DRAG[1]) / 2);
+    expect(followAt(DRAG[0] + step)).toBeLessThan(mid);
+    expect(1 - followAt(DRAG[1] - step)).toBeLessThan(mid);
   });
 });

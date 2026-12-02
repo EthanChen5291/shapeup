@@ -15,7 +15,7 @@ import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import MessageThread from '@/components/landing/MessageThread';
 import StatLane, { type LaneLine, type StatText } from '@/components/landing/StatLane';
-import { GLOOM_WAIT_MS, RISE_AT, RISE_SPEED, SETTLE_HOLD_STEPS, SETTLE_STEP, STORY_BEATS, STORY_SCREENS, THUMB_AT, cursorAt, dragAt, gloomy, handComing, shining, snipped, stepAside, storyStage, storyTime, thoughtFloat, thoughtGone, walkStep, type StoryCursor } from '@/lib/landing/doodleStory';
+import { GLOOM_WAIT_MS, RISE_AT, RISE_SPEED, SETTLE_HOLD_STEPS, SETTLE_STEP, STORY_BEATS, STORY_SCREENS, THUMB_AT, cursorAt, dragAt, followAt, gloomy, handComing, shining, snipped, stepAside, storyStage, storyTime, thoughtFloat, thoughtGone, walkStep, type StoryCursor } from '@/lib/landing/doodleStory';
 
 /** How long the story stays pinned, in window heights of scroll. */
 export const STORY_SCROLL = STORY_SCREENS;
@@ -37,6 +37,10 @@ export const REST_MS = 180;
 /** Where the cursor stands in the settled picture: the thumbs-up, held up beside him (the hand
     all the way in, and moved aside as far as it goes). */
 const THUMB_HELD: [string, string][] = [['--hand-a', '0'], ['--hand-o', '0'], ['--aside-a', '1'], ['--aside-o', '0']];
+
+/** How long the wavy edge glides from where the stylesheet held it to where the story holds it, on
+    the story's first reading (ms; the transition in globals.css is a little shorter). */
+export const WAVE_EASE_MS = 450;
 
 /** Set (for the tab) when the page is left with the story played out and above the window. */
 const PAST_KEY = 'shapeup.story.past';
@@ -75,6 +79,17 @@ export default function ProblemStory({ sent, received, doodles = true, statText,
     if (!story || !pin) return;
     if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setMode('still'); setReady(true); return; }
     let frame = 0, gap = 0, over = false, first = true;
+    let easing: ReturnType<typeof setTimeout> | undefined;
+    // The paper's wavy edge over the sky (LandingPage's .problem-band): while the story is pinned
+    // the edge is held where it was when the pin took hold, as much of it showing as then, and it
+    // goes up the window with the story when the story goes up to the lane (--wave-top, the edge's
+    // sticky top; globals.css). Its box is at the band's top, so it keeps the distance from there
+    // to the story: the pin's top less that distance. Unset, the edge scrolls as it always did.
+    const band = story.closest<HTMLElement>('.problem-band');
+    // (data-wave-held while it is: its top no longer fades, there being no paper above it to fade into.)
+    // (And --follow, lib/doodleStory's followAt: as he is dragged down the edge goes up out of the
+    // window and the thread comes down a little. On the band, so the edge and the story both have it.)
+    const freeWave = () => { band?.style.removeProperty('--wave-top'); band?.style.removeProperty('--follow'); band?.removeAttribute('data-wave-held'); };
     // A visitor who had played the story out and was reading on below it, and reloads (or comes
     // back): the page they left had no pinned story in it, and their place in it is restored
     // against that page. So the story comes back played out, not from its start. Left while
@@ -121,6 +136,8 @@ export default function ProblemStory({ sent, received, doodles = true, statText,
       window.removeEventListener('touchcancel', up, { capture: true });
       clearTimeout(rest);
       clearTimeout(gloomTimer);
+      clearTimeout(easing);
+      band?.removeAttribute('data-wave-easing');
       cancelAnimationFrame(frame);
     };
     const read = () => {
@@ -145,7 +162,12 @@ export default function ProblemStory({ sent, received, doodles = true, statText,
       const laneCentred = lane ? Math.min(pinTop, viewport / 2 - (stage + gap + lane.offsetHeight / 2)) : pinTop;
       const sinceRise = Math.max(0, pinTop - top - RISE_AT * extra);
       const rise = pinTop - laneCentred;
-      story.style.setProperty('--pin-top', `${Math.round(pinTop - Math.min(rise, sinceRise * RISE_SPEED))}px`);
+      const pinNow = Math.round(pinTop - Math.min(rise, sinceRise * RISE_SPEED));
+      story.style.setProperty('--pin-top', `${pinNow}px`);
+      if (band) {
+        band.style.setProperty('--wave-top', `${Math.round(pinNow - (top - band.getBoundingClientRect().top))}px`);
+        band.toggleAttribute('data-wave-held', top < pinNow);
+      }
       story.style.setProperty('--story-extra', `${Math.round(extra)}px`);
       const t = storyTime(top, pinTop, extra, viewport);
       // The same for the cut: the thought's fade, the hand's way in and the drag follow the scroll.
@@ -159,6 +181,7 @@ export default function ProblemStory({ sent, received, doodles = true, statText,
       story.style.setProperty('--float-a', float.along.toFixed(4));
       story.style.setProperty('--float-o', float.off.toFixed(4));
       story.style.setProperty('--drag-tilt', drag.tilt.toFixed(2));
+      (band ?? story).style.setProperty('--follow', followAt(t).toFixed(4));
       const aside = stepAside(t);
       story.style.setProperty('--aside-a', aside.along.toFixed(4));
       story.style.setProperty('--aside-o', aside.off.toFixed(4));
@@ -183,6 +206,7 @@ export default function ProblemStory({ sent, received, doodles = true, statText,
         // is in the window by scrolling the page back by as much as all that moved it.
         over = true;
         stop();
+        freeWave();
         const ground = pin.querySelector('.statlane__ground') ?? lane;
         const before = ground ? ground.getBoundingClientRect().top : 0;
         for (const name of ['--drag-a', '--drag-o', '--drag-tilt', '--float-a', '--float-o']) story.style.setProperty(name, '0');
@@ -197,6 +221,11 @@ export default function ProblemStory({ sent, received, doodles = true, statText,
       // loaded already past the story settles on the next frame.)
       if (first) { first = false; if (done) queue(); }
     };
+    // Until this first reading the stylesheet holds the edge at the window's top by itself (a page
+    // scrolled straight down before the script was up would otherwise lose it, and then have it
+    // jump back): from there it glides to where it is held, not jumps (data-wave-easing, a moment).
+    band?.setAttribute('data-wave-easing', '');
+    easing = setTimeout(() => band?.removeAttribute('data-wave-easing'), WAVE_EASE_MS);
     read();
     setReady(true);
     // Captured: on a phone the page scrolls inside an element, and that scroll does not bubble.
@@ -205,7 +234,7 @@ export default function ProblemStory({ sent, received, doodles = true, statText,
     window.addEventListener('touchstart', down, { passive: true, capture: true });
     window.addEventListener('touchend', up, { passive: true, capture: true });
     window.addEventListener('touchcancel', up, { passive: true, capture: true });
-    return () => { stop(); window.removeEventListener('pagehide', leave); };
+    return () => { stop(); freeWave(); window.removeEventListener('pagehide', leave); };
   }, []);
 
   return (

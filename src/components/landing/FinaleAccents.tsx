@@ -31,8 +31,10 @@ const PINK = '#ff7ea8';
 const BLUE = '#7fb1ff';
 const MAGENTA = '#f06af2';
 const COLOURS = [PINK, BLUE, MAGENTA];
-/** The finale is in this long after it is sent (the bubble's own move); everything starts from there. */
-const START = 600;
+/** When the orbit sets out, ms after the finale is sent; the pop's times count from it too. It
+    was 600, when the finale's bubble had finished coming in; 0.5 s earlier, so the celebration
+    starts as it comes in (Ethan, 2026-12-02). */
+export const START = 100;
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 /** A smooth path through points (Catmull-Rom, as cubic Béziers). */

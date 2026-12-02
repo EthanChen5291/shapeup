@@ -4,7 +4,7 @@ import { act, cleanup, render } from '@testing-library/react';
 
 import StatLane, { ENTER_TAIL, FACTS, SIGNS, captionSize, lettersOf } from './StatLane';
 import { LANDING_RUNNERS, LANE_GROUPS } from '@/data/landingRunners';
-import { AUTO_STEPS_PER_SECOND, AUTO_STRIDE, CROSS_STEPS, FIRST_PASSIVE_GROUP, GROUP_GAP, MEMBER_GAP, PASSIVE_GROUP_GAP, SETTLE_STEP, THIRD_WAIT, factBringer, factWipes, groupStart, walkerAt, wiperAt } from '@/lib/landing/doodleStory';
+import { AUTO_STEPS_PER_SECOND, AUTO_STRIDE, CROSS_STEPS, FIRST_PASSIVE_GROUP, GROUP_GAP, MEMBER_GAP, PASSIVE_GROUP_GAP, SETTLE_STEP, THIRD_WAIT, factBringer, factWipes, groupStart, walkerAt, wiperAt, setsOut } from '@/lib/landing/doodleStory';
 
 const motion = (reduced: boolean) => vi.stubGlobal('matchMedia', (q: string) => ({ matches: reduced && q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {} }));
 let queued: FrameRequestCallback[] = [];
@@ -27,11 +27,12 @@ const wipesOf = (c: HTMLElement) => [...c.querySelectorAll<HTMLElement>('.statla
 });
 const laneOf = (c: HTMLElement) => c.querySelector<HTMLElement>('.statlane')!;
 /** Every place in the lane's groups, in the order the lane draws them: which walker, and where in which group. */
-const SLOTS = LANE_GROUPS.flatMap((group, g) => group.map((who, member) => ({ who, g, member })));
+const SLOTS = LANE_GROUPS.flatMap((group, g) => group.map((who, member) => ({ who, g, member, size: group.length })));
 /** How many walk in each group, and the steps on which the last walker of group `g` (counted on and on) sets out, and has gone. */
 const SIZES = LANE_GROUPS.map((group) => group.length);
-const sets = (g: number) => groupStart(g) + (SIZES[g % SIZES.length] - 1) * MEMBER_GAP;
-const gone = (g: number) => sets(g) + CROSS_STEPS;
+// (Counted, not worked out: the second group sets out late and walks quicker: lib/doodleStory's SECOND_LATE.)
+const sets = (g: number) => { let s = groupStart(g); while (wiperAt(s + 1, g, SIZES[g % SIZES.length]) <= 0) s++; return s; };
+const gone = (g: number) => { let s = sets(g); while (wiperAt(s, g, SIZES[g % SIZES.length]) < 1) s++; return s; };
 /** What each fact's figure says, and whether anything in the lane counts up to it (nothing does: the first is plain text like the others). */
 const figures = (c: HTMLElement) => [...c.querySelectorAll('.statlane__fact .statlane__figure')].map((f) => f.textContent);
 const FIGURES = ['2/3', '6 week', '$56'];
@@ -201,9 +202,12 @@ describe('StatLane', () => {
     expect(fresh(1 + CROSS_STEPS / 2)[0]).toBeCloseTo(0.5, 9);
     expect(fresh(1 + CROSS_STEPS / 2).slice(1)).toEqual([null, null]); // only ever the first fact
     // After he has gone off the right edge it goes on for ENTER_TAIL of a crossing, counting past 1, then stops.
-    const past = 1 + CROSS_STEPS + Math.floor(CROSS_STEPS * ENTER_TAIL) - 1;
+    // (Unless the fact has been wiped away by then: the quicker second group wipes it before the
+    // tail is out, and the mark goes with it.)
+    const past = 1 + CROSS_STEPS + 5;
     expect(fresh(past)[0]).toBeGreaterThan(1);
     expect(fresh(past)[0]).toBeLessThan(1 + ENTER_TAIL);
+    expect(fresh(gone(1))).toEqual([null, null, null]);
     expect(fresh(1 + Math.ceil(CROSS_STEPS * (1 + ENTER_TAIL)))).toEqual([null, null, null]);
     // Never again: not when the first fact comes round a second time, nor with the lane on its own time.
     for (let step = 1 + Math.ceil(CROSS_STEPS * (1 + ENTER_TAIL)); step < 900; step += 7) expect(fresh(step, true), `step ${step}`).toEqual([null, null, null]);
@@ -262,7 +266,7 @@ describe('StatLane', () => {
 
     const pOf = (c: HTMLElement) => runnersOf(c).map((r) => Number(r.style.getPropertyValue('--p')));
     /** Where lib/doodleStory puts every place in the lane after `step` steps. */
-    const placed = (step: number) => SLOTS.map((slot) => walkerAt(step, slot.g, slot.member, LANE_GROUPS.length));
+    const placed = (step: number) => SLOTS.map((slot) => walkerAt(step, slot.g, slot.member, LANE_GROUPS.length, false, slot.size));
 
     it('before anyone is out: scroll mode, not keeping its own time, nobody out, no fact up (the first figure already reads 2/3, unseen)', () => {
       const { container } = render(<StatLane still={false} walk={0} />);
@@ -299,14 +303,14 @@ describe('StatLane', () => {
       }
     });
 
-    it('the second group is out later, while the client is still out: two side by side, the second a little behind the first', () => {
-      const { container, rerender } = render(<StatLane still={false} walk={groupStart(1) - 1} />);
+    it('the second group is out later (a second after its turn: SECOND_LATE), while the client is still out: two side by side, the second a little behind the first', () => {
+      const { container, rerender } = render(<StatLane still={false} walk={setsOut(1) - 1} />);
       const c = container as HTMLElement;
       expect(SLOTS.slice(0, 3).map((slot) => slot.g)).toEqual([0, 1, 1]);
       expect(outs(c).slice(0, 3)).toEqual(['true', 'false', 'false']);
-      rerender(<StatLane still={false} walk={groupStart(1) + 2} />);
+      rerender(<StatLane still={false} walk={setsOut(1) + 2} />);
       expect(outs(c).slice(0, 3)).toEqual(['true', 'true', 'false']); // his neighbour sets out a few steps after him
-      rerender(<StatLane still={false} walk={groupStart(1) + MEMBER_GAP + 2} />);
+      rerender(<StatLane still={false} walk={setsOut(1) + MEMBER_GAP + 2} />);
       expect(outs(c).slice(0, 3)).toEqual(['true', 'true', 'true']);
       const p = pOf(c);
       expect(p[0]).toBeGreaterThan(p[1]);
@@ -485,7 +489,7 @@ describe('StatLane', () => {
     beforeEach(() => { motion(false); });
     const pOf = (c: HTMLElement) => [...c.querySelectorAll<HTMLElement>('.runner')].map((r) => Number(r.style.getPropertyValue('--p')));
     /** (Left to itself the lane is `passive`: the groups closer, every second one bringing a fact.) */
-    const placed = (step: number) => SLOTS.map((slot) => walkerAt(step, slot.g, slot.member, LANE_GROUPS.length, true) ?? 0);
+    const placed = (step: number) => SLOTS.map((slot) => walkerAt(step, slot.g, slot.member, LANE_GROUPS.length, true, slot.size) ?? 0);
     const wipes = (step: number) => factWipes(step, SIZES, FACTS.length, true);
     /** Let the lane's clock tick `steps` times. */
     const tick = (steps: number) => act(() => { for (let i = 0; i < steps; i++) vi.advanceTimersToNextTimer(); });

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
-import { FINALE_LINES, FinaleBurst, LAP, LAP_LAG, ORBIT, POP, finaleCss, smooth, spiral } from './FinaleAccents';
+import { FINALE_LINES, FinaleBurst, LAP, LAP_LAG, ORBIT, POP, START, finaleCss, smooth, spiral } from './FinaleAccents';
 import { trimFrames, trimKeyframes } from '@/lib/landing/burstMotion';
 
 afterEach(cleanup);
@@ -78,6 +78,12 @@ describe('the finale\'s celebration: an orbit that leads into a pop', () => {
       expect(len(LAP * 0.5)).toBeLessThan(len(LAP * 0.15));
       expect(len(LAP * 0.5)).toBeLessThan(len(LAP * 0.92));
     });
+  });
+
+  it('sets the orbit out 100 ms after the finale is sent (half a second sooner than the 600 it was), the pop counting from it', () => {
+    expect(START).toBe(100);
+    for (const comet of ORBIT) expect(comet.at).toBe(START);
+    expect(finaleCss()).toContain(`linear ${START}ms backwards`);
   });
 
   it('brings every comet home on the same beat, swallowed by the dot (nothing of it left), and the pop goes off as they land', () => {
