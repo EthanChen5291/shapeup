@@ -5,7 +5,7 @@
 // it against THREE.Euler / THREE.Object3D directly.
 
 import * as THREE from 'three';
-import { DEFAULT_VIEWER_TRANSFORM } from '@/lib/splatMeta';
+import { DEFAULT_VIEWER_TRANSFORM } from '@/lib/splat/splatMeta';
 
 /** HairScene.tsx's DEFAULT_CAMERA_POS / fov / DEFAULT_ORBIT_TARGET (file-local constants there, lines 83–84 and the <Canvas camera>). */
 export const HAIRSCENE_CAMERA = { position: [0, 0, 7.8] as [number, number, number], fov: 45, target: [0, 0, 0] as [number, number, number] };

@@ -9,7 +9,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 MANIFEST = REPO / "src/data/prebakeCatalog.json"
-FILE_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")  # src/lib/prebakeKeys.ts FILE_RE (minus extension)
+FILE_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")  # src/lib/server/prebakeKeys.ts FILE_RE (minus extension)
 
 # key: (section, display name, blurb, prompt)
 MEN = {
@@ -94,7 +94,7 @@ BASE_COLOR_TEXT = {"male": "Natural dark brown.", "female": "Espresso dark brown
 GENDER_DIR = {"male": "men", "female": "women"}
 CUT_ID_PREFIX = {"male": "m-", "female": "f-"}  # keeps ids apart from the legacy hand-cut prebakes
 # FaceLift-native hair: placed straight into the head's object space (k = 1, no offsets,
-# opacity as reconstructed). See src/lib/splatMerge.ts.
+# opacity as reconstructed). See src/lib/splat/splatMerge.ts.
 # headAlpha 1.0: the wearer's buzz-cut base is NOT gained under catalog hair. With the hand-cut
 # default (1.5) the scalp out-blends the thin hair that lies flush on the temples, so the sides read
 # as stubble "floating" below the hair (2026-11-04, measured on two real heads).

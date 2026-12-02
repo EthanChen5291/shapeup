@@ -67,7 +67,7 @@ function fail(error: string): NormalizeResult {
  *
  * The threat here is a stored-XSS-shaped one: `javascript:` / `data:` /
  * `vbscript:` in an `href` executes when a visitor taps it. Note this is a
- * different question from src/lib/urlSafety.ts, which guards SSRF on URLs *we*
+ * different question from src/lib/server/urlSafety.ts, which guards SSRF on URLs *we*
  * fetch — these URLs are only ever followed by the visitor's own browser, so
  * private-host blocking isn't the point. We still reject localhost links, since
  * a barber card pointing at 127.0.0.1 is always a mistake.

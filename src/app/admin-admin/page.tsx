@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
-import PlyViewerModal from '@/components/PlyViewerModal';
+import PlyViewerModal from '@/components/scene/PlyViewerModal';
 
 interface FaceliftRow {
   id: string;

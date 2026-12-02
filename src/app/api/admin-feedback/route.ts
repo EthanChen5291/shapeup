@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { ConvexHttpClient } from 'convex/browser';
 import { api } from '@convex/_generated/api';
-import { requireAdmin } from '@/lib/serverAuth';
+import { requireAdmin } from '@/lib/server/serverAuth';
 
 export async function GET() {
   const authResult = await requireAdmin();

@@ -1,6 +1,6 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
-import { isAdminUserId } from './lib/adminAllowlist';
+import { isAdminUserId } from './lib/server/adminAllowlist';
 
 // Pages: /admin, /admin/feedback, /admin-admin … API: /api/admin-*
 const isAdminRoute = createRouteMatcher(['/admin(.*)', '/api/admin(.*)']);

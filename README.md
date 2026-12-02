@@ -73,7 +73,7 @@ We have uploaded this repository to share the process for anyone who isn't comfo
 
 ```sh
 npm install
-touch .env.local             # Clerk, Convex, S3, Stripe, Gemini keys and FACELIFT_URL
+cp .env.example .env.local   # then fill in the Clerk, Convex, S3, Stripe and worker values
 ```
 
 Convex functions live in `convex/`; read `convex/_generated/ai/guidelines.md` before editing them.
@@ -105,8 +105,9 @@ Current state on `main`: typecheck clean, 39 Vitest files with 313 tests passing
 | Path | Contents |
 |---|---|
 | `src/app/` | App Router pages: studio, dashboard, barber flow, pricing, admin, dev-only labs, API routes |
-| `src/components/` | Viewer, capture, try-on, booking, dialogs, with colocated tests |
-| `src/lib/`, `src/data/` | Splat fitting and merging, workers, i18n, catalog data |
+| `src/components/` | UI by area, tests colocated: `landing/` (public pages), `dashboard/` (capture, settings), `studio/` (editor, try-ons, build handoff), `barber/` (card, booking), `scene/` (3D viewer), `shared/` (app shell, sign-up, pricing, providers) |
+| `src/lib/` | Logic by area: `server/` (API-route-only: S3, auth, rate limits, reconstruction, hair edits), `splat/` (parsing, fitting, merging, workers), `studio/`, `landing/`, `barber/`, `analytics/`, `i18n/`; cross-cutting modules (site, theme, checkout) sit at the top |
+| `src/data/`, `src/hooks/` | Catalog data and presets; shared React hooks |
 | `convex/` | Backend functions, accounts, tokens, refunds |
 | `server/` | GPU workers: the primary reconstruction worker (`modal_facelift.py`) and the hand-run secondary one |
 | `scripts/` | Catalog prebake pipeline (`scripts/prebake-pipeline/`), prebake upload, media renders, upstream switcher, S3 CORS |

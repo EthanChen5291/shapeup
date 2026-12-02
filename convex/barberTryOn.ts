@@ -13,7 +13,7 @@
 // or a deployment with no RESEND_API_KEY, still receives every send.
 //
 // Trust model: every function here requires a signed-in visitor (the embedded
-// flow's first step is an inline sign-in — see src/components/BarberTryOn.tsx)
+// flow's first step is an inline sign-in — see src/components/barber/BarberTryOn.tsx)
 // — there is no anonymous path anywhere in the real generation pipeline
 // (/api/gemini-hair-edit, /api/facelift), so this doesn't weaken that.
 // ============================================================

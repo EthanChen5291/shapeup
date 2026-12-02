@@ -2,7 +2,7 @@
 // turn. scripts/turntable-gif.mjs drives the page frame by frame to make the README GIF and
 // the landing hero video.
 
-import { SPLAT_ROW } from '@/lib/splatMerge';
+import { SPLAT_ROW } from '@/lib/splat/splatMerge';
 
 export interface TurntableParams {
   base: string;   // buzz-cut try-on base .splat (same-origin)

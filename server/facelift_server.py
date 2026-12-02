@@ -13,7 +13,7 @@ route (src/app/api/facelift/route.ts) expects:
 The route decodes the PLY, converts PLY → splat, and uploads both (+ video) to
 S3. There is no job-poll/download protocol: the caller blocks on this one
 request, so this box and the primary GPU worker are drop-in interchangeable
-behind resolveFaceliftUpstreams() in src/lib/facelift.ts.
+behind resolveFaceliftUpstreams() in src/lib/server/facelift.ts.
 
 Setup: clone the reconstruction model repo, set up its conda env, install
 Flask into that env, set FACELIFT_DIR to point at the clone, run this file

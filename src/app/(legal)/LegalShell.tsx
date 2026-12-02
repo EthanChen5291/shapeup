@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Wordmark } from '@/components/Wordmark';
+import { Wordmark } from '@/components/shared/Wordmark';
 
 // The page every legal document is set on (and Delete my data): the landing page's paper and
 // type (legal.css beside this file; not main.landing itself, which is the landing's own scroll and

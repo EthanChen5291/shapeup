@@ -115,6 +115,6 @@ describe('the heavy display serif is fetched early only where a page opens on it
 
   it('the landing page does not', () => {
     expect(read('src/app/page.tsx')).not.toContain('preloadFraunces');
-    expect(read('src/components/LandingPage.tsx')).not.toContain('preloadFraunces');
+    expect(read('src/components/landing/LandingPage.tsx')).not.toContain('preloadFraunces');
   });
 });

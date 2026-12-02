@@ -10,37 +10,37 @@ import { Id } from '@convex/_generated/dataModel';
 import { BIOMETRIC_CONSENT_VERSION } from '@convex/lib/biometricConsent';
 import { useRouter } from 'next/navigation';
 import { HairParams, UserHeadProfile } from '@/types';
-import { ensureMeasurementSnapshot } from '@/lib/hairMeasurementSnapshot';
-import { buildCurrentProfilePayload } from '@/lib/llmPayload';
-import { track } from '@/lib/analytics';
+import { ensureMeasurementSnapshot } from '@/lib/studio/hairMeasurementSnapshot';
+import { buildCurrentProfilePayload } from '@/lib/studio/llmPayload';
+import { track } from '@/lib/analytics/analytics';
 import { startCheckout } from '@/lib/checkout';
-import { getVisitorId } from '@/lib/visitorId';
-import PhoneBonusBanner from '@/components/PhoneBonusBanner';
+import { getVisitorId } from '@/lib/analytics/visitorId';
+import PhoneBonusBanner from '@/components/dashboard/PhoneBonusBanner';
 import { FREE_MODE } from '@/lib/freeMode';
 import dynamic from 'next/dynamic';
-import { CHECK_META, CHECK_ORDER, type ChecksMap, type CheckKey } from '@/lib/scanChecks';
-import { BarberMascot, InlineWordmark, BouncyButton, ClockCounter } from '@/components/AppUI';
-import ConfettiBurst from '@/components/ConfettiBurst';
-import { useGhostHandoff } from '@/components/GhostHandoff';
-import { SearchFocusRing } from '@/components/SearchFocusRing';
+import { CHECK_META, CHECK_ORDER, type ChecksMap, type CheckKey } from '@/lib/studio/scanChecks';
+import { BarberMascot, InlineWordmark, BouncyButton, ClockCounter } from '@/components/shared/AppUI';
+import ConfettiBurst from '@/components/dashboard/ConfettiBurst';
+import { useGhostHandoff } from '@/components/studio/GhostHandoff';
+import { SearchFocusRing } from '@/components/dashboard/SearchFocusRing';
 import { useSettings, type Theme, type RenderQuality } from '@/contexts/SettingsContext';
-import { Segmented, SettingRow, type SegmentedOption } from '@/components/SettingsControls';
+import { Segmented, SettingRow, type SegmentedOption } from '@/components/dashboard/SettingsControls';
 import { useT } from '@/lib/i18n';
-import { displayName } from '@/lib/displayName';
-import { captureReferralFromUrl, clearPendingReferralCode, getPendingReferralCode } from '@/lib/referral';
+import { displayName } from '@/lib/studio/displayName';
+import { captureReferralFromUrl, clearPendingReferralCode, getPendingReferralCode } from '@/lib/analytics/referral';
 import { useIsMobile } from '@/hooks/useMediaQuery';
 import { useEscapeKey, useOutsidePointerDown } from '@/hooks/useDismiss';
 import { BUILD_BUSY_ERROR, userFacingError } from '@/lib/userFacingError';
-import { resolveBuildState } from '@/lib/buildState';
-import { warmSplat } from '@/lib/warmSplat';
-import { BuildSubtitle } from '@/components/BuildSubtitle';
+import { resolveBuildState } from '@/lib/studio/buildState';
+import { warmSplat } from '@/lib/splat/warmSplat';
+import { BuildSubtitle } from '@/components/studio/BuildSubtitle';
 
-const ScanCamera = dynamic(() => import('@/components/LiveScanCamera'), { ssr: false });
+const ScanCamera = dynamic(() => import('@/components/dashboard/LiveScanCamera'), { ssr: false });
 // Dialogs that only render once opened: fetched on first open, not with the dashboard.
-const PricingPopup = dynamic(() => import('@/components/PricingPopup').then(m => m.PricingPopup));
-const SignUpWidget = dynamic(() => import('@/components/SignUpWidget'));
-const BiometricConsentDialog = dynamic(() => import('@/components/BiometricConsentDialog'));
-const ImproveShapeUpDialog = dynamic(() => import('@/components/ImproveShapeUpDialog'));
+const PricingPopup = dynamic(() => import('@/components/shared/PricingPopup').then(m => m.PricingPopup));
+const SignUpWidget = dynamic(() => import('@/components/shared/SignUpWidget'));
+const BiometricConsentDialog = dynamic(() => import('@/components/dashboard/BiometricConsentDialog'));
+const ImproveShapeUpDialog = dynamic(() => import('@/components/dashboard/ImproveShapeUpDialog'));
 
 const MAX_PROJECTS_PER_USER = 5;
 // Phones: the "find a style" search has its own row. Same space above it (from
@@ -911,7 +911,7 @@ function ArtistSpinner() {
   );
 }
 
-// BuildSubtitle and BUILD_PHRASES are imported from @/components/BuildSubtitle
+// BuildSubtitle and BUILD_PHRASES are imported from @/components/studio/BuildSubtitle
 
 type ScanPhase = 'username' | 'camera' | 'verify' | 'main-selfie' | 'processing';
 
@@ -1538,7 +1538,7 @@ function warmStudio(router: ReturnType<typeof useRouter>, projectId: string) {
   router.prefetch(`/studio/${projectId}`);
   if (studioViewerWarmed) return;
   studioViewerWarmed = true;
-  void import('@/components/HairScene').catch(() => { studioViewerWarmed = false; });
+  void import('@/components/scene/HairScene').catch(() => { studioViewerWarmed = false; });
 }
 
 const HEAD_WARM_DWELL_MS = 150;

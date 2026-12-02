@@ -11,7 +11,7 @@ import { Canvas } from '@react-three/fiber';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useMemo, useState, type CSSProperties } from 'react';
 import * as THREE from 'three';
-import HairStrandMesh, { type PLYBBox } from '@/components/HairStrandMesh';
+import HairStrandMesh, { type PLYBBox } from '@/components/scene/HairStrandMesh';
 import { LAB_LAYERS, labParamsToSearch, parseLabParams, type LabParams } from './labParams';
 
 // Same head transform HairScene uses for every FaceLift .splat.

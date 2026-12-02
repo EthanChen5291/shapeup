@@ -1,5 +1,5 @@
 import { S3Client, GetObjectCommand } from '@aws-sdk/client-s3';
-import { requireAdmin } from '@/lib/serverAuth';
+import { requireAdmin } from '@/lib/server/serverAuth';
 
 const s3 = new S3Client({
   region: process.env.AWS_REGION!,

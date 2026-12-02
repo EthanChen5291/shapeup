@@ -30,7 +30,7 @@ colours per gender (outputs kept in `~/Documents/ShapeUp-prebake-runs/2026-11-02
    flat crown. `catalog.FIT` carries the house models' crown heights (`python fit.py
    <house_male_buzz.npz> <house_female_buzz.npz>`, re-measure if the house heads change) and
    the app scales each cut vertically about the eye line to the wearer's crown
-   (`src/lib/splatFit.ts`, same estimator). Object space is x right, y back, **z up**.
+   (`src/lib/splat/splatFit.ts`, same estimator). Object space is x right, y back, **z up**.
 5. **Review** (`review_modal.py`, optional): renders each prebake on the house buzz-cut
    heads and writes contact sheets. Look at them before uploading.
 

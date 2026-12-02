@@ -21,10 +21,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ConvexHttpClient } from 'convex/browser';
 import { api } from '@convex/_generated/api';
-import { getConvexToken, requireSignedIn } from '@/lib/serverAuth';
-import { isSafeRemoteUrl } from '@/lib/urlSafety';
-import { getSignedDownloadUrl } from '@/lib/s3';
-import { KEY_REDIRECT_MAX_AGE_S } from '@/lib/splatRedirectCache';
+import { getConvexToken, requireSignedIn } from '@/lib/server/serverAuth';
+import { isSafeRemoteUrl } from '@/lib/server/urlSafety';
+import { getSignedDownloadUrl } from '@/lib/server/s3';
+import { KEY_REDIRECT_MAX_AGE_S } from '@/lib/server/splatRedirectCache';
 
 const KEY_ALLOWED_PREFIXES = ['facelifts/'];
 

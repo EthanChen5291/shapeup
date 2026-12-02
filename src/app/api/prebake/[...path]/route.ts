@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getSignedDownloadUrl } from '@/lib/s3';
-import { PREBAKE_CACHE_MAX_AGE_S, prebakeKeyFromSegments } from '@/lib/prebakeKeys';
+import { getSignedDownloadUrl } from '@/lib/server/s3';
+import { PREBAKE_CACHE_MAX_AGE_S, prebakeKeyFromSegments } from '@/lib/server/prebakeKeys';
 
 // /prebake/<gender>/<file>.splat is rewritten here when no public/ copy exists
 // (i.e. in deploys). Prebakes are free, non-personal try-on assets, so no auth;

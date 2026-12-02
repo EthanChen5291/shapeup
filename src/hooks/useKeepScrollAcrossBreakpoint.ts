@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { MOBILE_BREAKPOINT } from '@/hooks/useMediaQuery';
-import { pageScroller } from '@/lib/glideTo';
+import { pageScroller } from '@/lib/landing/glideTo';
 
 /** How far down the page the window is, 0 to 1 (whichever of the window and the body scrolls). */
 function scrolledShare(): number {

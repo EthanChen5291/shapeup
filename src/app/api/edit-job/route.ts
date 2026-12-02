@@ -26,23 +26,23 @@ import { NextRequest, NextResponse, after } from 'next/server';
 import { ConvexHttpClient } from 'convex/browser';
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
-import { RATE_LIMITS, getClientIp, hashIdentifier } from '@/lib/rateLimit';
-import { enforceDurableRateLimits } from '@/lib/durableRateLimit';
-import { requireSignedIn } from '@/lib/serverAuth';
-import { isSafeImageSource } from '@/lib/urlSafety';
-import { parseImageDataUrl } from '@/lib/imageDataUrl';
-import { logEvent } from '@/lib/log';
-import { traced } from '@/lib/trace';
-import { isFaceliftConfigured } from '@/lib/facelift';
+import { RATE_LIMITS, getClientIp, hashIdentifier } from '@/lib/server/rateLimit';
+import { enforceDurableRateLimits } from '@/lib/server/durableRateLimit';
+import { requireSignedIn } from '@/lib/server/serverAuth';
+import { isSafeImageSource } from '@/lib/server/urlSafety';
+import { parseImageDataUrl } from '@/lib/server/imageDataUrl';
+import { logEvent } from '@/lib/server/log';
+import { traced } from '@/lib/server/trace';
+import { isFaceliftConfigured } from '@/lib/server/facelift';
 import { FREE_MODE } from '@/lib/freeMode';
 import { EDIT_FAILED_ERROR } from '@/lib/userFacingError';
 import {
   BUILDER_BUSY, MAX_FACELIFT_IMAGE_BYTES, UPSTREAM_BUDGET_MS,
   cancelSupersededJob, finishAsyncBuild, holdGeneration, refreshConvexAuth, wakeTopWorker,
-} from '@/lib/faceliftWork';
+} from '@/lib/server/faceliftWork';
 import {
   MAX_PROMPT_LENGTH, SAFETY_BLOCKED_ERROR, generateHairEdit, loadSourceImage, prepareHairReference, uploadEditImage,
-} from '@/lib/hairEdit';
+} from '@/lib/server/hairEdit';
 
 /** Everything after the 202, inside maxDuration with headroom for the final Convex writes. */
 const EDIT_JOB_BUDGET_MS = 270_000;

@@ -2,9 +2,9 @@ import { NextResponse } from 'next/server';
 import { clerkClient } from '@clerk/nextjs/server';
 import { ConvexHttpClient } from 'convex/browser';
 import { api } from '@convex/_generated/api';
-import { requireSignedIn } from '@/lib/serverAuth';
-import { deleteManyFromS3 } from '@/lib/s3';
-import { hashIdentifier } from '@/lib/rateLimit';
+import { requireSignedIn } from '@/lib/server/serverAuth';
+import { deleteManyFromS3 } from '@/lib/server/s3';
+import { hashIdentifier } from '@/lib/server/rateLimit';
 
 // Upper bound on deletion rounds (each covers up to 100 rows per table), so a
 // runaway loop can't hold the function open.

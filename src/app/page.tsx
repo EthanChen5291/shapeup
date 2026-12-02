@@ -5,9 +5,9 @@ import { useUser } from '@clerk/nextjs';
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '@convex/_generated/api';
 import { useRouter } from 'next/navigation';
-import { WaitlistPage } from '@/components/WaitlistPage';
-import LandingPage from '@/components/LandingPage';
-import { captureReferralFromUrl, clearPendingReferralCode, getPendingReferralCode } from '@/lib/referral';
+import { WaitlistPage } from '@/components/landing/WaitlistPage';
+import LandingPage from '@/components/landing/LandingPage';
+import { captureReferralFromUrl, clearPendingReferralCode, getPendingReferralCode } from '@/lib/analytics/referral';
 
 export default function Home() {
   const { isSignedIn } = useUser();

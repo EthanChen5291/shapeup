@@ -10,7 +10,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ConvexHttpClient } from 'convex/browser';
 import { api } from '@convex/_generated/api';
-import BarberCard, { type BarberCardData } from '@/components/BarberCard';
+import BarberCard, { type BarberCardData } from '@/components/barber/BarberCard';
 
 export const dynamic = 'force-dynamic';
 

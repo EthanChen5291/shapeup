@@ -2,8 +2,8 @@
 import { NextResponse } from 'next/server';
 import { ConvexHttpClient } from 'convex/browser';
 import { api } from '@convex/_generated/api';
-import { requireAdmin } from '@/lib/serverAuth';
-import { getSignedDownloadUrl } from '@/lib/s3';
+import { requireAdmin } from '@/lib/server/serverAuth';
+import { getSignedDownloadUrl } from '@/lib/server/s3';
 
 export async function GET() {
   const authResult = await requireAdmin();

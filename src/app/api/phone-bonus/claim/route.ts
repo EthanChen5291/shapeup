@@ -12,8 +12,8 @@ import { clerkClient } from '@clerk/nextjs/server';
 import { ConvexError } from 'convex/values';
 import { ConvexHttpClient } from 'convex/browser';
 import { api } from '@convex/_generated/api';
-import { requireSignedIn } from '@/lib/serverAuth';
-import { hashIdentifier } from '@/lib/rateLimit';
+import { requireSignedIn } from '@/lib/server/serverAuth';
+import { hashIdentifier } from '@/lib/server/rateLimit';
 
 export async function POST() {
   const authResult = await requireSignedIn();

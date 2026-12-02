@@ -9,7 +9,7 @@
 // same slot grid the server validates against — the server is the authority,
 // the client is a preview of it.
 //
-// Defined server-side and re-exported to the app via src/lib/bookingSlots.ts,
+// Defined server-side and re-exported to the app via src/lib/barber/bookingSlots.ts,
 // the same arrangement as convex/lib/barberLinks.ts.
 // ============================================================
 

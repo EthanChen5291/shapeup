@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { useUser } from '@clerk/nextjs';
 import { useRouter } from 'next/navigation';
-import SignUpWidget from '@/components/SignUpWidget';
+import SignUpWidget from '@/components/shared/SignUpWidget';
 import { useT } from '@/lib/i18n';
 
 export default function SignUpPage() {

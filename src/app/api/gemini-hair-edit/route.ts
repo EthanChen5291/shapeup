@@ -33,13 +33,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ConvexHttpClient } from 'convex/browser';
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
-import { isSafeImageSource } from '@/lib/urlSafety';
-import { RATE_LIMITS, getClientIp, hashIdentifier } from '@/lib/rateLimit';
-import { enforceDurableRateLimits } from '@/lib/durableRateLimit';
-import { requireSignedIn, type ClerkSession } from '@/lib/serverAuth';
+import { isSafeImageSource } from '@/lib/server/urlSafety';
+import { RATE_LIMITS, getClientIp, hashIdentifier } from '@/lib/server/rateLimit';
+import { enforceDurableRateLimits } from '@/lib/server/durableRateLimit';
+import { requireSignedIn, type ClerkSession } from '@/lib/server/serverAuth';
 import {
   MAX_PROMPT_LENGTH, generateHairEdit, loadSourceImage, prepareHairReference, uploadEditImage,
-} from '@/lib/hairEdit';
+} from '@/lib/server/hairEdit';
 
 /**
  * Save the edited image to S3 and link it to the project (lastEditImageS3Key),

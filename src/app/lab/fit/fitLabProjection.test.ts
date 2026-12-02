@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { hairlineFit } from '@/lib/splatFit';
-import { mergeSplatBuffersWith, SPLAT_ROW } from '@/lib/splatMerge';
+import { hairlineFit } from '@/lib/splat/splatFit';
+import { mergeSplatBuffersWith, SPLAT_ROW } from '@/lib/splat/splatMerge';
 import { bandFor, makeMapper, rowXYZ, samplePoints, spreadPick, VIEWS } from './fitLabProjection';
 
 function splat(rows: Array<{ x?: number; y?: number; z: number; a?: number }>): ArrayBuffer {

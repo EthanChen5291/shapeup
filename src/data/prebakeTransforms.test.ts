@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PREBAKE_DEFAULT_TRANSFORM } from '@/lib/splatMerge';
+import { PREBAKE_DEFAULT_TRANSFORM } from '@/lib/splat/splatMerge';
 import { PRESET_CATEGORIES } from '@/data/hairPresets';
 import { PREBAKE_CUT_TRANSFORMS, resolvePrebakeTransform, samePrebakeTransform } from './prebakeTransforms';
 

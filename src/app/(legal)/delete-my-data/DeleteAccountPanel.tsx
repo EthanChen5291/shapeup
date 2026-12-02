@@ -2,7 +2,7 @@
 
 import { useUser } from '@clerk/nextjs';
 import { useState } from 'react';
-import SignUpWidget from '@/components/SignUpWidget';
+import SignUpWidget from '@/components/shared/SignUpWidget';
 
 export function DeleteAccountPanel() {
   const { isSignedIn } = useUser();

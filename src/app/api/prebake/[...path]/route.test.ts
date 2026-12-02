@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { NextRequest } from 'next/server';
-import { PREBAKE_CACHE_MAX_AGE_S, prebakeKeyFromSegments } from '@/lib/prebakeKeys';
+import { PREBAKE_CACHE_MAX_AGE_S, prebakeKeyFromSegments } from '@/lib/server/prebakeKeys';
 
 const getSignedDownloadUrl = vi.fn(async (key: string) => `https://bucket.s3.example/${key}?sig=1`);
 
 beforeEach(() => {
   vi.resetModules();
   getSignedDownloadUrl.mockClear();
-  vi.doMock('@/lib/s3', () => ({ getSignedDownloadUrl }));
+  vi.doMock('@/lib/server/s3', () => ({ getSignedDownloadUrl }));
 });
 
 const call = async (path: string[]) => {

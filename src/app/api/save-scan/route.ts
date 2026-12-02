@@ -2,11 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { randomUUID } from 'crypto';
 import { ConvexHttpClient } from 'convex/browser';
 import { api } from '@convex/_generated/api';
-import { uploadToS3, getSignedDownloadUrl } from '@/lib/s3';
-import { requireSignedIn } from '@/lib/serverAuth';
-import { RATE_LIMITS, getClientIp, hashIdentifier } from '@/lib/rateLimit';
-import { enforceDurableRateLimits } from '@/lib/durableRateLimit';
-import { parseImageDataUrl } from '@/lib/imageDataUrl';
+import { uploadToS3, getSignedDownloadUrl } from '@/lib/server/s3';
+import { requireSignedIn } from '@/lib/server/serverAuth';
+import { RATE_LIMITS, getClientIp, hashIdentifier } from '@/lib/server/rateLimit';
+import { enforceDurableRateLimits } from '@/lib/server/durableRateLimit';
+import { parseImageDataUrl } from '@/lib/server/imageDataUrl';
 
 const MAX_SCAN_IMAGE_BYTES = 6 * 1024 * 1024;
 

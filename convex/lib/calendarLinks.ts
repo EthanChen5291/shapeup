@@ -6,7 +6,7 @@
 // file — no Google Cloud app, no tokens to store, works from an email.
 // Pure string-building so it's unit-testable; convex/barberBooking.ts and the
 // client success screen both consume it (re-exported via
-// src/lib/calendarLinks.ts).
+// src/lib/barber/calendarLinks.ts).
 // ============================================================
 
 export interface CalendarEvent {

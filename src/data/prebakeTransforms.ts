@@ -10,7 +10,7 @@
 // and bake the agreed values here so every user gets them without a lookup.
 // Keys are cut ids (hairPresets.ts); a variant id key overrides its cut.
 
-import { PREBAKE_DEFAULT_TRANSFORM, type PrebakeTransform } from '@/lib/splatMerge';
+import { PREBAKE_DEFAULT_TRANSFORM, type PrebakeTransform } from '@/lib/splat/splatMerge';
 import { CATALOG_CUT_IDS, CATALOG_PREBAKE_TRANSFORM } from '@/data/hairPresets';
 
 export const PREBAKE_CUT_TRANSFORMS: Record<string, Partial<PrebakeTransform>> = {

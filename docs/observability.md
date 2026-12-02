@@ -7,7 +7,7 @@ Three pieces, all inert until their keys are set.
 - **Next.js server:** `src/instrumentation.ts` starts Sentry when `SENTRY_DSN` is set and reports errors thrown from routes, server components and middleware (`onRequestError`).
 - **Browser:** `src/instrumentation-client.ts` starts it when `NEXT_PUBLIC_SENTRY_DSN` is set.
 - **GPU worker:** `server/modal_facelift.py` (`init_sentry`) starts it when `SENTRY_DSN` is in the container's environment; FastAPI 5xx responses are reported, tagged `job_id`.
-- **Privacy:** no session replay; tracing on the server and worker only (the browser sends errors only). Request bodies (the selfie), cookies, headers, query strings and user info are never sent: `src/lib/sentryPrivacy.ts` for Next.js, `send_default_pii=False` + `max_request_body_size="never"` for Python.
+- **Privacy:** no session replay; tracing on the server and worker only (the browser sends errors only). Request bodies (the selfie), cookies, headers, query strings and user info are never sent: `src/lib/analytics/sentryPrivacy.ts` for Next.js, `send_default_pii=False` + `max_request_body_size="never"` for Python.
 
 Setup:
 1. Create a Sentry project (platform: Next.js) and copy its DSN.
@@ -22,11 +22,11 @@ Every lifecycle event is one JSON line with a `jobId` / `job_id`:
 
 | Source | `svc` | Events |
 |---|---|---|
-| Vercel route (`src/lib/log.ts`) | `vercel` | `build.accepted`, `upstream.attempt` (ms, ok, reason), `build.done` (ms, gpuS), `build.failed`, `build.crashed`, `hold.*_failed` |
+| Vercel route (`src/lib/server/log.ts`) | `vercel` | `build.accepted`, `upstream.attempt` (ms, ok, reason), `build.done` (ms, gpuS), `build.failed`, `build.crashed`, `hold.*_failed` |
 | Worker (`log_event`) | `worker` | `job.started`, `job.done` (elapsed_s, gaussians, splat_bytes), `job.failed`, `job.cancelled` |
 | Convex | `convex` | `hold.settled` (outcome, reason, ms), `build.health` (hourly), `alert` |
 
-Once Sentry is on, the Vercel and worker events are also sent as **Sentry structured logs** (`Sentry.logger` in `src/lib/log.ts`; `enable_logs=True` + `sentry_sdk.logger` in the worker), so Sentry → Explore → Logs, filtered on `jobId:J1` or `job_id:J1`, shows both sides of a build in one place with no log drain. `logEvent(..., { level: 'error' })` is additionally reported as a Sentry error tagged `job_id`.
+Once Sentry is on, the Vercel and worker events are also sent as **Sentry structured logs** (`Sentry.logger` in `src/lib/server/log.ts`; `enable_logs=True` + `sentry_sdk.logger` in the worker), so Sentry → Explore → Logs, filtered on `jobId:J1` or `job_id:J1`, shows both sides of a build in one place with no log drain. `logEvent(..., { level: 'error' })` is additionally reported as a Sentry error tagged `job_id`.
 
 Convex lines stay in the Convex dashboard: the Convex runtime has no Sentry SDK, and its own log streaming is a Convex Pro feature. Sentry's free Developer plan includes 5 GB of logs a month (about 3 KB per build here) but only one user.
 
@@ -42,7 +42,7 @@ Setup: create a Discord webhook in an ops channel, then `npx convex env set BUIL
 
 ## 4. Tracing (one build = one trace)
 
-- **Vercel:** `tracesSampleRate: 1` and `tracePropagationTargets` (`src/lib/sentryTracing.ts`: `*.modal.run` only) in `src/instrumentation.ts`. Sentry auto-traces each request and every outgoing `fetch`. The work inside `after()` runs in its own span (`traced('facelift.build', …)` in `src/lib/trace.ts`), because the request's span has already ended by then.
+- **Vercel:** `tracesSampleRate: 1` and `tracePropagationTargets` (`src/lib/analytics/sentryTracing.ts`: `*.modal.run` only) in `src/instrumentation.ts`. Sentry auto-traces each request and every outgoing `fetch`. The work inside `after()` runs in its own span (`traced('facelift.build', …)` in `src/lib/server/trace.ts`), because the request's span has already ended by then.
 - **Propagation:** the fetch to the worker carries `sentry-trace: <trace id>-<span id>-<sampled>` and `baggage` (verified locally; S3/Convex/Clerk URLs get neither).
 - **Worker:** `traces_sample_rate=1.0`; Sentry's FastAPI integration continues the trace from those headers, and `record_stage_spans` adds one span per stage (`prepare`, `gpu_queue`, `identity_check`, `inference`, `convert`, `upload`) from the timings the worker already measures.
 - **Where to look:** sentry.io → Explore → Traces, or open any issue/log with a trace id. Live after the next Vercel deploy and `modal deploy server/modal_facelift.py`.

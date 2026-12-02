@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ConvexHttpClient } from 'convex/browser';
 import { api } from '@convex/_generated/api';
-import { getSignedDownloadUrl } from '@/lib/s3';
-import { getConvexToken, requireSignedIn } from '@/lib/serverAuth';
+import { getSignedDownloadUrl } from '@/lib/server/s3';
+import { getConvexToken, requireSignedIn } from '@/lib/server/serverAuth';
 
 // Only these S3 key prefixes can be served through this route.
 const ALLOWED_PREFIXES = ['thumbnails/', 'pictures/', 'edit-images/'];

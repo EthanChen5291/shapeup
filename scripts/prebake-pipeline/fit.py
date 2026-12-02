@@ -5,12 +5,12 @@ the house model. FaceLift normalises on the face, not the skull, and skull heigh
 eye line varies by ~0.25 between people (house male 0.64, a flat-crowned tester 0.57, a tall
 one 0.76). Hair built on the house male therefore hovers over a lower crown and is swallowed
 by a taller one. The app scales each cut vertically about the eye line (z = ANCHOR_Z) so the
-house crown lands on the wearer's crown (src/lib/splatFit.ts); the house crowns measured here
+house crown lands on the wearer's crown (src/lib/splat/splatFit.ts); the house crowns measured here
 are baked into the catalog manifest (catalog.FIT).
 
     python fit.py <house_male_buzz.npz> <house_female_buzz.npz>
 
-crown_z must stay identical to crownZ in src/lib/splatFit.ts.
+crown_z must stay identical to crownZ in src/lib/splat/splatFit.ts.
 """
 import sys
 
@@ -56,7 +56,7 @@ def fit_scale(wearer_crown: float, house_crown: float, anchor: float = ANCHOR_Z)
 
 # ---------------------------------------------------------------------------
 # Hairline: where the buzz-cut head's front surface turns from forehead colour to stubble
-# colour. Mirrors hairlineZ in src/lib/splatFit.ts (same constants; keep them identical).
+# colour. Mirrors hairlineZ in src/lib/splat/splatFit.ts (same constants; keep them identical).
 #
 # Per x column the rows are binned in z; each bin's colour is the per-channel median RGB of
 # its front-most rows. The forehead colour is the lowest run of SKIN_REF_BINS consecutive
@@ -160,7 +160,7 @@ def hairline_z(xyz: np.ndarray, rgb: np.ndarray, opacity: np.ndarray, crown: flo
 
 
 # ---------------------------------------------------------------------------
-# Head width, depth and centre at the temple band (mirrors lib/splatFit.ts headWidthX /
+# Head width, depth and centre at the temple band (mirrors lib/splat/splatFit.ts headWidthX /
 # headDepthY / headCenterX). The app scales a cut's x by wearer_width / house_width and its
 # y by wearer_depth / house_depth (each clamped to 0.85–1.2) and shifts it by the centre
 # difference, so these three numbers go into catalog.FIT per gender.

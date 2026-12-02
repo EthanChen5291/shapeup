@@ -13,10 +13,10 @@
 // (a wake costs a cold start, so it can't be anonymous) and rate-limits.
 
 import { NextRequest, NextResponse } from 'next/server';
-import { RATE_LIMITS, getClientIp, hashIdentifier } from '@/lib/rateLimit';
-import { enforceDurableRateLimits } from '@/lib/durableRateLimit';
-import { requireSignedIn } from '@/lib/serverAuth';
-import { wakeTopWorker } from '@/lib/faceliftWork';
+import { RATE_LIMITS, getClientIp, hashIdentifier } from '@/lib/server/rateLimit';
+import { enforceDurableRateLimits } from '@/lib/server/durableRateLimit';
+import { requireSignedIn } from '@/lib/server/serverAuth';
+import { wakeTopWorker } from '@/lib/server/faceliftWork';
 
 export async function POST(req: NextRequest) {
   const authResult = await requireSignedIn();

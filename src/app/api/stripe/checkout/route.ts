@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import Stripe from 'stripe';
-import { requireSignedIn } from '@/lib/serverAuth';
+import { requireSignedIn } from '@/lib/server/serverAuth';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 

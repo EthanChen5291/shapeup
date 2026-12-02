@@ -3,8 +3,8 @@
 // per-step option sets, the primer's ruler arithmetic, the stand-in head reshape, and the
 // object → three.js coordinate mapping.
 
-import type { ZFit } from '@/lib/splatFit';
-import { SPLAT_ROW, type MergeOptions } from '@/lib/splatMerge';
+import type { ZFit } from '@/lib/splat/splatFit';
+import { SPLAT_ROW, type MergeOptions } from '@/lib/splat/splatMerge';
 
 /** z′ = P + (z − P) × s: scaling about a pivot. The point at P does not move. */
 export const scaleAbout = (z: number, P: number, s: number) => P + (z - P) * s;

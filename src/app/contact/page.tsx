@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import ContactPage from '@/components/ContactPage';
+import ContactPage from '@/components/landing/ContactPage';
 
 export const metadata: Metadata = {
   title: 'Contact us | ShapeUp',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { hairlineFit } from '@/lib/splatFit';
-import { mergeSplatBuffersWith, SPLAT_ROW, type MergeOptions } from '@/lib/splatMerge';
+import { hairlineFit } from '@/lib/splat/splatFit';
+import { mergeSplatBuffersWith, SPLAT_ROW, type MergeOptions } from '@/lib/splat/splatMerge';
 import { bandOf, countMoved, easeInOut, objToThree, pickSample, reshapeHeadZ, rowColors, rowsToThree, ruler, scaleAbout, stepMovesRow, stepOpts, twoBandZ } from './animMath';
 
 const HOUSE = { anchorZ: 0, crownZ: 0.638, hairlineZ: 0.35 };

@@ -28,7 +28,7 @@ def env():
 
 def production_prompt(client_request: str) -> str:
     """The exact barber prompt the edit routes send (no reference image, no geometry)."""
-    src = (REPO / "src/lib/hairEdit.ts").read_text(errors="replace")
+    src = (REPO / "src/lib/server/hairEdit.ts").read_text(errors="replace")
     body = src[src.index("return `ROLE", src.index("function buildEditPrompt")) + len("return `"):]
     body = body[: body.index("`;\n}")]
     t0 = body.index("${hasReference ? `")
@@ -40,7 +40,7 @@ def production_prompt(client_request: str) -> str:
 
 def buzz_prompt() -> str:
     """QuickTryOns' BUZZ_PROMPT, read from source (the try-on base users get)."""
-    src = (REPO / "src/components/QuickTryOns.tsx").read_text()
+    src = (REPO / "src/components/studio/QuickTryOns.tsx").read_text()
     start = src.index("const BUZZ_PROMPT")
     return "".join(re.findall(r"'([^']*)'", src[start:src.index(";", start)]))
 

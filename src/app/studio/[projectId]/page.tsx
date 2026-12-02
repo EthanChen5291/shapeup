@@ -1,49 +1,49 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { parseSplatMeta, type SplatMeta } from '@/lib/splatMeta';
+import { parseSplatMeta, type SplatMeta } from '@/lib/splat/splatMeta';
 import { useUser } from '@clerk/nextjs';
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '@convex/_generated/api';
 import { Id } from '@convex/_generated/dataModel';
 import { useRouter, useParams } from 'next/navigation';
 import { HairMeasurementBBox, HairParams, UserHeadProfile } from '@/types';
-import { buildHairMeasurementSnapshot } from '@/lib/hairMeasurementSnapshot';
-import { verticalSwipe } from '@/lib/swipeGesture';
-import { buildCurrentProfilePayload } from '@/lib/llmPayload';
-import { track } from '@/lib/analytics';
+import { buildHairMeasurementSnapshot } from '@/lib/studio/hairMeasurementSnapshot';
+import { verticalSwipe } from '@/lib/studio/swipeGesture';
+import { buildCurrentProfilePayload } from '@/lib/studio/llmPayload';
+import { track } from '@/lib/analytics/analytics';
 import { mockUserHeadProfile } from '@/data/mockProfile';
 import { useDemoFacelift } from '@/hooks/useDemoFacelift';
-import { resolveBuildState, STALE_BUILD_ERROR } from '@/lib/buildState';
-import { BuildGhost } from '@/components/BuildGhost';
-import { revealEase } from '@/lib/splatReveal';
-import EditPanel from '@/components/EditPanel';
-import CaptureGlyph from '@/components/CaptureGlyph';
-import { QuickTryOnsColors, QuickTryOnsPanel, QuickTryOnsToggle, useQuickTryOns, type TryOnView } from '@/components/QuickTryOns';
-import BarberVideoCard from '@/components/BarberVideoCard';
+import { resolveBuildState, STALE_BUILD_ERROR } from '@/lib/studio/buildState';
+import { BuildGhost } from '@/components/studio/BuildGhost';
+import { revealEase } from '@/lib/splat/splatReveal';
+import EditPanel from '@/components/studio/EditPanel';
+import CaptureGlyph from '@/components/studio/CaptureGlyph';
+import { QuickTryOnsColors, QuickTryOnsPanel, QuickTryOnsToggle, useQuickTryOns, type TryOnView } from '@/components/studio/QuickTryOns';
+import BarberVideoCard from '@/components/studio/BarberVideoCard';
 import { useDragSize } from '@/hooks/useDragSize';
-import { STUDIO_SIDEBAR, STUDIO_TOP_PAD_CSS, studioTopPad } from '@/lib/studioLayout';
-import ProjectNameEditor from '@/components/ProjectNameEditor';
-import FeedbackToast from '@/components/FeedbackToast';
-import RefundRequestDialog from '@/components/RefundRequestDialog';
+import { STUDIO_SIDEBAR, STUDIO_TOP_PAD_CSS, studioTopPad } from '@/lib/studio/studioLayout';
+import ProjectNameEditor from '@/components/studio/ProjectNameEditor';
+import FeedbackToast from '@/components/studio/FeedbackToast';
+import RefundRequestDialog from '@/components/studio/RefundRequestDialog';
 import { useFeedbackPrompt } from '@/hooks/useFeedbackPrompt';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
-import { BarberMascot, LogoHomeLink, BouncyButton, ClockCounter, AddTokensButton } from '@/components/AppUI';
-import { PricingPopup } from '@/components/PricingPopup';
+import { BarberMascot, LogoHomeLink, BouncyButton, ClockCounter, AddTokensButton } from '@/components/shared/AppUI';
+import { PricingPopup } from '@/components/shared/PricingPopup';
 import { FREE_MODE } from '@/lib/freeMode';
 import { useSearchParams } from 'next/navigation';
-import { useGhostHandoff } from '@/components/GhostHandoff';
-import { EditPanelSkeleton } from '@/components/EditPanelSkeleton';
-import { stageArrive } from '@/lib/toolboxArrive';
+import { useGhostHandoff } from '@/components/studio/GhostHandoff';
+import { EditPanelSkeleton } from '@/components/studio/EditPanelSkeleton';
+import { stageArrive } from '@/lib/studio/toolboxArrive';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useIsMobile, useMediaQuery } from '@/hooks/useMediaQuery';
-import { MOBILE_SHORT_POLAROID_CSS, MOBILE_SHORT_REGION_CSS, MOBILE_TRYON_PANEL_H, SHORT_SCREEN_QUERY } from '@/lib/studioLayout';
+import { MOBILE_SHORT_POLAROID_CSS, MOBILE_SHORT_REGION_CSS, MOBILE_TRYON_PANEL_H, SHORT_SCREEN_QUERY } from '@/lib/studio/studioLayout';
 import { useT } from '@/lib/i18n';
-import { isLegacyThumbnailKey } from '@/lib/thumbnailFrame';
+import { isLegacyThumbnailKey } from '@/lib/splat/thumbnailFrame';
 
-const HairScene = dynamic(() => import('@/components/HairScene'), { ssr: false });
-const HairRecommendationsBar = dynamic(() => import('@/components/HairRecommendationsBar'), { ssr: false });
+const HairScene = dynamic(() => import('@/components/scene/HairScene'), { ssr: false });
+const HairRecommendationsBar = dynamic(() => import('@/components/studio/HairRecommendationsBar'), { ssr: false });
 
 type RawHairBBox = Omit<HairMeasurementBBox, 'width' | 'height' | 'depth'>;
 
@@ -658,7 +658,7 @@ export default function StudioPage() {
         reader.onerror = reject;
         reader.readAsDataURL(blob);
       });
-      const { getVisitorId } = await import('@/lib/visitorId');
+      const { getVisitorId } = await import('@/lib/analytics/visitorId');
       const fingerprint = await getVisitorId();
       const res = await fetch('/api/facelift', {
         method: 'POST',

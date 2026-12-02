@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { startCheckout } from '@/lib/checkout';
 import { useT } from '@/lib/i18n';
 import { FREE_MODE } from '@/lib/freeMode';
-import { Wordmark } from '@/components/Wordmark';
+import { Wordmark } from '@/components/shared/Wordmark';
 
 /* ── Brand logo mark (self-contained, no shared import) ── */
 function ScissorsMark({ size = 28 }: { color?: string; size?: number }) {

@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 
-const PlyViewerModal = dynamic(() => import('@/components/PlyViewerModal'), { ssr: false });
+const PlyViewerModal = dynamic(() => import('@/components/scene/PlyViewerModal'), { ssr: false });
 
 interface RefundRow {
   id: string;

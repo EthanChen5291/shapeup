@@ -209,7 +209,7 @@ class CrownFit(unittest.TestCase):
 
 
 def buzz_front(hairline, skin, stubble, bald=False):
-    """A buzz-cut front over the three sample columns (mirrors buzzFront in src/lib/splatFit.test.ts):
+    """A buzz-cut front over the three sample columns (mirrors buzzFront in src/lib/splat/splatFit.test.ts):
     skin-coloured rows on the face plane (y < 0) below `hairline`, stubble-coloured above it, plus a
     dark back of the head (y > 0) that must be ignored. Colours are RGB in 0-1."""
     rng = np.random.default_rng(7)

@@ -6,8 +6,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ConvexHttpClient } from 'convex/browser';
 import { api } from '@convex/_generated/api';
 import { Id } from '@convex/_generated/dataModel';
-import { requireSignedIn } from '@/lib/serverAuth';
-import { getSignedDownloadUrl } from '@/lib/s3';
+import { requireSignedIn } from '@/lib/server/serverAuth';
+import { getSignedDownloadUrl } from '@/lib/server/s3';
 
 export async function POST(req: NextRequest) {
   const authResult = await requireSignedIn();

@@ -25,17 +25,17 @@ import { NextRequest, NextResponse, after } from 'next/server';
 import { ConvexHttpClient } from 'convex/browser';
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
-import { getSignedDownloadUrl } from '@/lib/s3';
-import { RATE_LIMITS, getClientIp, hashIdentifier } from '@/lib/rateLimit';
-import { enforceDurableRateLimits } from '@/lib/durableRateLimit';
-import { requireSignedIn } from '@/lib/serverAuth';
-import { parseImageDataUrl } from '@/lib/imageDataUrl';
-import { logEvent } from '@/lib/log';
-import { traced } from '@/lib/trace';
-import { isFaceliftConfigured } from '@/lib/facelift';
+import { getSignedDownloadUrl } from '@/lib/server/s3';
+import { RATE_LIMITS, getClientIp, hashIdentifier } from '@/lib/server/rateLimit';
+import { enforceDurableRateLimits } from '@/lib/server/durableRateLimit';
+import { requireSignedIn } from '@/lib/server/serverAuth';
+import { parseImageDataUrl } from '@/lib/server/imageDataUrl';
+import { logEvent } from '@/lib/server/log';
+import { traced } from '@/lib/server/trace';
+import { isFaceliftConfigured } from '@/lib/server/facelift';
 import {
   MAX_FACELIFT_IMAGE_BYTES, cancelSupersededJob, finishAsyncBuild, holdGeneration, runFaceliftWork,
-} from '@/lib/faceliftWork';
+} from '@/lib/server/faceliftWork';
 import { FREE_MODE } from '@/lib/freeMode';
 
 export async function POST(req: NextRequest) {

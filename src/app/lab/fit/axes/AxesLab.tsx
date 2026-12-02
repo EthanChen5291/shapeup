@@ -327,7 +327,7 @@ export default function AxesLab() {
           </div>
         </div>
       </section>
-      <p style={small}>Sources: drei <code style={{ fontFamily: MONO }}>core/Splat.js</code> pushDataBuffer (the flip), <code style={{ fontFamily: MONO }}>lib/splatMeta</code> DEFAULT_VIEWER_TRANSFORM (rotation {JSON.stringify(VIEWER.rotation.map((x) => +x.toFixed(4)))}, scale {VIEWER.scale}, position {JSON.stringify(VIEWER.position)}), <code style={{ fontFamily: MONO }}>components/HairScene.tsx</code> DEFAULT_CAMERA_POS [0, 0, 7.8], fov 45.</p>
+      <p style={small}>Sources: drei <code style={{ fontFamily: MONO }}>core/Splat.js</code> pushDataBuffer (the flip), <code style={{ fontFamily: MONO }}>lib/splat/splatMeta</code> DEFAULT_VIEWER_TRANSFORM (rotation {JSON.stringify(VIEWER.rotation.map((x) => +x.toFixed(4)))}, scale {VIEWER.scale}, position {JSON.stringify(VIEWER.position)}), <code style={{ fontFamily: MONO }}>components/scene/HairScene.tsx</code> DEFAULT_CAMERA_POS [0, 0, 7.8], fov 45.</p>
     </main>
   );
 }

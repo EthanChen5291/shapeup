@@ -26,9 +26,9 @@ import { ConvexError } from 'convex/values';
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
 import Link from 'next/link';
-import SignUpWidget from '@/components/SignUpWidget';
-import BarberCard, { type BarberCardData } from '@/components/BarberCard';
-import { LogoHomeLink } from '@/components/AppUI';
+import SignUpWidget from '@/components/shared/SignUpWidget';
+import BarberCard, { type BarberCardData } from '@/components/barber/BarberCard';
+import { LogoHomeLink } from '@/components/shared/AppUI';
 import { HAIRSTYLES, hairstyleBySlug } from '@/data/hairstyles';
 import {
   LINK_KINDS,
@@ -39,10 +39,10 @@ import {
   normalizeBarberLink,
   normalizeSlug,
   suggestSlug,
-} from '@/lib/barberLinks';
-import { drawMirrorCard, qrDataUrl } from '@/lib/mirrorCard';
-import { SLOT_MINUTES_OPTIONS, normalizeBookingConfig } from '@/lib/bookingSlots';
-import { formatEventTime } from '@/lib/calendarLinks';
+} from '@/lib/barber/barberLinks';
+import { drawMirrorCard, qrDataUrl } from '@/lib/barber/mirrorCard';
+import { SLOT_MINUTES_OPTIONS, normalizeBookingConfig } from '@/lib/barber/bookingSlots';
+import { formatEventTime } from '@/lib/barber/calendarLinks';
 import { useT, type TFunction } from '@/lib/i18n';
 
 const SITE_ORIGIN =

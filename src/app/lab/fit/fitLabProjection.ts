@@ -4,8 +4,8 @@
 // Nothing here re-implements the fit: band thresholds are read off the ZFit that
 // lib/splatFit.hairlineFit produced, and "after" positions come from the merged bytes.
 
-import type { ZFit } from '@/lib/splatFit';
-import { SPLAT_ROW } from '@/lib/splatMerge';
+import type { ZFit } from '@/lib/splat/splatFit';
+import { SPLAT_ROW } from '@/lib/splat/splatMerge';
 
 /** Which rule of mergeSplatBuffersWith moved a hair row, by its z before the fit. */
 export type Band = 'below' | 'fringe' | 'above';

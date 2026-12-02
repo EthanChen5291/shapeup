@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 const auth = vi.hoisted(() => ({ isSignedIn: true as boolean | undefined }));
 vi.mock('@clerk/nextjs', () => ({ useUser: () => auth }));
 // (The sign-in card is its own component, with its own tests: here, only that it is put in the box, and how.)
-vi.mock('@/components/SignUpWidget', () => ({
+vi.mock('@/components/shared/SignUpWidget', () => ({
   default: (props: { large?: boolean; redirectUrlComplete?: string; focusEmail?: boolean }) => (
     <div data-testid="sign-in-card" data-large={String(props.large)} data-back={props.redirectUrlComplete} data-focus={String(props.focusEmail)} />
   ),

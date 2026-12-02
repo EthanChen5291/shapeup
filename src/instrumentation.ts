@@ -4,8 +4,8 @@
 // only). No request bodies (selfies), no IP addresses.
 
 import * as Sentry from '@sentry/nextjs';
-import { SENTRY_DATA_COLLECTION } from '@/lib/sentryPrivacy';
-import { SERVER_TRACES_SAMPLE_RATE, TRACE_PROPAGATION_TARGETS } from '@/lib/sentryTracing';
+import { SENTRY_DATA_COLLECTION } from '@/lib/analytics/sentryPrivacy';
+import { SERVER_TRACES_SAMPLE_RATE, TRACE_PROPAGATION_TARGETS } from '@/lib/analytics/sentryTracing';
 
 export function register() {
   const dsn = process.env.SENTRY_DSN;

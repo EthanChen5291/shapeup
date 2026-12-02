@@ -10,9 +10,9 @@ import { Splat } from '@react-three/drei';
 import * as THREE from 'three';
 import { HAND_FIT_REF, PRESET_CATEGORIES, catalogFitFor, type PresetVariant } from '@/data/hairPresets';
 import { resolvePrebakeTransform } from '@/data/prebakeTransforms';
-import { createMergeCore } from '@/lib/prebakeMergeCore';
-import { axisFitScale, crownZ, hairlineFit, hairlineZ, headCenterX, headDepthY, headWidthX } from '@/lib/splatFit';
-import { parseSplatMeta, viewerTransform, type ViewerTransform } from '@/lib/splatMeta';
+import { createMergeCore } from '@/lib/splat/prebakeMergeCore';
+import { axisFitScale, crownZ, hairlineFit, hairlineZ, headCenterX, headDepthY, headWidthX } from '@/lib/splat/splatFit';
+import { parseSplatMeta, viewerTransform, type ViewerTransform } from '@/lib/splat/splatMeta';
 import { dropHairBelow, parseTurntableParams, type TurntableParams } from './turntable';
 
 /** The studio camera's distance from the orbit target (HairScene DEFAULT_CAMERA_POS). */

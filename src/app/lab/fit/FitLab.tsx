@@ -10,10 +10,10 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { resolvePrebakeTransform } from '@/data/prebakeTransforms';
-import { centerShift } from '@/lib/prebakeMergeCore';
-import { axisFitScale, crownZ, HAIRLINE_OVERLAP, hairlineFit, hairlineZ, headCenterX, headDepthY, headWidthX, type ZFit } from '@/lib/splatFit';
-import { mergeSplatBuffersWith, SPLAT_ROW, type MergeOptions } from '@/lib/splatMerge';
-import { DEFAULT_VIEWER_TRANSFORM } from '@/lib/splatMeta';
+import { centerShift } from '@/lib/splat/prebakeMergeCore';
+import { axisFitScale, crownZ, HAIRLINE_OVERLAP, hairlineFit, hairlineZ, headCenterX, headDepthY, headWidthX, type ZFit } from '@/lib/splat/splatFit';
+import { mergeSplatBuffersWith, SPLAT_ROW, type MergeOptions } from '@/lib/splat/splatMerge';
+import { DEFAULT_VIEWER_TRANSFORM } from '@/lib/splat/splatMeta';
 import { BAND_LABEL, bandFor, makeMapper, samplePoints, spreadPick, VIEWS, type Band, type Mapper, type Points, type View } from './fitLabProjection';
 import HeadMeasureSection from './HeadMeasureSection';
 import { btn, btnActive, canvasStyle, card, code, dim, f3, h2, h3, mathBox, MONO, page, small, table, td, th } from './labStyles';
@@ -147,7 +147,7 @@ export default function FitLab() {
       <p style={{ fontSize: 20, margin: '0 0 28px', color: '#b9b9c6', maxWidth: 1100 }}>
         Cut <code style={code}>{CUT_ID}</code> (sidefringe, dark brown) on the men&apos;s house head. Every number below is the output of
         <code style={code}>hairlineFit</code>, <code style={code}>axisFitScale</code>, <code style={code}>centerShift</code> and the head measurements in
-        <code style={code}>src/lib/splatFit.ts</code>; every &quot;after&quot; dot is a row read back out of <code style={code}>mergeSplatBuffersWith(head, hair, opts)</code>
+        <code style={code}>src/lib/splat/splatFit.ts</code>; every &quot;after&quot; dot is a row read back out of <code style={code}>mergeSplatBuffersWith(head, hair, opts)</code>
         with the opts <code style={code}>QuickTryOns.tsx</code> builds. Object frame: x right, y back (face at −y), z up, eye line z = 0.
       </p>
 

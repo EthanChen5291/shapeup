@@ -1,4 +1,4 @@
-import { track } from './analytics';
+import { track } from './analytics/analytics';
 
 export interface CheckoutOptions {
   /**

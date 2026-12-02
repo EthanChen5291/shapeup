@@ -2,10 +2,10 @@
 // Write a compressed .spz next to every public/prebake/<gender>/*.splat, then
 // check each one decodes back to the same number of Gaussians.
 //   npm run prebake:spz        # then: npm run prebake:upload
-// Uses the app's own codec (src/lib/spz.ts) through Node's TypeScript stripping.
+// Uses the app's own codec (src/lib/splat/spz.ts) through Node's TypeScript stripping.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { decodeSpz, encodeSpz } from '../src/lib/spz.ts';
+import { decodeSpz, encodeSpz } from '../src/lib/splat/spz.ts';
 
 const ROOT = 'public/prebake';
 let before = 0, after = 0, count = 0;

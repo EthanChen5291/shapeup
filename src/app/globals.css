@@ -13,23 +13,19 @@
   --biscuit-lt:  #fcf5e4;
   --cream:       #fff8ea;
   --butter:      #ffe7b0;
-  --peach:       #ffd4b8;
 
   --terracotta:  #d86b52;
   --tomato:      #d94e3a;
   --cherry:      #a9311f;
-  --wine:        #5e1810;
 
   --denim:       #3a6b93;
   --denim-lt:    #6b99bf;
   --midnight:    #1b3650;
 
   --caramel:     #c78a4c;
-  --mustard:     #e8b454;
   --honey:       #f5cc6b;
 
   --moss:        #6b8c4f;
-  --sage:        #a6b88a;
 
   --ink:         #2a201a;
   --char:        #4a3a2e;
@@ -43,13 +39,9 @@
   /* ── Dark studio palette ──────────────────────────── */
   --void:        #0F0F10;
   --surface:     #1A1A1C;
-  --surface2:    #222224;
   --offwhite:    #F5F1EA;
   --coral:       #E8614D;
 
-  --shadow-void-sm: 0 2px 8px rgba(0,0,0,0.45);
-  --shadow-void-md: 0 12px 32px -8px rgba(0,0,0,0.6);
-  --shadow-void-lg: 0 32px 64px -24px rgba(0,0,0,0.75);
 }
 
 html, body, #__next {
@@ -157,7 +149,6 @@ html:has(main.landing) { overscroll-behavior-y: none; }
    script's own measure of the window (useIsMobile) is "not a phone" until the page's code has
    run, so a phone used to draw the laptop layout first and then jump to its own. */
 .lp-shell { padding: 16px 56px 56px; }
-.lp-logo-word.type-chonk { font-size: 30px; }
 .lp-nav-links { gap: 24px; }
 .lp-nav-link { font-size: 16px; }
 .lp-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; margin-top: 36px; }
@@ -168,7 +159,6 @@ html:has(main.landing) { overscroll-behavior-y: none; }
 @media (max-width: 768px) {
   .lp-shell { padding: 14px 20px 40px; }
   .lp-nav { gap: 10px; }
-  .lp-logo-word.type-chonk { font-size: 22px; }
   .lp-nav-links { gap: 12px; }
   .lp-nav-link { font-size: 15px; }
   .lp-nav-desk { display: none; }
@@ -246,19 +236,6 @@ html:has(main.landing) { overscroll-behavior-y: none; }
   font-weight: 700;
   padding: 0 5px;
 }
-
-/* Cream text link for nav on tomato */
-.link-cream {
-  font-family: var(--font-dmsans), sans-serif;
-  font-weight: 600;
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--cream);
-  opacity: 0.95;
-  transition: opacity 140ms ease;
-}
-.link-cream:hover { opacity: 0.7; }
 
 /* ── Soft wonk ───────────────────────────────────────────── */
 .wonky-l { transform: rotate(-0.8deg); }
@@ -398,15 +375,6 @@ html.dark .studio-polaroid__photo { background: #232327; color: rgba(255, 248, 2
   background: var(--tomato);
 }
 
-/* ── Hand-drawn squiggle (soft, sparse usage) ───────────── */
-.squiggle {
-  width: 100%;
-  height: 10px;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 10' preserveAspectRatio='none'><path d='M0 5 Q 15 0 30 5 T 60 5 T 90 5 T 120 5' stroke='%234a3a2e' stroke-width='1.2' fill='none' stroke-linecap='round' opacity='0.4'/></svg>");
-  background-repeat: repeat-x;
-  background-size: 80px 10px;
-}
-
 /* ── Buttons ─────────────────────────────────────────────── */
 .btn {
   display: inline-flex;
@@ -464,51 +432,6 @@ html.dark .studio-polaroid__photo { background: #232327; color: rgba(255, 248, 2
 @keyframes popular-circle-grow {
   0%   { box-shadow: 0 0 0 2px rgba(80,150,255,0.65); }
   100% { box-shadow: 0 0 0 70px rgba(80,150,255,0); }
-}
-@keyframes lifetime-circle-grow {
-  0%   { box-shadow: 0 0 0 2px rgba(240,70,130,0.65); }
-  100% { box-shadow: 0 0 0 70px rgba(240,70,130,0); }
-}
-@keyframes bubble-float {
-  0%   { transform: translate(-50%,-50%) scale(1); opacity: 0.9; }
-  100% {
-    transform: translate(calc(-50% + var(--bx,0px)), calc(-50% + var(--by,-30px))) scale(0.5);
-    opacity: 0;
-  }
-}
-@keyframes pro-btn-wobble {
-  0%   { transform: scale(1) rotate(0deg); }
-  22%  { transform: scale(1.105) rotate(-2.2deg); }
-  45%  { transform: scale(1.095) rotate(1.6deg); }
-  67%  { transform: scale(1.085) rotate(-0.7deg); }
-  84%  { transform: scale(1.082) rotate(0.25deg); }
-  100% { transform: scale(1.09) rotate(0deg); }
-}
-@keyframes pro-text-spin-grow {
-  0%   { transform: scale(1)     rotate(0deg);   }
-  8%   { transform: scale(1.05)  rotate(-1.0deg);}
-  20%  { transform: scale(1.14)  rotate(-2.9deg);}
-  35%  { transform: scale(1.22)  rotate(-5.5deg);}
-  50%  { transform: scale(1.275) rotate(-7.5deg);}
-  62%  { transform: scale(1.295) rotate(-8.3deg);}
-  70%  { transform: scale(1.3)   rotate(-8.8deg);}
-  78%  { transform: scale(1.28)  rotate(-7.5deg);}
-  86%  { transform: scale(1.19)  rotate(-4.2deg);}
-  93%  { transform: scale(1.115) rotate(-1.3deg);}
-  100% { transform: scale(1.09)  rotate(0deg);   }
-}
-@keyframes pro-btn-sync {
-  0%   { transform: scale(1)     rotate(0deg);   }
-  8%   { transform: scale(1.02)  rotate(-0.5deg);}
-  20%  { transform: scale(1.05)  rotate(-1.5deg);}
-  35%  { transform: scale(1.07)  rotate(-2.8deg);}
-  50%  { transform: scale(1.08)  rotate(-3.8deg);}
-  62%  { transform: scale(1.085) rotate(-4.2deg);}
-  70%  { transform: scale(1.09)  rotate(-4.4deg);}
-  78%  { transform: scale(1.085) rotate(-3.8deg);}
-  86%  { transform: scale(1.08)  rotate(-2.2deg);}
-  93%  { transform: scale(1.085) rotate(-0.7deg);}
-  100% { transform: scale(1.09)  rotate(0deg);   }
 }
 
 /* ── Tokens widget ───────────────────────────────────────── */
@@ -961,24 +884,6 @@ html.dark .btn-barber360:focus-visible .btn-barber360__chev { color: #dfeccb; }
   box-shadow: 0 8px 18px -6px rgba(42,32,26,0.2);
 }
 
-.btn-ghost {
-  background: transparent;
-  color: var(--char);
-  border: 1px solid rgba(42,32,26,0.18);
-  padding: 6px 14px;
-  border-radius: 9999px;
-  font-family: var(--font-dmsans), sans-serif;
-  font-size: 12px;
-  font-weight: 500;
-  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
-  cursor: pointer;
-}
-.btn-ghost:hover:not(:disabled) {
-  background: var(--cream);
-  border-color: var(--tomato);
-  color: var(--tomato);
-}
-
 /* ── Inputs ─────────────────────────────────────────────── */
 .input-soft {
   background: var(--chalk);
@@ -1349,7 +1254,7 @@ html { --font-dmsans-real: var(--font-dmsans); }
    his body); it drags him the way --dx/--dy, down and to the left (--drag-a along it, --drag-o
    bowed to one side of it), and he leans as he goes (--drag-tilt, about the point he is held
    by); then it is scissors, which snip there: he bounces (data-cut) and his hair is the cut. */
-.doodle--me { --dx: -12em; --dy: 5.3em; --rx: 5.5em; --ry: 2.6em; --hold-x: 2.2em; --hold-y: 5.1em; --mid-x: 2.25em; --mid-y: 3.65em; --cursor: 1.8em; --ax: -1.7em; --ay: -0.5em; }
+.doodle--me { --dx: -12em; --dy: 5.3em; --rx: 5.5em; --ry: 2.6em; --hold-x: 2.2em; --hold-y: 5.1em; --cursor: 1.8em; --ax: -1.7em; --ay: -0.5em; }
 /* The two circles of his thought go as the hand starts to move him (data-gone): each shrinks
    away, slow to start, quick through the middle, slow at the end, in a handful of held poses
    like the rest (about sixteen a second), and is gone in under half a second, the nearer one
@@ -1484,7 +1389,7 @@ html { --font-dmsans-real: var(--font-dmsans); }
   /* (Its way there crosses the corner of the reply: it goes behind the texts, not over their
      words. He and the cursor are above both.) */
   .msg-thread--doodles .msg-row { position: relative; z-index: 1; }
-  .doodle--me { --dx: -2em; --dy: 7.9em; --rx: 3em; --ry: 2em; --hold-x: 5.5em; --hold-y: 3.45em; --mid-x: 5.55em; --mid-y: 2.25em; --cursor: 1.45em; --ax: -1.4em; --ay: -0.4em; }
+  .doodle--me { --dx: -2em; --dy: 7.9em; --rx: 3em; --ry: 2em; --hold-x: 5.5em; --hold-y: 3.45em; --cursor: 1.45em; --ax: -1.4em; --ay: -0.4em; }
   .doodle__drag .doodle__who { transform-origin: 1.8em 3.05em; }
   .doodle--barber { right: auto; left: 0; bottom: auto; top: 100%; width: 7.4em; height: 4.2em; margin: -0.3em 0 0; }
   .doodle--barber .doodle__who { right: auto; left: 0; }
@@ -1785,7 +1690,7 @@ html { --font-dmsans-real: var(--font-dmsans); }
   -webkit-mask: linear-gradient(transparent, #000 var(--reach)); mask: linear-gradient(transparent, #000 var(--reach));
 }
 .wave-cut--flip { top: var(--reach); margin: calc(-1 * var(--reach)) 0 0; transform: scaleY(-1); }
-.problem[data-ground="sky"] { padding-top: 72px; --pb-ink: #10243c; --pb-text: #2a4059; }
+.problem[data-ground="sky"] { padding-top: 72px; --pb-ink: #10243c; }
 .problem[data-ground="sky"] .msg-thread { --msg-grey: #fff; }
 
 /* Tapestry: the floral as a mat, with everything on a white sheet laid over it. */
@@ -1861,7 +1766,7 @@ html { --font-dmsans-real: var(--font-dmsans); }
    Everything on the stage is sized in cqi (hundredths of the stage's width), so it scales like a
    film frame. */
 .reel {
-  --reel-out: cubic-bezier(0.22, 1, 0.36, 1); --reel-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --reel-out: cubic-bezier(0.22, 1, 0.36, 1);
   --reel-back: cubic-bezier(0.34, 1.56, 0.64, 1);
   --reel-sand: #e8d2b4; /* the colour the head clips were rendered on */
   --reel-ink: #1f1a17; --reel-sheet: #fbfaf7; --reel-tilt: -1.2deg; --reel-box-tilt: 2deg;
@@ -2237,24 +2142,6 @@ button.reel-send:hover svg.reel-ring { scale: 0.89; }
   box-shadow: 0 20px 44px -18px rgba(42,32,26,0.25);
 }
 
-/* ── Value-props card (dark bg, gold inner glow) ──── */
-.value-card {
-  position: relative;
-  border-radius: 18px;
-  overflow: hidden;
-  height: 100%;
-  border: 1.5px solid rgb(156,163,175);
-}
-.value-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  border-radius: inherit;
-  box-shadow: inset 0 0 30px 2px rgba(255, 226, 160, 0.22);
-}
-
 /* ── How-it-works step card hover ────────────────────────── */
 .step-card {
   box-shadow: 0 24px 64px -16px rgba(42,32,26,0.22), 0 4px 16px -6px rgba(42,32,26,0.09);
@@ -2472,12 +2359,6 @@ button.reel-send:hover svg.reel-ring { scale: 0.89; }
   border: 1px solid var(--ink);
 }
 
-@keyframes dots-cycle {
-  0%   { content: "."; }
-  33%  { content: ".."; }
-  66%  { content: "..."; }
-  100% { content: "."; }
-}
 
 /* ── Popup animations ────────────────────────────────────── */
 @keyframes popup-in {
@@ -2587,12 +2468,6 @@ button.reel-send:hover svg.reel-ring { scale: 0.89; }
 }
 
 /* ── Empty-state add-button physics sequence ──────────────── */
-@keyframes empty-text-drop {
-  /* text starts far above the card and falls all the way to center */
-  from { transform: translateY(-320px); opacity: 0; }
-  8%   { opacity: 1; }
-  to   { transform: translateY(0);      opacity: 1; }
-}
 @keyframes empty-plus-swell {
   /* + quickly blooms on impact, then settles */
   0%   { transform: scale(1);    }
@@ -2913,22 +2788,6 @@ button.reel-send:hover svg.reel-ring { scale: 0.89; }
   animation: slide-in-right 620ms cubic-bezier(.2,.85,.2,1) both;
 }
 
-/* ── Explore floor cog animation ─────────────────────────── */
-@keyframes cog-turn {
-  0%   { transform: rotate(0deg); }
-  28%  { transform: rotate(90deg); animation-timing-function: ease-out; }
-  34%  { transform: rotate(97deg); }
-  41%  { transform: rotate(83deg); }
-  48%  { transform: rotate(90deg); }
-  100% { transform: rotate(90deg); }
-}
-
-/* ── Settings cog CCW spin ───────────────────────────────── */
-@keyframes cog-spin-ccw {
-  from { transform: rotate(0deg); }
-  to   { transform: rotate(-360deg); }
-}
-
 /* ── iMessage chat stack (landing face swiper) ───────────── */
 @keyframes imessage-dot {
   0%, 55%, 100% { transform: translateY(0); opacity: 0.4; }
@@ -3187,11 +3046,6 @@ html.dark .pcard-photo {
   to   { transform: skewX(-8deg) scaleX(1); }
 }
 
-@keyframes count-pop {
-  0%   { transform: rotate(-2deg) scale(0.7); opacity: 0; }
-  60%  { transform: rotate(-2deg) scale(1.12); opacity: 1; }
-  100% { transform: rotate(-2deg) scale(1); }
-}
 
 /* ── Saved empty state ──────────────────────────────────────────── */
 .saved-ghost {
@@ -3678,14 +3532,6 @@ html.dark .pcard-photo {
 .lchk-pass .lchk-label { opacity: 0.9; }
 .lchk-fail .lchk-label { opacity: 1; color: #ffd9cf; }
 
-.lchk-footnote {
-  margin: 14px 0 0;
-  font-style: italic;
-  font-weight: 500;
-  font-size: 13.5px;
-  color: rgba(255, 248, 234, 0.45);
-}
-
 /* ── Reduced motion: settle everything instantly ────────────────── */
 @media (prefers-reduced-motion: reduce) {
   .pcard, .pcard-img, .fresh-sheet-plus { transition: none; }
@@ -3718,12 +3564,6 @@ html.dark .pcard-photo {
 @media (prefers-reduced-motion: reduce) {
   .hero-turntable video { display: none; }
   .hero-turntable-still { display: block; }
-}
-@keyframes face-bounce {
-  0%   { transform: scale(1); }
-  35%  { transform: scale(1.017); }
-  65%  { transform: scale(0.992); }
-  100% { transform: scale(1); }
 }
 
 /* ============================================================
@@ -3863,36 +3703,6 @@ html.dark .studio-shell::after { background: rgba(255, 248, 234, 0.08); }
   0%   { opacity: 0.55; filter: brightness(2.2) contrast(0.45) sepia(0.7) blur(2px); }
   60%  { opacity: 1;    filter: brightness(1.25) contrast(0.85) sepia(0.25) blur(0.4px); }
   100% { opacity: 1;    filter: brightness(1) contrast(1) sepia(0) blur(0); }
-}
-
-/* ── The receipt — thermal paper torn off at the bottom ─────────── */
-.receipt {
-  position: relative;
-  background: var(--chalk);
-  background-image: repeating-linear-gradient(
-    180deg,
-    transparent 0 23px,
-    rgba(42, 32, 26, 0.025) 23px 24px
-  );
-  padding: 18px 15px 16px;
-  margin: 6px 2px 10px;
-  transform: rotate(-0.5deg);
-  filter: drop-shadow(0 12px 24px rgba(42, 32, 26, 0.2));
-  transition: transform 320ms cubic-bezier(0.34, 1.2, 0.64, 1);
-}
-.receipt:hover { transform: rotate(0deg); }
-.receipt::after {
-  content: '';
-  position: absolute;
-  bottom: -7px;
-  left: 0;
-  right: 0;
-  height: 7px;
-  background:
-    linear-gradient(45deg, var(--chalk) 5px, transparent 5.05px),
-    linear-gradient(-45deg, var(--chalk) 5px, transparent 5.05px);
-  background-size: 11px 7px;
-  background-repeat: repeat-x;
 }
 
 /* ── Printing stub — shown while the order is being written ─────── */
@@ -4238,15 +4048,6 @@ html.dark .hair-reference-add:hover:not(:disabled) { background: #5a8dba; }
   animation: spin 800ms linear infinite;
 }
 
-/* the order button — dashed ticket edge, scroll tips on hover */
-.btn-order {
-  border: 1.5px dashed rgba(169, 49, 31, 0.4);
-}
-.btn-order:hover:not(:disabled) {
-  border-color: var(--tomato);
-  border-style: solid;
-}
-
 /* ── Pipeline entrance + completed-pip pop ──────────────────────── */
 .pipeline-wrapper {
   animation: pipeline-in 380ms cubic-bezier(0.2, 0.85, 0.2, 1) both;
@@ -4331,7 +4132,6 @@ html.dark {
   --biscuit-lt: #252528;
   --cream:      #2b2b2f;
   --butter:     #3a3a40;
-  --peach:      #3a2e2a;
   --chalk:      #1e1e21;
 
   --ink:   #f0ece4;
@@ -4347,7 +4147,6 @@ html.dark .theme-locked {
   --biscuit-lt: #fcf5e4;
   --cream:      #fff8ea;
   --butter:     #ffe7b0;
-  --peach:      #ffd4b8;
   --chalk:      #fffaf0;
   --ink:   #2a201a;
   --char:  #4a3a2e;
@@ -4519,19 +4318,6 @@ html.dark .fresh-sheet {
   background: var(--cream);
 }
 
-@keyframes sunBounceIn {
-  0%   { transform: scale(1); }
-  35%  { transform: scale(1.62); }
-  60%  { transform: scale(1.44); }
-  80%  { transform: scale(1.52); }
-  100% { transform: scale(1.5); }
-}
-@keyframes sunBounceHover {
-  0%   { transform: scale(1); }
-  50%  { transform: scale(1.13); }
-  75%  { transform: scale(1.07); }
-  100% { transform: scale(1.1); }
-}
 
 /* ============================================================
    CONTACT PAGE  (/contact)
@@ -5617,12 +5403,6 @@ a.bc-choice-btn {
 }
 .barber-slug-status.is-ok { color: var(--moss); }
 .barber-slug-status.is-bad { color: var(--cherry); }
-
-.barber-builder-section {
-  border-top: 1px solid rgba(42, 32, 26, 0.1);
-  padding-top: 14px;
-  margin-top: 4px;
-}
 
 .barber-builder-section-head {
   display: flex;
@@ -7708,7 +7488,7 @@ html.dark .card-preview-toggle:hover, html.dark .card-preview-toggle:focus-visib
 .tryon-blurb { font-size: 12px; font-weight: 500; color: var(--smoke); }
 .tryon-item.chip-selected .tryon-blurb,
 .tryon-item:hover .tryon-blurb { color: color-mix(in srgb, var(--ink) 70%, transparent); }
-.tryon-colors { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 8px 14px 10px; }
+.tryon-colors { display: flex; flex-wrap: wrap; gap: 14px; padding: 8px 14px 10px; }
 /* Row height is fixed to the grown swatch, so switching colours (one shrinking while the next
    grows) can't change the row's height and bounce the text above and below it. */
 .tryon-colors { box-sizing: border-box; min-height: calc(40px + 8px + 10px); }

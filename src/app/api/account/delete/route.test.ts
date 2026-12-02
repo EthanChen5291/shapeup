@@ -18,8 +18,8 @@ beforeEach(() => {
   ];
   deleteManyFromS3 = vi.fn(async (keys: string[]) => { log.push(`s3:${keys.join(',')}`); });
   deleteUser = vi.fn(async () => { log.push('clerk'); });
-  vi.doMock('@/lib/s3', () => ({ deleteManyFromS3 }));
-  vi.doMock('@/lib/serverAuth', () => ({
+  vi.doMock('@/lib/server/s3', () => ({ deleteManyFromS3 }));
+  vi.doMock('@/lib/server/serverAuth', () => ({
     requireSignedIn: vi.fn().mockResolvedValue({ response: null, session: { userId: 'user_1', getToken: vi.fn().mockResolvedValue('jwt') } }),
   }));
   vi.doMock('@clerk/nextjs/server', () => ({ clerkClient: async () => ({ users: { deleteUser } }) }));

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { RACK_INTRO, STEADY_FINALE_TURN, rackFrame, rackLength, rackOutro, rackPlace, rackStops, rackY, type ReelMotion } from '../src/lib/demoScript';
+import { RACK_INTRO, STEADY_FINALE_TURN, rackFrame, rackLength, rackOutro, rackPlace, rackStops, rackY, type ReelMotion } from '../src/lib/landing/demoScript';
 
 // "How it works" (components/HowItWorksReel). On a wide screen it is scrubbed by scroll: the
 // section is tall, its stage is pinned, and how far the page has scrolled into it (y, in screens)

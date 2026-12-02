@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { crownZ, hairlineZ, headCenterX, headDepthY, headWidthX } from '@/lib/splatFit';
-import { SPLAT_ROW } from '@/lib/splatMerge';
+import { crownZ, hairlineZ, headCenterX, headDepthY, headWidthX } from '@/lib/splat/splatFit';
+import { SPLAT_ROW } from '@/lib/splat/splatMerge';
 import { crownSteps, hairlineSteps, rgbDist, templeSteps } from './headMeasureSteps';
 
 interface Row { x: number; y: number; z: number; a: number; rgb: [number, number, number] }

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Manually pick which FaceLift upstream the app uses, by setting FACELIFT_UPSTREAM
-// in .env.local. Overrides the automatic OSCAR-up health check in src/lib/facelift.ts.
+// in .env.local. Overrides the automatic OSCAR-up health check in src/lib/server/facelift.ts.
 //
 //   npm run facelift            # show current setting + configured URLs
 //   npm run facelift auto       # health-check OSCAR, fall back to Modal (default)

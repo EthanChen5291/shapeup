@@ -40,7 +40,7 @@ export default function HeadMeasureSection({ head, headPts, live }: { head: Arra
     <>
       <p style={{ ...small, fontSize: 18, marginBottom: 20 }}>
         The app never sees a &quot;head&quot;, only 32-byte Gaussian rows (x, y, z, scale, rgba, quaternion). Each measurement in
-        <code style={code}>src/lib/splatFit.ts</code> is a rule over those rows. Below, the same rules are walked step by step on
+        <code style={code}>src/lib/splat/splatFit.ts</code> is a rule over those rows. Below, the same rules are walked step by step on
         {' '}<code style={code}>public/lab/house_male_buzz.splat</code> with every intermediate kept, and the production function&apos;s own return value is printed beside the reconstruction.
       </p>
       <CrownPanel head={head} headPts={headPts} live={live.crown} />

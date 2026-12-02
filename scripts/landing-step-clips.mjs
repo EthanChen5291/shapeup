@@ -96,7 +96,7 @@ const CLIPS = [
 // has the head slowing all the way into the face and speeding up again the instant it is past:
 // k = 15 and k = 5 over 1.2 s both read as stopping at the face, k = 2 over 1.8 s as too gentle.
 // The curve without FRONT, over 1.2 s, was "good" but a little quick coming round to the face.
-// src/lib/demoScript.ts (CLIP_SLOW, CLIP_ROUND, CLIP_FRONT) has the same curve: change both together.
+// src/lib/landing/demoScript.ts (CLIP_SLOW, CLIP_ROUND, CLIP_FRONT) has the same curve: change both together.
 const FPS = 60;
 const FRAMES = Math.round(Number(opt('turn', String(82 / 60))) * FPS);
 const SLOW = Number(opt('slow', '4'));

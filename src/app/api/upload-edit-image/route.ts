@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { uploadToS3 } from '@/lib/s3';
-import { sniffImageMime } from '@/lib/imageDataUrl';
-import { requireSignedIn } from '@/lib/serverAuth';
+import { uploadToS3 } from '@/lib/server/s3';
+import { sniffImageMime } from '@/lib/server/imageDataUrl';
+import { requireSignedIn } from '@/lib/server/serverAuth';
 import { randomUUID } from 'crypto';
 
 const MAX_BYTES = 10 * 1024 * 1024;

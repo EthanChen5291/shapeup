@@ -1,4 +1,4 @@
-// Step-by-step reconstructions of the head measurements in src/lib/splatFit.ts, for the
+// Step-by-step reconstructions of the head measurements in src/lib/splat/splatFit.ts, for the
 // /lab/fit explainer. The production functions (crownZ, hairlineZ, headWidthX, headDepthY,
 // headCenterX) each return one number; these walk the SAME rules and keep every intermediate
 // (per-cell transmittance walks, per-bin colours, the reference windows, the crossing
@@ -6,7 +6,7 @@
 // copied from splatFit.ts, which does not export them; keep them identical. The colocated test
 // checks each reconstruction's final value against the production function.
 
-import { SPLAT_ROW } from '@/lib/splatMerge';
+import { SPLAT_ROW } from '@/lib/splat/splatMerge';
 
 export type RGB = [number, number, number];
 

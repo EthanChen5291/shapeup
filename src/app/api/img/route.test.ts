@@ -10,7 +10,7 @@ const sign = vi.fn();
 beforeEach(() => {
   vi.resetModules();
   query.mockReset(); getToken.mockReset(); sign.mockReset();
-  vi.doMock('@/lib/serverAuth', () => ({
+  vi.doMock('@/lib/server/serverAuth', () => ({
     requireSignedIn: vi.fn().mockResolvedValue({ session: { getToken } }),
     // Mirrors serverAuth.getConvexToken: mint from the fake session.
     getConvexToken: async (session: { getToken: (o: { template: string }) => Promise<string | null> }) => {
@@ -18,12 +18,12 @@ beforeEach(() => {
       return token ? { token, response: null } : { token: null, response: new Response('Unauthorized', { status: 401 }) };
     },
   }));
-  vi.doMock('@/lib/s3', () => ({ getSignedDownloadUrl: sign }));
+  vi.doMock('@/lib/server/s3', () => ({ getSignedDownloadUrl: sign }));
   vi.doMock('convex/browser', () => ({
     ConvexHttpClient: class { setAuth() {} query = query; },
   }));
 });
-afterEach(() => { vi.unstubAllGlobals(); vi.doUnmock('@/lib/serverAuth'); vi.doUnmock('@/lib/s3'); vi.doUnmock('convex/browser'); });
+afterEach(() => { vi.unstubAllGlobals(); vi.doUnmock('@/lib/server/serverAuth'); vi.doUnmock('@/lib/server/s3'); vi.doUnmock('convex/browser'); });
 
 async function get(key: string) {
   const { GET } = await import('./route');

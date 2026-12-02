@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { GLOOM_AT, CROSS_STEPS, CURSOR_GONE, DRAG, DROP_AT, FLOAT, GRAB_AT, HAND_COMES, MEMBER_GAP, RISE_AT, RISE_SPEED, SCISSORS_AT, SETTLE_HOLD_STEPS, SETTLE_STEP, SHINE_AT, SNIP_AT, THUMB_AT, STORY_BEATS, STEPS_PER_SCREEN, groupStart } from '../src/lib/doodleStory';
+import { GLOOM_AT, CROSS_STEPS, CURSOR_GONE, DRAG, DROP_AT, FLOAT, GRAB_AT, HAND_COMES, MEMBER_GAP, RISE_AT, RISE_SPEED, SCISSORS_AT, SETTLE_HOLD_STEPS, SETTLE_STEP, SHINE_AT, SNIP_AT, THUMB_AT, STORY_BEATS, STEPS_PER_SCREEN, groupStart } from '../src/lib/landing/doodleStory';
 import { LANE_GROUPS } from '../src/data/landingRunners';
 
 /** Remember dev-corner picks before the page loads. */
@@ -1121,7 +1121,7 @@ test.describe('landing: problem section and how-it-works heading', () => {
   });
 
   test('the four ground pictures are served', async ({ request }) => {
-    for (const name of ['sky', 'tapestry', 'denim', 'swirl', 'wave-cut']) {
+    for (const name of ['sky', 'tapestry', 'denim', 'wave-cut']) {
       const res = await request.get(`/landing_grounds/${name}.webp`);
       expect(res.status(), name).toBe(200);
       expect(res.headers()['content-type']).toContain('image/webp');

@@ -19,7 +19,7 @@ function pngDataUrl(width = 1, height = 1) {
 describe('Stripe checkout route', () => {
   beforeEach(() => {
     vi.resetModules();
-    vi.doUnmock('@/lib/serverAuth');
+    vi.doUnmock('@/lib/server/serverAuth');
     vi.unstubAllEnvs();
     vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test_123');
     vi.stubEnv('NEXT_PUBLIC_BASE_URL', 'https://shapeup.test');
@@ -34,7 +34,7 @@ describe('Stripe checkout route', () => {
         };
       }),
     }));
-    vi.doMock('@/lib/serverAuth', () => ({
+    vi.doMock('@/lib/server/serverAuth', () => ({
       getConvexToken: fakeGetConvexToken,
       requireSignedIn: vi.fn().mockResolvedValue({
         response: null,
@@ -63,7 +63,7 @@ describe('Stripe checkout route', () => {
 describe('admin APIs', () => {
   beforeEach(() => {
     vi.resetModules();
-    vi.doUnmock('@/lib/serverAuth');
+    vi.doUnmock('@/lib/server/serverAuth');
     vi.unstubAllEnvs();
     vi.stubEnv('AWS_REGION', 'us-east-1');
     vi.stubEnv('AWS_ACCESS_KEY_ID', 'test');
@@ -105,13 +105,13 @@ describe('admin APIs', () => {
 describe('scan and generation APIs', () => {
   beforeEach(() => {
     vi.resetModules();
-    vi.doUnmock('@/lib/serverAuth');
+    vi.doUnmock('@/lib/server/serverAuth');
     vi.unstubAllEnvs();
     vi.stubEnv('NEXT_PUBLIC_CONVEX_URL', 'https://convex.test');
   });
 
   test('/api/save-scan rejects unauthenticated callers instead of creating public scan sessions', async () => {
-    vi.doMock('@/lib/s3', () => ({
+    vi.doMock('@/lib/server/s3', () => ({
       uploadToS3: vi.fn().mockResolvedValue(undefined),
       getSignedDownloadUrl: vi.fn().mockResolvedValue('https://signed.example/scan.png'),
     }));
@@ -151,7 +151,7 @@ describe('scan and generation APIs', () => {
         };
       }),
     }));
-    vi.doMock('@/lib/s3', () => ({
+    vi.doMock('@/lib/server/s3', () => ({
       uploadToS3: vi.fn(),
       getSignedDownloadUrl: vi.fn(),
     }));
@@ -226,7 +226,7 @@ describe('scan and generation APIs', () => {
         };
       }),
     }));
-    vi.doMock('@/lib/s3', () => ({
+    vi.doMock('@/lib/server/s3', () => ({
       uploadToS3,
       getSignedDownloadUrl: vi.fn(),
     }));
@@ -271,7 +271,7 @@ describe('scan and generation APIs', () => {
         };
       }),
     }));
-    vi.doMock('@/lib/s3', () => ({
+    vi.doMock('@/lib/server/s3', () => ({
       uploadToS3,
       getSignedDownloadUrl: vi.fn(),
     }));
@@ -356,11 +356,11 @@ describe('scan and generation APIs', () => {
   test('/api/gemini-hair-edit applies its own per-minute and 24-hour limits, per user and per IP', async () => {
     const enforceDurableRateLimits = vi.fn().mockResolvedValue(Response.json({ error: 'Rate limit exceeded' }, { status: 429 }));
     vi.stubEnv('GEMINI_API_KEY', 'gemini-test');
-    vi.doMock('@/lib/serverAuth', () => ({
+    vi.doMock('@/lib/server/serverAuth', () => ({
       getConvexToken: fakeGetConvexToken,
       requireSignedIn: vi.fn().mockResolvedValue({ response: null, session: { userId: 'user_123' } }),
     }));
-    vi.doMock('@/lib/durableRateLimit', () => ({ enforceDurableRateLimits }));
+    vi.doMock('@/lib/server/durableRateLimit', () => ({ enforceDurableRateLimits }));
 
     const { POST } = await import('./gemini-hair-edit/route');
     const res = await POST(new NextRequest('https://shapeup.test/api/gemini-hair-edit', {
@@ -390,13 +390,13 @@ describe('scan and generation APIs', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(Buffer.from(tinyPng, 'base64'), { status: 200, headers: { 'content-type': 'image/png' } })));
     vi.stubEnv('GEMINI_API_KEY', 'gemini-test');
     vi.stubEnv('NEXT_PUBLIC_CONVEX_URL', 'https://convex.test');
-    vi.doMock('@/lib/serverAuth', () => ({
+    vi.doMock('@/lib/server/serverAuth', () => ({
       getConvexToken: fakeGetConvexToken,
       requireSignedIn: vi.fn().mockResolvedValue({ response: null, session: { userId: 'user_123', getToken: vi.fn().mockResolvedValue('jwt') } }),
     }));
-    vi.doMock('@/lib/durableRateLimit', () => ({ enforceDurableRateLimits: vi.fn().mockResolvedValue(null) }));
+    vi.doMock('@/lib/server/durableRateLimit', () => ({ enforceDurableRateLimits: vi.fn().mockResolvedValue(null) }));
     const uploadToS3 = vi.fn();
-    vi.doMock('@/lib/s3', () => ({ uploadToS3 }));
+    vi.doMock('@/lib/server/s3', () => ({ uploadToS3 }));
     const mutation = vi.fn().mockResolvedValue(undefined);
     vi.doMock('convex/browser', () => ({ ConvexHttpClient: vi.fn(function ConvexHttpClient() { return { setAuth: vi.fn(), mutation }; }) }));
     mockGeminiReturning(tinyPng);
@@ -419,12 +419,12 @@ describe('scan and generation APIs', () => {
   test('/api/gemini-hair-edit still returns the edit when saving it fails (the client saves it instead)', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(Buffer.from(tinyPng, 'base64'), { status: 200, headers: { 'content-type': 'image/png' } })));
     vi.stubEnv('GEMINI_API_KEY', 'gemini-test');
-    vi.doMock('@/lib/serverAuth', () => ({
+    vi.doMock('@/lib/server/serverAuth', () => ({
       getConvexToken: fakeGetConvexToken,
       requireSignedIn: vi.fn().mockResolvedValue({ response: null, session: { userId: 'user_123', getToken: vi.fn().mockResolvedValue('jwt') } }),
     }));
-    vi.doMock('@/lib/durableRateLimit', () => ({ enforceDurableRateLimits: vi.fn().mockResolvedValue(null) }));
-    vi.doMock('@/lib/s3', () => ({ uploadToS3: vi.fn().mockRejectedValue(new Error('S3 down')) }));
+    vi.doMock('@/lib/server/durableRateLimit', () => ({ enforceDurableRateLimits: vi.fn().mockResolvedValue(null) }));
+    vi.doMock('@/lib/server/s3', () => ({ uploadToS3: vi.fn().mockRejectedValue(new Error('S3 down')) }));
     mockGeminiReturning(tinyPng);
 
     const { POST } = await import('./gemini-hair-edit/route');
@@ -441,11 +441,11 @@ describe('scan and generation APIs', () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
     vi.stubEnv('GEMINI_API_KEY', 'gemini-test');
-    vi.doMock('@/lib/serverAuth', () => ({
+    vi.doMock('@/lib/server/serverAuth', () => ({
       getConvexToken: fakeGetConvexToken,
       requireSignedIn: vi.fn().mockResolvedValue({ response: null, session: { userId: 'user_123' } }),
     }));
-    vi.doMock('@/lib/durableRateLimit', () => ({ enforceDurableRateLimits: vi.fn().mockResolvedValue(null) }));
+    vi.doMock('@/lib/server/durableRateLimit', () => ({ enforceDurableRateLimits: vi.fn().mockResolvedValue(null) }));
 
     const { POST } = await import('./gemini-hair-edit/route');
     const res = await POST(new NextRequest('https://shapeup.test/api/gemini-hair-edit', {
@@ -478,11 +478,11 @@ describe('scan and generation APIs', () => {
       headers: { 'content-type': 'image/png' },
     })));
     vi.stubEnv('GEMINI_API_KEY', 'gemini-test');
-    vi.doMock('@/lib/serverAuth', () => ({
+    vi.doMock('@/lib/server/serverAuth', () => ({
       getConvexToken: fakeGetConvexToken,
       requireSignedIn: vi.fn().mockResolvedValue({ response: null, session: { userId: 'user_123' } }),
     }));
-    vi.doMock('@/lib/durableRateLimit', () => ({ enforceDurableRateLimits: vi.fn().mockResolvedValue(null) }));
+    vi.doMock('@/lib/server/durableRateLimit', () => ({ enforceDurableRateLimits: vi.fn().mockResolvedValue(null) }));
     vi.doMock('@google/generative-ai', () => ({
       HarmCategory: {
         HARM_CATEGORY_HARASSMENT: 'harassment',
@@ -524,7 +524,7 @@ describe('/api/facelift async build mode', () => {
   beforeEach(() => {
     capturedAfterCallbacks = [];
     vi.resetModules();
-    vi.doUnmock('@/lib/serverAuth');
+    vi.doUnmock('@/lib/server/serverAuth');
     vi.unstubAllEnvs();
     vi.stubEnv('FACELIFT_URL', 'https://ml.shapeup.test');
     vi.stubEnv('NEXT_PUBLIC_CONVEX_URL', 'https://convex.test');
@@ -554,7 +554,7 @@ describe('/api/facelift async build mode', () => {
         };
       }),
     }));
-    vi.doMock('@/lib/s3', () => ({
+    vi.doMock('@/lib/server/s3', () => ({
       uploadToS3: vi.fn(),
       getSignedDownloadUrl: vi.fn(),
     }));
@@ -607,7 +607,7 @@ describe('/api/facelift async build mode', () => {
         };
       }),
     }));
-    vi.doMock('@/lib/s3', () => ({
+    vi.doMock('@/lib/server/s3', () => ({
       uploadToS3: vi.fn(),
       getSignedDownloadUrl: vi.fn(),
     }));
@@ -664,7 +664,7 @@ describe('/api/facelift async build mode', () => {
         };
       }),
     }));
-    vi.doMock('@/lib/s3', () => ({ uploadToS3: vi.fn(), getSignedDownloadUrl: vi.fn() }));
+    vi.doMock('@/lib/server/s3', () => ({ uploadToS3: vi.fn(), getSignedDownloadUrl: vi.fn() }));
 
     const { POST } = await import('./facelift/route');
     const res = await POST(new NextRequest('https://shapeup.test/api/facelift', {
@@ -705,7 +705,7 @@ describe('/api/facelift async build mode', () => {
         };
       }),
     }));
-    vi.doMock('@/lib/s3', () => ({ uploadToS3: vi.fn(), getSignedDownloadUrl: vi.fn() }));
+    vi.doMock('@/lib/server/s3', () => ({ uploadToS3: vi.fn(), getSignedDownloadUrl: vi.fn() }));
 
     const { POST } = await import('./facelift/route');
     const res = await POST(new NextRequest('https://shapeup.test/api/facelift', {
@@ -752,7 +752,7 @@ describe('/api/facelift async build mode', () => {
         return { setAuth: vi.fn(), query: convexQuery, mutation: vi.fn().mockResolvedValue(undefined) };
       }),
     }));
-    vi.doMock('@/lib/s3', () => ({ uploadToS3: vi.fn(), getSignedDownloadUrl: vi.fn() }));
+    vi.doMock('@/lib/server/s3', () => ({ uploadToS3: vi.fn(), getSignedDownloadUrl: vi.fn() }));
 
     const { POST } = await import('./facelift/route');
     const res = await POST(new NextRequest('https://shapeup.test/api/facelift', {
@@ -792,7 +792,7 @@ describe('/api/facelift async build mode', () => {
         return { setAuth: vi.fn(), query: convexQuery, mutation: vi.fn().mockResolvedValue(undefined) };
       }),
     }));
-    vi.doMock('@/lib/s3', () => ({ uploadToS3: vi.fn(), getSignedDownloadUrl: vi.fn() }));
+    vi.doMock('@/lib/server/s3', () => ({ uploadToS3: vi.fn(), getSignedDownloadUrl: vi.fn() }));
 
     const { POST } = await import('./facelift/route');
     const res = await POST(new NextRequest('https://shapeup.test/api/facelift', {
@@ -835,7 +835,7 @@ describe('/api/facelift async build mode', () => {
         };
       }),
     }));
-    vi.doMock('@/lib/s3', () => ({ uploadToS3: vi.fn(), getSignedDownloadUrl: vi.fn() }));
+    vi.doMock('@/lib/server/s3', () => ({ uploadToS3: vi.fn(), getSignedDownloadUrl: vi.fn() }));
 
     const { POST } = await import('./facelift/route');
     const res = await POST(new NextRequest('https://shapeup.test/api/facelift', {
@@ -883,7 +883,7 @@ describe('/api/facelift async build mode', () => {
         };
       }),
     }));
-    vi.doMock('@/lib/s3', () => ({
+    vi.doMock('@/lib/server/s3', () => ({
       uploadToS3: vi.fn(),
       getSignedDownloadUrl: vi.fn(),
     }));
@@ -940,7 +940,7 @@ describe('/api/facelift async build mode', () => {
         };
       }),
     }));
-    vi.doMock('@/lib/s3', () => ({
+    vi.doMock('@/lib/server/s3', () => ({
       uploadToS3: vi.fn(),
       getSignedDownloadUrl: vi.fn(),
     }));
@@ -990,7 +990,7 @@ describe('/api/facelift async build mode', () => {
         };
       }),
     }));
-    vi.doMock('@/lib/s3', () => ({ uploadToS3: vi.fn(), getSignedDownloadUrl: vi.fn() }));
+    vi.doMock('@/lib/server/s3', () => ({ uploadToS3: vi.fn(), getSignedDownloadUrl: vi.fn() }));
 
     const { POST } = await import('./facelift/route');
     const res = await POST(new NextRequest('https://shapeup.test/api/facelift', {
@@ -1049,7 +1049,7 @@ describe('/api/facelift async build mode', () => {
         };
       }),
     }));
-    vi.doMock('@/lib/s3', () => ({ uploadToS3: vi.fn(), getSignedDownloadUrl: vi.fn() }));
+    vi.doMock('@/lib/server/s3', () => ({ uploadToS3: vi.fn(), getSignedDownloadUrl: vi.fn() }));
 
     const { POST } = await import('./facelift/route');
     const res = await POST(new NextRequest('https://shapeup.test/api/facelift', {
@@ -1090,7 +1090,7 @@ describe('/api/facelift async build mode', () => {
         };
       }),
     }));
-    vi.doMock('@/lib/s3', () => ({ uploadToS3: vi.fn(), getSignedDownloadUrl: vi.fn() }));
+    vi.doMock('@/lib/server/s3', () => ({ uploadToS3: vi.fn(), getSignedDownloadUrl: vi.fn() }));
 
     const { POST } = await import('./facelift/route');
     const res = await POST(new NextRequest('https://shapeup.test/api/facelift', {
@@ -1124,14 +1124,14 @@ describe('S3 upload and image-model routes', () => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
     uploadToS3 = vi.fn();
-    vi.doMock('@/lib/s3', () => ({
+    vi.doMock('@/lib/server/s3', () => ({
       uploadToS3,
       getSignedDownloadUrl: vi.fn().mockResolvedValue('https://signed.example/thumb.jpg'),
     }));
   });
 
   test.each(['upload-edit-image', 'upload-thumbnail'])('/api/%s rejects unauthenticated callers before writing to S3', async (route) => {
-    vi.doMock('@/lib/serverAuth', () => ({
+    vi.doMock('@/lib/server/serverAuth', () => ({
       getConvexToken: fakeGetConvexToken, requireSignedIn: vi.fn().mockResolvedValue(unauthed()) }));
 
     const { POST } = await import(`./${route}/route`);
@@ -1146,7 +1146,7 @@ describe('S3 upload and image-model routes', () => {
   });
 
   test.each(['upload-edit-image', 'upload-thumbnail'])('/api/%s rejects non-image bodies even with an image Content-Type', async (route) => {
-    vi.doMock('@/lib/serverAuth', () => ({
+    vi.doMock('@/lib/server/serverAuth', () => ({
       getConvexToken: fakeGetConvexToken, requireSignedIn: vi.fn().mockResolvedValue(signedIn()) }));
 
     const { POST } = await import(`./${route}/route`);
@@ -1161,7 +1161,7 @@ describe('S3 upload and image-model routes', () => {
   });
 
   test('/api/upload-edit-image stores signed-in uploads under the sniffed MIME type', async () => {
-    vi.doMock('@/lib/serverAuth', () => ({
+    vi.doMock('@/lib/server/serverAuth', () => ({
       getConvexToken: fakeGetConvexToken, requireSignedIn: vi.fn().mockResolvedValue(signedIn()) }));
 
     const { POST } = await import('./upload-edit-image/route');
@@ -1192,7 +1192,7 @@ describe('S3 upload and image-model routes', () => {
   });
 
   test('/api/splat refuses facelift keys to signed-out callers', async () => {
-    vi.doMock('@/lib/serverAuth', () => ({
+    vi.doMock('@/lib/server/serverAuth', () => ({
       getConvexToken: fakeGetConvexToken, requireSignedIn: vi.fn().mockResolvedValue(unauthed()) }));
     const query = mockOwnsSplat(true);
     const { GET } = await import('./splat/route');
@@ -1203,7 +1203,7 @@ describe('S3 upload and image-model routes', () => {
   });
 
   test("/api/splat refuses a facelift key the caller doesn't own", async () => {
-    vi.doMock('@/lib/serverAuth', () => ({
+    vi.doMock('@/lib/server/serverAuth', () => ({
       getConvexToken: fakeGetConvexToken, requireSignedIn: vi.fn().mockResolvedValue(sessionWithToken()) }));
     const query = mockOwnsSplat(false);
     const { GET } = await import('./splat/route');
@@ -1215,11 +1215,11 @@ describe('S3 upload and image-model routes', () => {
   });
 
   test('/api/splat caches the redirect for immutable facelift keys (repeat opens hit the HTTP cache)', async () => {
-    vi.doMock('@/lib/serverAuth', () => ({
+    vi.doMock('@/lib/server/serverAuth', () => ({
       getConvexToken: fakeGetConvexToken, requireSignedIn: vi.fn().mockResolvedValue(sessionWithToken()) }));
     mockOwnsSplat(true);
     const { GET } = await import('./splat/route');
-    const { KEY_REDIRECT_MAX_AGE_S, SIGNED_URL_TTL_S } = await import('@/lib/splatRedirectCache');
+    const { KEY_REDIRECT_MAX_AGE_S, SIGNED_URL_TTL_S } = await import('@/lib/server/splatRedirectCache');
     const res = await GET(new NextRequest('https://shapeup.test/api/splat?key=facelifts%2Fjob1%2Foutput.splat'));
 
     expect(res.status).toBe(307);
@@ -1238,7 +1238,7 @@ describe('S3 upload and image-model routes', () => {
   });
 
   test('/api/upload-thumbnail re-encodes a signed-in PNG as a smaller WebP, keeping transparency', async () => {
-    vi.doMock('@/lib/serverAuth', () => ({
+    vi.doMock('@/lib/server/serverAuth', () => ({
       getConvexToken: fakeGetConvexToken, requireSignedIn: vi.fn().mockResolvedValue(signedIn()) }));
     const { default: sharp } = await import('sharp');
     const png = await sharp({ create: { width: 64, height: 64, channels: 4, background: { r: 200, g: 120, b: 80, alpha: 0.5 } } }).png().toBuffer();
@@ -1257,7 +1257,7 @@ describe('S3 upload and image-model routes', () => {
   });
 
   test('/api/upload-thumbnail stores an undecodable-but-sniffed PNG as sent', async () => {
-    vi.doMock('@/lib/serverAuth', () => ({
+    vi.doMock('@/lib/server/serverAuth', () => ({
       getConvexToken: fakeGetConvexToken, requireSignedIn: vi.fn().mockResolvedValue(signedIn()) }));
 
     const png = Buffer.from(pngDataUrl(16, 16).split(',')[1], 'base64'); // header only
@@ -1273,7 +1273,7 @@ describe('S3 upload and image-model routes', () => {
   });
 
   test('/api/upload-thumbnail stores a signed-in JPEG', async () => {
-    vi.doMock('@/lib/serverAuth', () => ({
+    vi.doMock('@/lib/server/serverAuth', () => ({
       getConvexToken: fakeGetConvexToken, requireSignedIn: vi.fn().mockResolvedValue(signedIn()) }));
 
     const { POST } = await import('./upload-thumbnail/route');
@@ -1294,7 +1294,7 @@ describe('/api/edit-job: the whole edit as one server job', () => {
 
   beforeEach(() => {
     vi.resetModules();
-    vi.doUnmock('@/lib/serverAuth');
+    vi.doUnmock('@/lib/server/serverAuth');
     vi.doUnmock('@/lib/freeMode');
     vi.unstubAllEnvs();
     vi.stubEnv('FACELIFT_URL', 'https://ml.shapeup.test');
@@ -1311,13 +1311,13 @@ describe('/api/edit-job: the whole edit as one server job', () => {
       return { ...orig, after: (fn: () => Promise<void>) => afterCallbacks.push(fn) };
     });
     if (charge) vi.doMock('@/lib/freeMode', () => ({ FREE_MODE: false }));
-    vi.doMock('@/lib/serverAuth', () => ({
+    vi.doMock('@/lib/server/serverAuth', () => ({
       getConvexToken: fakeGetConvexToken,
       requireSignedIn: vi.fn().mockResolvedValue({ response: null, session: { userId: 'user_job', getToken: vi.fn().mockResolvedValue('jwt') } }),
     }));
-    vi.doMock('@/lib/durableRateLimit', () => ({ enforceDurableRateLimits: vi.fn().mockResolvedValue(null) }));
+    vi.doMock('@/lib/server/durableRateLimit', () => ({ enforceDurableRateLimits: vi.fn().mockResolvedValue(null) }));
     const uploadToS3 = vi.fn();
-    vi.doMock('@/lib/s3', () => ({ uploadToS3, getSignedDownloadUrl: vi.fn() }));
+    vi.doMock('@/lib/server/s3', () => ({ uploadToS3, getSignedDownloadUrl: vi.fn() }));
     const generateContent = vi.fn().mockResolvedValue(generation);
     vi.doMock('@google/generative-ai', () => ({
       HarmCategory: { HARM_CATEGORY_HARASSMENT: 'h', HARM_CATEGORY_HATE_SPEECH: 'hs', HARM_CATEGORY_SEXUALLY_EXPLICIT: 's', HARM_CATEGORY_DANGEROUS_CONTENT: 'd' },

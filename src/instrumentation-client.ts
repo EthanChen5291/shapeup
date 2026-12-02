@@ -3,7 +3,7 @@
 // replay (the studio shows people's faces), no PII.
 
 import * as Sentry from '@sentry/nextjs';
-import { SENTRY_DATA_COLLECTION } from '@/lib/sentryPrivacy';
+import { SENTRY_DATA_COLLECTION } from '@/lib/analytics/sentryPrivacy';
 
 const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 if (dsn) {

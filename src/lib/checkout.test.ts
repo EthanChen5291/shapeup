@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const { trackMock } = vi.hoisted(() => ({ trackMock: vi.fn() }));
-vi.mock('./analytics', () => ({ track: trackMock }));
+vi.mock('./analytics/analytics', () => ({ track: trackMock }));
 
 import { startCheckout } from './checkout';
 

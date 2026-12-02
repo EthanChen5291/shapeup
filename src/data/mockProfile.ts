@@ -7,7 +7,7 @@
 // ============================================================
 
 import { UserHeadProfile } from '@/types';
-import { ensureMeasurementSnapshot } from '@/lib/hairMeasurementSnapshot';
+import { ensureMeasurementSnapshot } from '@/lib/studio/hairMeasurementSnapshot';
 
 export const mockUserHeadProfile: UserHeadProfile = ensureMeasurementSnapshot({
   headProportions: {
