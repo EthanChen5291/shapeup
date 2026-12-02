@@ -318,7 +318,7 @@ export const es: Record<string, string> = {
   'text it like a friend': 'escríbelo como a un amigo',
   'Show your barber': 'Muéstrale a tu barbero',
   'your 3D preview, live': 'tu vista 3D, en vivo',
-  'Explore the limitless possibilities.': 'Explora las posibilidades sin límites.',
+  'Explore your limitless possibilities.': 'Explora tus posibilidades sin límites.',
   "Try It (It's Free)": 'Pruébalo (es gratis)',
   'could be.': 'podrías ser.',
   'clean & sharp': 'limpio y definido',

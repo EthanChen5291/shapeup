@@ -1711,7 +1711,7 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
         <div style={{ textAlign: 'center', padding: '72px 0 16px' }}>
           {/* (Not on a phone: .lp-cta-line, globals.css.) */}
           <p className="landing-sub lp-cta-line" style={{ fontSize: 17, color: 'var(--char)', opacity: 0.75, margin: '0 0 20px' }}>
-            {t('Explore the limitless possibilities.')}
+            {t('Explore your limitless possibilities.')}
           </p>
           <TraceBorderCta
             onClick={toSignIn}
