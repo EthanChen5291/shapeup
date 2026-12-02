@@ -2,6 +2,9 @@ import { defineConfig, devices } from '@playwright/test';
 
 const port = Number(process.env.PLAYWRIGHT_PORT ?? 3100);
 const baseURL = `http://127.0.0.1:${port}`;
+// The fuzz specs' base seed (e2e/landing-scroll-fuzz.spec.ts): chosen once here, so the workers
+// (which inherit it) all agree on the runs and their titles. Set FUZZ_SEED to replay a run.
+process.env.FUZZ_SEED ??= process.env.CI ? '1' : String(Math.floor(Math.random() * 2 ** 31));
 const webServerEnv = Object.fromEntries(
   Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === 'string')
 );

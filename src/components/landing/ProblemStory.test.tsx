@@ -580,6 +580,18 @@ describe('ProblemStory', () => {
       };
       sessionStorage.setItem('shapeup.story.past', '1');
       expect(run('reload')).toBe(true);
+      // Run from inside the story (as it is, in the page), it also lays the story out played out from the first paint.
+      const holder = document.createElement('div');
+      holder.className = 'story';
+      holder.setAttribute('data-mode', 'scroll');
+      const tag = document.createElement('script');
+      holder.appendChild(tag);
+      document.body.appendChild(holder);
+      Object.defineProperty(document, 'currentScript', { configurable: true, get: () => tag });
+      run('reload');
+      expect(holder.getAttribute('data-mode')).toBe('settled');
+      Object.defineProperty(document, 'currentScript', { configurable: true, get: () => null });
+      holder.remove();
       expect(run('back_forward')).toBe(true);
       expect(run('navigate')).toBe(false);
       sessionStorage.removeItem('shapeup.story.past');

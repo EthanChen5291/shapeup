@@ -46,9 +46,13 @@ export const WAVE_EASE_MS = 450;
 const PAST_KEY = 'shapeup.story.past';
 /** Run as the page's HTML is read, before its scripts: a reload (or a way back) that will find
     the story already played out (PAST_KEY) is marked on <html> (data-story-past), so the
-    stylesheet does not hold the wavy edge in the window while the script is on its way: the story
-    will not be pinned, and an edge held there would only vanish when the script came. */
-export const STORY_PAST_SCRIPT = `try{var n=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];if(sessionStorage.getItem('${PAST_KEY}')==='1'&&n&&(n.type==='reload'||n.type==='back_forward'))document.documentElement.setAttribute('data-story-past','')}catch(e){}`;
+    stylesheet does not hold the wavy edge in the window while the script is on its way; and the
+    story itself is laid out played out (data-mode `settled`) from the first paint. Sent pinned,
+    the page was many screens taller until the script came, the browser put the visitor back at
+    their place against that, and then everything under the story jumped up by its whole extra
+    scroll (found by e2e/landing-scroll-fuzz.spec.ts). The script runs from inside the story, so
+    the story is document.currentScript's parent. */
+export const STORY_PAST_SCRIPT = `try{var n=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];if(sessionStorage.getItem('${PAST_KEY}')==='1'&&n&&(n.type==='reload'||n.type==='back_forward')){document.documentElement.setAttribute('data-story-past','');var s=document.currentScript&&document.currentScript.parentElement;if(s)s.setAttribute('data-mode','settled')}}catch(e){}`;
 
 /** The white line between the thread and the walkers, once the story has settled (data-rule;
     globals.css): `none`, the one shipped, is no line (its room is kept); `thin` is a tapered pen line; `dry` a dry brush; `ink` an ink
@@ -266,7 +270,9 @@ export default function ProblemStory({ sent, received, doodles = true, statText,
   }, []);
 
   return (
-    <div ref={ref} className="story" data-mode={mode} data-rule={rule} data-ready={ready || undefined}>
+    // (suppressHydrationWarning: STORY_PAST_SCRIPT may have set data-mode to `settled` before the
+    // page's script was up, which the story then agrees with.)
+    <div ref={ref} className="story" data-mode={mode} data-rule={rule} data-ready={ready || undefined} suppressHydrationWarning>
       {/* (Read as the HTML is: see STORY_PAST_SCRIPT. The browser runs it from the server's page only.) */}
       <script dangerouslySetInnerHTML={{ __html: STORY_PAST_SCRIPT }} />
       <div ref={pinRef} className="story__pin">
