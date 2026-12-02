@@ -170,9 +170,15 @@ export default function HowItWorksSend({ variant = 'studio' }: { variant?: ReelS
     if (st.shy) {
       st.refused = false;
       const wanted = new Set([st.drawn, ...Array.from({ length: AHEAD + 1 }, (_, k) => ((sent.length + k) % count) + 1)]);
+      // (Each is first put where the clip on show is in its turn: started from somewhere else it
+      // would have to be sought while it plays, and a clip sought so holds a frame and jumps.)
+      const lead = clips.current[st.drawn];
+      const turn = lead?.duration ? lead.currentTime / lead.duration : 0;
       for (const i of wanted) {
         const video = clips.current[i];
-        if (video && video.currentSrc && video.paused) void video.play()?.catch((error: { name?: string }) => { if (error?.name === 'NotAllowedError') st.refused = true; });
+        if (!video || !video.currentSrc || !video.paused) continue;
+        if (video !== lead && video.duration && Math.abs(video.currentTime / video.duration - turn) > OUT_OF_STEP) video.currentTime = turn * video.duration;
+        void video.play()?.catch((error: { name?: string }) => { if (error?.name === 'NotAllowedError') st.refused = true; });
       }
     }
     setPressing(true);
@@ -208,12 +214,19 @@ export default function HowItWorksSend({ variant = 'studio' }: { variant?: ReelS
       entry.id = video.requestVideoFrameCallback(seen);
       watched.push(entry);
     });
-    const start = (video: HTMLVideoElement, i: number, phase: number, st: { refused: boolean; shy: boolean }) => {
+    // Refused (Low Power Mode): the stills stand in, until a press starts the clips (see send).
+    // The first time, every clip is put back to the start of its turn, his face: what was left
+    // standing was wherever the turn had got to, the back of his head as often as not, and a
+    // press then had to pull the clips into step from wherever each had stopped.
+    const refuse = (st: { refused: boolean; shy: boolean; phase: number }) => {
+      if (!st.shy) { videos.forEach((video) => { if (video && video.currentTime) video.currentTime = 0; }); st.phase = 0; }
+      st.refused = true; st.shy = true;
+    };
+    const start = (video: HTMLVideoElement, i: number, phase: number, st: { refused: boolean; shy: boolean; phase: number }) => {
       onScreen[i].since = onScreen[i].frames;
       video.currentTime = phase * video.duration;
       video.playbackRate = video.duration / TURN;
-      // Refused (Low Power Mode): the stills stand in, until a press starts the clips (see send).
-      void video.play()?.catch(() => { st.refused = true; st.shy = true; });
+      void video.play()?.catch(() => refuse(st));
     };
     let frameId = 0;
     let last = performance.now();

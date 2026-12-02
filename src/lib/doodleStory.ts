@@ -7,7 +7,7 @@
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 /** How long the story stays pinned, in window heights of scroll. Every time below is a share of it. */
-export const STORY_SCREENS = 9.17;
+export const STORY_SCREENS = 9.08;
 /** A moment given in window heights of scroll past where the story pins, as a share of the story. */
 const at = (screens: number) => screens / STORY_SCREENS;
 const over = (from: number, to: number): [number, number] => [at(from), at(to)];
@@ -35,7 +35,7 @@ export function storyTime(top: number, pinTop: number, extra: number, viewport: 
    0.11 of a screen apart, from 0.09 and 0.13; everything after moved earlier by the 0.03 saved.) */
 /* (The barber's own circles wait 0.34 of a screen after his reply, not 0.19: a beat for the
    reply to be read before he starts to picture anything. Everything after moved later by that 0.15.) */
-export const STORY_BEATS = [-0.55, at(0.16), at(0.24), at(0.35), at(0.89), at(1.23), at(1.32), at(1.45)];
+export const STORY_BEATS = [-0.55, at(0.16), at(0.24), at(0.35), at(0.97), at(1.31), at(1.4), at(1.53)];
 
 /** How many beats have arrived at time `t`: 0 (nothing yet) to STORY_BEATS.length. */
 export function storyStage(t: number): number {
@@ -59,10 +59,10 @@ export function storyStage(t: number): number {
 
 /** The hand comes in to him between these times, takes hold at GRAB_AT, drags him between the
     DRAG times and lets go at DROP_AT. */
-export const HAND_COMES = over(1.85, 2.1);
-export const GRAB_AT = at(2.13);
-export const DRAG = over(2.16, 2.88);
-export const DROP_AT = at(2.91);
+export const HAND_COMES = over(1.93, 2.18);
+export const GRAB_AT = at(2.21);
+export const DRAG = over(2.24, 2.96);
+export const DROP_AT = at(2.99);
 /** A beat after letting go the hand is scissors; they hang there a good while (nearly half a
     screen of scroll) before they snip at SNIP_AT. A while after the cut (0.27 of a screen: it was
     0.54, and felt long) the cursor moves off him, a little to the left and a touch up (STEPS_ASIDE), and there it is
@@ -70,13 +70,13 @@ export const DROP_AT = at(2.91);
     CURSOR_GONE, just before the story starts up the window to the lane. */
 /* (From the snip to the thumbs-up is 0.68 of a screen: it was 0.52, and felt short; the wait
    before the cursor moves off him is what grew, to 0.43.) */
-export const SCISSORS_AT = at(3.08);
-export const SNIP_AT = at(3.55);
-export const STEPS_ASIDE = over(3.98, 4.2);
-export const THUMB_AT = at(4.23);
+export const SCISSORS_AT = at(3.16);
+export const SNIP_AT = at(3.63);
+export const STEPS_ASIDE = over(4.06, 4.28);
+export const THUMB_AT = at(4.31);
 /* (And 0.3 of a screen more after the shine before anything goes up the window: 0.89 from the
    shine to the cursor going, which was 0.59.) */
-export const CURSOR_GONE = at(5.34);
+export const CURSOR_GONE = at(5.25);
 /** A little after the thumbs-up his thought catches the light (the stylesheet's doodle-shine), and
     the thumb is held up for 0.3 of a screen longer than it was so that there is time to see it. */
 export const SHINE_AT = THUMB_AT + at(0.22);
@@ -143,7 +143,7 @@ export function stepAside(t: number): { along: number; off: number } {
 }
 
 /** How fast `reach` is going at its quickest, for the lean below. */
-const DRAG_OVER = 0.045, DRAG_TURN = 0.8, DRAG_PEAK = 2.4;
+const DRAG_OVER = 0.02, DRAG_TURN = 0.8, DRAG_PEAK = 2.4;
 
 /** Where the client is as he is dragged: `along` the straight way from where he stood to where he
     is put (0 to 1, a little past and back), `off` to one side of it (a share of its length: the
@@ -161,10 +161,10 @@ export function dragAt(t: number): { along: number; off: number; tilt: number } 
 /** What the cursor is at time `t`: not there yet, a hand, a hand that has hold, scissors, a
     thumbs-up, or gone (the thumbs-up shrinks and spins away as it goes: the stylesheet plays
     that on `gone`, which is why it is not the same as not there yet). */
-export type StoryCursor = 'none' | 'hand' | 'grab' | 'scissors' | 'thumb' | 'gone';
+export type StoryCursor = 'none' | 'hand' | 'grab' | 'scissors' | 'thumb';
 export function cursorAt(t: number): StoryCursor {
   if (t < HAND_COMES[0]) return 'none';
-  if (t >= CURSOR_GONE) return 'gone';
+  // (Once up, the thumb stays up: it used to go at CURSOR_GONE, just before the rise.)
   if (t < GRAB_AT) return 'hand';
   if (t < DROP_AT) return 'grab';
   if (t < SCISSORS_AT) return 'hand';
@@ -191,7 +191,7 @@ export function snipped(t: number): boolean {
 /** From this time on the story goes up the window with the scroll, until the lane is in the
     middle of it and the thread has gone off the top: RISE_SPEED px up for each px scrolled (a
     little quicker than the page itself would go). */
-export const RISE_AT = at(5.39);
+export const RISE_AT = at(5.3);
 export const RISE_SPEED = 1.6;
 /** A walker takes this many steps for a window's height of scroll, and CROSS_STEPS to cross the window. */
 export const STEPS_PER_SCREEN = 62;
@@ -277,6 +277,12 @@ export function factBringer(k: number, passive = false): number {
   const last = FIRST_PASSIVE_GROUP - 1;
   return !passive || k <= last ? k : last + (k - last) * PASSIVE_FACT_EVERY;
 }
+/** The other way: the last fact to have been brought once group `g` is out (the fact its
+    bringer is `g`, or the nearest group before it that brings one). */
+function lastFactBy(g: number, passive: boolean): number {
+  const last = FIRST_PASSIVE_GROUP - 1;
+  return !passive || g <= last ? g : last + Math.floor((g - last) / PASSIVE_FACT_EVERY);
+}
 
 /** The words after `step` steps, for each of `count` facts: null (not there) or how much of it
     is. A group brings the next fact with it, round and round: its last walker is the edge, the
@@ -286,8 +292,10 @@ export function factBringer(k: number, passive = false): number {
 export function factWipes(step: number, sizes: number[], count: number, passive = false): (FactWipe | null)[] {
   const out: (FactWipe | null)[] = Array.from({ length: count }, () => null);
   const size = (g: number) => sizes[g % sizes.length];
-  // (No fact is brought by a later group than its own number: a start to count down from.)
-  const latest = lastGroupOut(step, passive);
+  // The last fact that a group already out has brought: counted down from there. (Not from the
+  // group's own number: left to itself the facts fall behind the groups, one for every two, and
+  // counted down from the group the fact that is up was soon never reached: no words at all.)
+  const latest = lastFactBy(lastGroupOut(step, passive), passive);
   for (let k = latest; k >= 0 && k > latest - 2 * count; k--) {
     if (out[k % count]) continue; // (a later group has brought this fact again)
     const g = factBringer(k, passive), after = factBringer(k + 1, passive);
@@ -301,3 +309,6 @@ export function factWipes(step: number, sizes: number[], count: number, passive 
 /** Once the walking has gone this far (the third group well over the words: the third fact is
     there) the lane goes on by itself. */
 export const SETTLE_STEP = groupStart(2) + CROSS_STEPS / 2 + 14;
+/** And the page is held a little longer, this many steps of scroll (a quarter of a screen), with the
+    lane already on its own time, before the story lets go: a short pause on the last fact. */
+export const SETTLE_HOLD_STEPS = 16;

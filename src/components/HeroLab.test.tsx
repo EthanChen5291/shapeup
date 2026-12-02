@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 import {
   GROUNDS, HEADLINES, STORIES, HEAD_FONTS, HERO_LAB_DEFAULT, HERO_LAB_FONTS_CSS, DEMO_MOTIONS, DEMO_STYLES, HOW_IT_WORKS, SUBTITLES, SUB_FONTS, heroLabView, useHeroLabChoice, type HeroLabChoice,
-  LANE_LINES, RULE_LINES, SIGNUP_FONTS, STAT_TEXTS, HeroLabSwitch,
+  LANE_LINES, RULE_LINES, SIGNUP_FONTS, SIGN_FONTS, SIGN_FONTS_CSS, STAT_TEXTS, HeroLabSwitch, signFontVars,
 } from './HeroLab';
 
 let latest: HeroLabChoice;
@@ -145,8 +145,34 @@ describe('heroLabView', () => {
     expect(heroLabView({ ...HERO_LAB_DEFAULT, story: 'gone' }).doodles).toBe(true);
   });
 
-  it('offers four ways to set the figure\'s words, the first shipped', () => {
-    expect(STAT_TEXTS.map((o) => o.id)).toEqual(['stack', 'sentence', 'card', 'hand']);
+  it('offers faces for the signs\' lettering, each fitted to a sign: the first shipped, the rest handed to the page as the stylesheet\'s properties', () => {
+    expect(SIGN_FONTS.map((f) => f.id)).toEqual(['montserrat', 'overpass', 'barlow', 'archivo', 'anton', 'bebas', 'oswald']);
+    expect(SIGN_FONTS[0].label).toMatch(/current/);
+    expect(SIGN_FONTS[0]).toMatchObject({ scale: 1, caption: 1, stretch: 1, track: 0, tall: 1 }); // (the sizes in the stylesheet are Montserrat's)
+    expect(HERO_LAB_DEFAULT.signFont).toBe('montserrat');
+    expect(heroLabView(HERO_LAB_DEFAULT).signFont).toBeUndefined();
+    expect(heroLabView({ ...HERO_LAB_DEFAULT, signFont: 'gone' }).signFont).toBeUndefined();
+    const anton = SIGN_FONTS.find((f) => f.id === 'anton')!;
+    expect(heroLabView({ ...HERO_LAB_DEFAULT, signFont: 'anton' }).signFont).toEqual(signFontVars(anton));
+    expect(signFontVars(anton)).toEqual({ '--sign-font': '"Anton", system-ui, sans-serif', '--sign-weight': '400', '--sign-heavy': '400', '--sign-scale': String(anton.scale), '--sign-cap': String(anton.caption), '--sign-stretch': String(anton.stretch), '--sign-track': `${anton.track}em`, '--sign-tall': String(anton.tall) });
+    for (const font of SIGN_FONTS) {
+      // Fitted within reason: nothing set at half or double its size, or pulled out of shape.
+      expect(font.scale, font.id).toBeGreaterThan(0.7); expect(font.scale, font.id).toBeLessThan(1.6);
+      expect(font.stretch, font.id).toBeGreaterThanOrEqual(1); expect(font.stretch, font.id).toBeLessThanOrEqual(1.15);
+      expect(Math.abs(font.track), font.id).toBeLessThanOrEqual(0.04);
+      expect(font.heavy, font.id).toBeGreaterThanOrEqual(font.weight);
+    }
+    // Every face but the page's own is brought in by the stylesheet the page links beside the switches, at the weights it is set in.
+    for (const font of SIGN_FONTS.slice(1)) {
+      const name = font.family.match(/^"([^"]+)"/)![1];
+      const spec = SIGN_FONTS_CSS.match(new RegExp(`family=${name.replace(/ /g, '\\+')}(:wght@([\\d;]+))?(&|$)`));
+      expect(spec, name).not.toBeNull();
+      if (spec![2]) for (const weight of [font.weight, font.heavy]) expect(spec![2].split(';'), name).toContain(String(weight));
+    }
+  });
+
+  it('offers three signs and four ways on the sky to set the figure\'s words, the first shipped', () => {
+    expect(STAT_TEXTS.map((o) => o.id)).toEqual(['stack', 'plate', 'poster', 'road', 'sentence', 'card', 'hand']);
     expect(STAT_TEXTS[0].label).toMatch(/current/);
     expect(STAT_TEXTS.slice(1).every((o) => !/current/.test(o.label))).toBe(true);
     expect(HERO_LAB_DEFAULT.statText).toBe('stack');

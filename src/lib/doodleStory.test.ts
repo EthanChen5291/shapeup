@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   GLOOM_AT, GLOOM_WAIT_MS, gloomy,
   AUTO_STEPS_PER_SECOND, CROSS_STEPS, CURSOR_GONE, DRAG, DROP_AT, FIRST_PASSIVE_GROUP, FLOAT, FLOAT_BOW, GRAB_AT, GROUP_GAP, PASSIVE_FACT_EVERY, PASSIVE_GROUP_GAP, HAND_COMES, MEMBER_GAP, RISE_AT, RISE_SPEED, SCISSORS_AT, SECOND_WAIT, SETTLE_STEP, SHINE_AT, SNIP_AT, STEPS_ASIDE, THIRD_WAIT, THUMB_AT, STEPS_PER_SCREEN, STORY_BEATS, STORY_SCREENS,
-  cursorAt, dragAt, factBringer, factWipes, groupStart, handComing, shining, snipped, stepAside, storyStage, storyTime, thoughtFloat, thoughtGone, walkStep, walkerAt, wiperAt,
+  cursorAt, dragAt, factBringer, factWipes, groupStart, handComing, shining, snipped, stepAside, storyStage, storyTime, thoughtFloat, thoughtGone, walkStep, walkerAt, wiperAt, SETTLE_HOLD_STEPS,
 } from './doodleStory';
 import { LANE_GROUPS } from '@/data/landingRunners';
 
@@ -87,14 +87,18 @@ describe('the order of the story', () => {
     for (let i = 1; i < order.length; i++) expect(order[i], `step ${i}`).toBeGreaterThan(order[i - 1]);
     expect(HAND_COMES[0]).toBeLessThan(GRAB_AT);
   });
-  it('the cursor goes just before the rise: 5.34 screens in, the rise at 5.39; and the shine has 0.89 of a screen after it before the cursor goes', () => {
-    expect(CURSOR_GONE * STORY_SCREENS).toBeCloseTo(5.34, 9);
-    expect(RISE_AT * STORY_SCREENS).toBeCloseTo(5.39, 9);
-    expect((CURSOR_GONE - SHINE_AT) * STORY_SCREENS).toBeCloseTo(0.89, 9);
-    expect(cursorAt(RISE_AT)).toBe('gone');
+  it('the cursor goes just before the rise: 5.25 screens in, the rise at 5.3, 15% less scroll from the thumbs-up to the rise than before (1.16 screens, now 0.99)', () => {
+    expect(CURSOR_GONE * STORY_SCREENS).toBeCloseTo(5.25, 9);
+    expect(RISE_AT * STORY_SCREENS).toBeCloseTo(5.3, 9);
+    expect((RISE_AT - THUMB_AT) * STORY_SCREENS).toBeCloseTo(1.16 * 0.85, 1);
+    expect((CURSOR_GONE - SHINE_AT) * STORY_SCREENS).toBeCloseTo(0.72, 9);
+    expect(cursorAt(RISE_AT)).toBe('thumb'); // the thumb is still up as the story goes up the window
   });
-  it('the story is 9.17 window heights long', () => {
-    expect(STORY_SCREENS).toBe(9.17);
+  it('the story is 9.08 window heights long', () => {
+    expect(STORY_SCREENS).toBe(9.08);
+  });
+  it('the barber and his reply take 15% more scroll to come after the client\'s thought than they did (0.54 of a screen, now 0.62)', () => {
+    expect((STORY_BEATS[4] - STORY_BEATS[3]) * STORY_SCREENS).toBeCloseTo(0.62, 9);
   });
   it('the barber waits a beat after his reply before he pictures anything: his first circle 0.34 of a screen after it (it was 0.19)', () => {
     expect((STORY_BEATS[5] - STORY_BEATS[4]) * STORY_SCREENS).toBeCloseTo(0.34, 9);
@@ -107,7 +111,7 @@ describe('the order of the story', () => {
   });
   it('leaves room after the rise begins for the walk to its end, with half a screen and more over for the rise itself', () => {
     const left = (1 - RISE_AT) * STORY_SCREENS; // screens of pinned scroll from the start of the rise
-    expect(left - SETTLE_STEP / STEPS_PER_SCREEN).toBeGreaterThanOrEqual(0.5);
+    expect(left - (SETTLE_STEP + SETTLE_HOLD_STEPS) / STEPS_PER_SCREEN).toBeGreaterThanOrEqual(0.5);
   });
 });
 
@@ -401,6 +405,13 @@ describe('factWipes', () => {
   });
 });
 
+describe('SETTLE_HOLD_STEPS', () => {
+  it('is a short pause on the last fact: a quarter of a screen of scroll, give or take', () => {
+    expect(SETTLE_HOLD_STEPS / STEPS_PER_SCREEN).toBeGreaterThan(0.15);
+    expect(SETTLE_HOLD_STEPS / STEPS_PER_SCREEN).toBeLessThan(0.4);
+  });
+});
+
 describe('SETTLE_STEP', () => {
   const SIZES = LANE_GROUPS.map((group) => group.length);
   it('is a little after the third group is over the middle of the lane: the third fact is there, well past the middle, and the first has gone', () => {
@@ -471,13 +482,13 @@ describe('the cut', () => {
     expect(cursorAt(THUMB_AT - 0.001)).toBe('scissors');
     expect(cursorAt(THUMB_AT)).toBe('thumb'); // a thumbs-up, a while after the cut
     expect(cursorAt(CURSOR_GONE - 0.001)).toBe('thumb');
-    expect(CURSOR_GONE).toBeLessThan(RISE_AT); // it has gone before the story starts up the window
+    expect(CURSOR_GONE).toBeLessThan(RISE_AT); // (the moment it used to go, just before the story starts up the window)
     expect(THUMB_AT - SNIP_AT).toBeGreaterThanOrEqual(0.03);
     expect(CURSOR_GONE - THUMB_AT).toBeGreaterThanOrEqual(0.04);
-    expect(cursorAt(CURSOR_GONE)).toBe('gone');
-    expect(cursorAt(1)).toBe('gone');
-    // The thumbs-up is up all the way from its moment to the cursor's going.
-    for (const t of sweep(20, THUMB_AT, CURSOR_GONE - 0.0005)) expect(cursorAt(t), String(t)).toBe('thumb');
+    // Once up, the thumbs-up never goes: past that moment, through the rise, to the story's end.
+    expect(cursorAt(CURSOR_GONE)).toBe('thumb');
+    expect(cursorAt(1)).toBe('thumb');
+    for (const t of sweep(40, THUMB_AT, 1)) expect(cursorAt(t), String(t)).toBe('thumb');
     expect(snipped(SNIP_AT - 0.001)).toBe(false);
     expect(snipped(SNIP_AT)).toBe(true);
     expect(snipped(1)).toBe(true);
@@ -515,8 +526,9 @@ describe('the cut', () => {
     });
     it('runs a little past the mark and comes back in a second, smaller movement', () => {
       const furthest = Math.max(...way.map((p) => p.along));
-      expect(furthest).toBeGreaterThan(1.02);
-      expect(furthest).toBeLessThan(1.08);
+      // (2% past the mark: it was 4.5%, which read as too much of a swing.)
+      expect(furthest).toBeGreaterThan(1.015);
+      expect(furthest).toBeLessThan(1.03);
       const at = way.findIndex((p) => p.along === furthest);
       expect(at / way.length).toBeGreaterThan(0.6);
       for (let i = at + 1; i < way.length; i++) expect(way[i].along).toBeLessThanOrEqual(way[i - 1].along + 1e-12);
@@ -686,6 +698,18 @@ describe('the lane left to itself (`passive`)', () => {
     const first = groupStart(bringer, true) + (SIZES[bringer % GROUPS] - 1) * MEMBER_GAP + 1;
     expect(factWipes(first, SIZES, FACTS, true)[up]!.from).toBeCloseTo(1 / CROSS_STEPS, 9);
     expect(factWipes(first, SIZES, FACTS, true)[FIRST_PASSIVE_GROUP % FACTS]!.to).toBeCloseTo(1 / CROSS_STEPS, 9);
+  });
+
+  it('there are always words on the lane once the client has brought the first, however long it is left walking', () => {
+    // (Left to itself the facts fall behind the groups, one for every two: the fact that is up
+    // has a much smaller number than the last group out. They used to be looked for only among
+    // the last few groups' numbers, and so, half a minute after the story, there were none.)
+    for (const passive of [false, true]) {
+      for (let step = groupStart(0) + 1; step < 9000; step++) {
+        const up = factWipes(step, SIZES, FACTS, passive).filter(Boolean);
+        expect(up.length, `step ${step}, passive ${passive}`).toBeGreaterThanOrEqual(1);
+      }
+    }
   });
 
   it('the facts still come in turn, and a group always brings the same one, round after round', () => {

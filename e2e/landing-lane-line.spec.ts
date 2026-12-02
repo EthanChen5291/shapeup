@@ -77,7 +77,8 @@ test('the ground is the drawn stroke as shipped; a stored pick lays the pen line
   await settled(page);
   const lane = page.locator('.statlane');
   // (No switch for it on the page any more: a pick is made by storing it, as the lab allows in development.)
-  await expect(page.locator('.lab-switch')).toHaveCount(0);
+  // (The only switches up are the two for the lane's signs, which are still being chosen.)
+  await expect(page.locator('.lab-switch:not([aria-label^="Sign"])')).toHaveCount(0);
   await expect(lane).toHaveAttribute('data-line', 'drawn');
   await expect(page.locator('.statlane__brush')).toHaveCount(0);
   expect(await page.locator('.statlane__ground').evaluate((el) => getComputedStyle(el).visibility)).toBe('visible');

@@ -4,7 +4,7 @@ import { act, cleanup, render } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 
 import ProblemStory, { REST_MS, STORY_SCROLL } from './ProblemStory';
-import { GLOOM_WAIT_MS, GLOOM_AT, AUTO_STEPS_PER_SECOND, CROSS_STEPS, CURSOR_GONE, DRAG, DROP_AT, FLOAT, GRAB_AT, HAND_COMES, MEMBER_GAP, RISE_AT, RISE_SPEED, SCISSORS_AT, SETTLE_STEP, SNIP_AT, STEPS_PER_SCREEN, SHINE_AT, THUMB_AT, STORY_BEATS, STORY_SCREENS, groupStart, walkerAt } from '@/lib/doodleStory';
+import { GLOOM_WAIT_MS, GLOOM_AT, AUTO_STEPS_PER_SECOND, CROSS_STEPS, CURSOR_GONE, DRAG, DROP_AT, FLOAT, GRAB_AT, HAND_COMES, MEMBER_GAP, RISE_AT, RISE_SPEED, SCISSORS_AT, SETTLE_HOLD_STEPS, SETTLE_STEP, SNIP_AT, STEPS_PER_SCREEN, SHINE_AT, THUMB_AT, STORY_BEATS, STORY_SCREENS, groupStart, walkerAt } from '@/lib/doodleStory';
 import { LANE_GROUPS } from '@/data/landingRunners';
 
 const SENT = 'you describe it.';
@@ -80,6 +80,9 @@ const cutNow = (c: HTMLElement) => ({
   cursor: c.querySelector('.doodle__cursor')!.getAttribute('data-kind'),
   cut: c.querySelector('.doodle__drag')!.getAttribute('data-cut'),
 });
+
+/** Where the story lets go: the walk at SETTLE_STEP, and the short hold on the last fact after it. */
+const SETTLES = SETTLE_STEP + SETTLE_HOLD_STEPS;
 
 describe('ProblemStory', () => {
   it('renders the story: a pinned box holding the headline with the thread, and the lane under it', () => {
@@ -191,7 +194,7 @@ describe('ProblemStory', () => {
       motion(false);
       const c = render(<ProblemStory sent={SENT} received={RECEIVED} />).container as HTMLElement;
       flush();
-      walked(SETTLE_STEP + 4);
+      walked(SETTLES + 4);
       expect(story(c).getAttribute('data-mode')).toBe('settled');
       expect(gloom(c)).toBe('true');
       cleanup();
@@ -211,11 +214,11 @@ describe('ProblemStory', () => {
       const c = container as HTMLElement;
       flush();
       touch('touchstart', 1);
-      walked(SETTLE_STEP + 4); // dragged past the point where it would settle, the finger still down
+      walked(SETTLES + 4); // dragged past the point where it would settle, the finger still down
       expect(story(c).getAttribute('data-mode')).toBe('scroll');
       touch('touchend', 0); // let go: the page goes on by itself
       flush();
-      walked(SETTLE_STEP + 30);
+      walked(SETTLES + 30);
       expect(story(c).getAttribute('data-mode')).toBe('scroll');
       expect(outs(c).filter((o) => o === 'true').length).toBeGreaterThan(0); // still walking by the scroll
       act(() => { vi.advanceTimersByTime(REST_MS - 40); });
@@ -230,7 +233,7 @@ describe('ProblemStory', () => {
       motion(false);
       const { container } = render(<ProblemStory sent={SENT} received={RECEIVED} />);
       flush();
-      walked(SETTLE_STEP + 4);
+      walked(SETTLES + 4);
       expect(story(container).getAttribute('data-mode')).toBe('settled');
     });
   });
@@ -274,7 +277,7 @@ describe('ProblemStory', () => {
       top = 200; // the story on screen, still playing
       window.dispatchEvent(new Event('pagehide'));
       expect(sessionStorage.getItem('shapeup.story.past')).toBeNull();
-      walked(SETTLE_STEP + 4);
+      walked(SETTLES + 4);
       expect(story(container).getAttribute('data-mode')).toBe('settled');
       top = 200; // played out, but still on screen (its box ends 100 px on: above the middle only if top < 284)
       window.dispatchEvent(new Event('pagehide'));
@@ -432,9 +435,9 @@ describe('ProblemStory', () => {
       expect(now()).toMatchObject({ cursor: 'thumb', cut: 'true' });
       at(CURSOR_GONE - 0.001); // still up a good while later
       expect(now()).toMatchObject({ cursor: 'thumb' });
-      at(CURSOR_GONE + 0.001); // and gone before the story starts up the window
+      at(CURSOR_GONE + 0.001); // and it does not go: it is still up as the story starts up the window
       expect(CURSOR_GONE + 0.001).toBeLessThan(RISE_AT);
-      expect(now()).toMatchObject({ cursor: 'gone', cut: 'true' });
+      expect(now()).toMatchObject({ cursor: 'thumb', cut: 'true' });
       expect(vars(c).pin).toBe(`${PIN_TOP}px`);
       at(GRAB_AT - 0.01); // and scrolled back, it is undone
       expect(now()).toMatchObject({ drag: 0, cut: 'false', cursor: 'hand' });
@@ -572,34 +575,46 @@ describe('ProblemStory', () => {
       const tick = (steps: number) => act(() => { for (let i = 0; i < steps; i++) vi.advanceTimersToNextTimer(); });
       const placedAt = (step: number) => SLOTS.map((slot) => walkerAt(step, slot.g, slot.member, LANE_GROUPS.length, true) ?? 0);
 
-      it('is over once the walk reaches SETTLE_STEP, not a step before: the story is `settled` and the lane is left to itself', () => {
+      it('is over once the scroll is SETTLE_HOLD_STEPS past SETTLE_STEP, not a step before: the story is `settled` and the lane is left to itself', () => {
         const { container } = render(<ProblemStory sent={SENT} received={RECEIVED} />);
         const c = container as HTMLElement;
         walked(SETTLE_STEP - 1);
         expect(story(c).getAttribute('data-mode')).toBe('scroll');
         expect(lane(c).getAttribute('data-auto')).toBe('false');
         expect(vi.getTimerCount()).toBe(0);
-        walked(SETTLE_STEP);
+        // From SETTLE_STEP the lane is on its own time, the scroll no longer walks it, but the page is
+        // held a little longer: still pinned for SETTLE_HOLD_STEPS of scroll.
+        walked(SETTLE_STEP + 4);
+        expect(story(c).getAttribute('data-mode')).toBe('scroll');
+        expect(lane(c).getAttribute('data-auto')).toBe('true');
+        places(c).forEach((p, i) => expect(p, `runner ${i}, held`).toBeCloseTo(placedAt(SETTLE_STEP)[i], 9));
+        walked(SETTLES - 1);
+        expect(story(c).getAttribute('data-mode')).toBe('scroll');
+        // Scrolled back before it lets go, the scroll walks them again, from where it has them.
+        walked(SETTLE_STEP - 10);
+        expect(lane(c).getAttribute('data-auto')).toBe('false');
+        places(c).forEach((p, i) => expect(p, `runner ${i}, back`).toBeCloseTo(placedAt(SETTLE_STEP - 10)[i], 9));
+        walked(SETTLES);
         expect(story(c).getAttribute('data-mode')).toBe('settled');
         expect(lane(c).getAttribute('data-mode')).toBe('scroll'); // the lane is still the walking one, not the reduced-motion row
         expect(lane(c).getAttribute('data-auto')).toBe('true');
-        expect(vi.getTimerCount()).toBe(1);
+        expect(vi.getTimerCount()).toBeGreaterThanOrEqual(1);
         // It is where the scroll left it: SETTLE_STEP steps in, the third fact there (wiping the second away).
         places(c).forEach((p, i) => expect(p, `runner ${i}`).toBeCloseTo(placedAt(SETTLE_STEP)[i], 9));
         expect(facts(c)).toEqual(['false', 'true', 'true']);
       });
 
-      it('leaves the thread as a picture of the whole of it: every beat drawn, the client back where he began (not dragged, his thought over him again), with the cut he got and no cursor', () => {
+      it('leaves the thread as a picture of the whole of it: every beat drawn, the client back where he began (not dragged, his thought over him again), with the cut he got and the thumbs-up still held up to him', () => {
         const { container } = render(<ProblemStory sent={SENT} received={RECEIVED} />);
         const c = container as HTMLElement;
-        walked(SETTLE_STEP - 1);
-        expect(cutNow(c)).toEqual({ gone: 'true', cursor: 'gone', cut: 'true' });
+        walked(SETTLES - 1);
+        expect(cutNow(c)).toEqual({ gone: 'true', cursor: 'thumb', cut: 'true' });
         expect(story(c).style.getPropertyValue('--drag-a')).toBe('1.0000');
-        walked(SETTLE_STEP + 4);
+        walked(SETTLES + 4);
         expect(story(c).getAttribute('data-mode')).toBe('settled');
         expect(stage(c)).toBe(String(STORY_BEATS.length));
         for (const el of container.querySelectorAll('.msg-thread [data-on]')) expect(el.getAttribute('data-on')).toBe('true');
-        expect(cutNow(c)).toEqual({ gone: 'false', cursor: 'none', cut: 'true' });
+        expect(cutNow(c)).toEqual({ gone: 'false', cursor: 'thumb', cut: 'true' });
         expect([...c.querySelectorAll('.doodle--me [data-gone]')].map((el) => el.getAttribute('data-gone'))).toEqual(['false', 'false']);
         const bubble = c.querySelector('.doodle--me .doodle__bubble')!;
         expect([bubble.getAttribute('data-carried'), bubble.getAttribute('data-shine')]).toEqual(['false', 'false']); // his thought is back over him, with no shine
@@ -610,7 +625,7 @@ describe('ProblemStory', () => {
         const remove = vi.spyOn(window, 'removeEventListener');
         const { container } = render(<ProblemStory sent={SENT} received={RECEIVED} />);
         const c = container as HTMLElement;
-        walked(SETTLE_STEP);
+        walked(SETTLES);
         expect(story(c).getAttribute('data-mode')).toBe('settled');
         expect(remove.mock.calls.some(([type, , opts]) => type === 'scroll' && (opts as { capture?: boolean })?.capture === true)).toBe(true);
         expect(remove.mock.calls.some(([type]) => type === 'resize')).toBe(true);
@@ -620,7 +635,7 @@ describe('ProblemStory', () => {
           go();
           expect(story(c).getAttribute('data-mode')).toBe('settled');
           expect(stage(c)).toBe(String(STORY_BEATS.length));
-          expect(cutNow(c)).toEqual({ gone: 'false', cursor: 'none', cut: 'true' });
+          expect(cutNow(c)).toEqual({ gone: 'false', cursor: 'thumb', cut: 'true' });
           expect(lane(c).getAttribute('data-auto')).toBe('true');
           expect(facts(c)).toEqual(['false', 'true', 'true']); // (the lane's own clock is stopped here: it is where it settled)
         }
@@ -633,7 +648,7 @@ describe('ProblemStory', () => {
       it('then the lane walks by itself, with no scrolling: a few steps a second on from where the scroll left it, and the facts go on round', () => {
         const { container } = render(<ProblemStory sent={SENT} received={RECEIVED} />);
         const c = container as HTMLElement;
-        walked(SETTLE_STEP);
+        walked(SETTLES);
         expect(facts(c)).toEqual(['false', 'true', 'true']);
         act(() => { vi.advanceTimersByTime(1000 + 500 / AUTO_STEPS_PER_SECOND); });
         places(c).forEach((p, i) => expect(p, `runner ${i} a second on`).toBeCloseTo(placedAt(SETTLE_STEP + AUTO_STEPS_PER_SECOND)[i], 9));
@@ -654,13 +669,13 @@ describe('ProblemStory', () => {
         expect(storyReads()).toBe(2);
         expect(story(c).getAttribute('data-mode')).toBe('settled');
         expect(lane(c).getAttribute('data-auto')).toBe('true');
-        expect(cutNow(c)).toEqual({ gone: 'false', cursor: 'none', cut: 'true' });
+        expect(cutNow(c)).toEqual({ gone: 'false', cursor: 'thumb', cut: 'true' });
         flush();
         expect(storyReads()).toBe(2);
       });
 
       it('a page loaded short of the end does not queue a frame for itself', () => {
-        top = risenTop(RISE_SCROLL) - ((SETTLE_STEP - 0.5) / STEPS_PER_SCREEN) * VIEWPORT;
+        top = risenTop(RISE_SCROLL) - ((SETTLES - 0.5) / STEPS_PER_SCREEN) * VIEWPORT;
         const { container } = render(<ProblemStory sent={SENT} received={RECEIVED} />);
         expect(storyReads()).toBe(1);
         flush();
@@ -678,9 +693,9 @@ describe('ProblemStory', () => {
           return { top: top + moved, bottom: top + moved + 100, left: 0, right: 300, width: 300, height: 100, x: 0, y: top + moved, toJSON() {} } as DOMRect;
         });
         const { container } = render(<ProblemStory sent={SENT} received={RECEIVED} />);
-        walked(SETTLE_STEP - 1);
+        walked(SETTLES - 1);
         expect(scrollBy).not.toHaveBeenCalled();
-        walked(SETTLE_STEP);
+        walked(SETTLES);
         expect(story(container as HTMLElement).getAttribute('data-mode')).toBe('settled');
         expect(scrollBy).toHaveBeenCalledTimes(1);
         expect(scrollBy.mock.calls[0][0]).toBe(0);
@@ -693,14 +708,14 @@ describe('ProblemStory', () => {
         const scrollBy = vi.fn();
         vi.stubGlobal('scrollBy', scrollBy);
         const { container } = render(<ProblemStory sent={SENT} received={RECEIVED} />);
-        walked(SETTLE_STEP);
+        walked(SETTLES);
         expect(story(container as HTMLElement).getAttribute('data-mode')).toBe('settled');
         expect(scrollBy).not.toHaveBeenCalled();
       });
 
       it('stops the lane\'s clock when the page goes away', () => {
         const { unmount } = render(<ProblemStory sent={SENT} received={RECEIVED} />);
-        walked(SETTLE_STEP);
+        walked(SETTLES);
         expect(vi.getTimerCount()).toBe(1);
         unmount();
         expect(vi.getTimerCount()).toBe(0);

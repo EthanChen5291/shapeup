@@ -8,9 +8,9 @@ import HowItWorksSend from './HowItWorksSend';
 // page's clock is refused. The demo then stood on its stills for good, presses and all. Here the
 // browser is one that refuses every start outside a press, and remembers which clips a press has
 // started (those may be stopped and started again freely, as in Safari).
-type Clip = { paused: boolean; started: boolean };
+type Clip = { paused: boolean; started: boolean; time: number; sought: number[] };
 const clipOf = new WeakMap<object, Clip>();
-const clip = (el: object) => { let c = clipOf.get(el); if (!c) { c = { paused: true, started: false }; clipOf.set(el, c); } return c; };
+const clip = (el: object) => { let c = clipOf.get(el); if (!c) { c = { paused: true, started: false, time: 0, sought: [] }; clipOf.set(el, c); } return c; };
 let undo: (() => void)[] = [];
 afterEach(() => { cleanup(); undo.forEach((u) => u()); undo = []; vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
@@ -32,7 +32,7 @@ function lowPowerBrowser() {
   own('seeking', () => false);
   own('readyState', () => 4);
   own('currentSrc', () => 'blob:clip');
-  own('currentTime', () => 0, () => {});
+  own('currentTime', (el) => clip(el).time, (el, v: number) => { clip(el).time = v; clip(el).sought.push(v); });
   own('playbackRate', () => 1, () => {});
   const state = { pressing: false, refusals: 0, inPress: [] as HTMLMediaElement[] };
   vi.spyOn(proto, 'play').mockImplementation(function (this: HTMLMediaElement) {
@@ -88,6 +88,26 @@ describe('HowItWorksSend where a clip starts only in a press (Low Power Mode)', 
     await browser.frames(6);
     expect(clip(clips[2]).paused).toBe(false);
     expect(browser.state.refusals).toBe(refusedSoFar);
+  });
+
+  it('refused, every clip is put back to the start of its turn (his face); a press lines each clip up with the one on show before it starts it', async () => {
+    const browser = lowPowerBrowser();
+    const { container } = render(<HowItWorksSend />);
+    const clips = quick(container);
+    // The clips had got somewhere into their turns when the browser stopped them.
+    for (const c of clips.slice(0, 3)) clip(c).time = 1.3;
+    await browser.frames(4);
+    expect(browser.state.refusals).toBeGreaterThan(0);
+    for (const c of clips.slice(0, 3)) expect(clip(c).time).toBe(0); // left standing on his face, not wherever the turn had got to
+
+    browser.press(send());
+    await browser.frames(4);
+    // The clip on show has turned a way round; the clip a second press will need was never started.
+    clip(clips[0]).time = 0.9; clip(clips[1]).time = 0.9; clip(clips[2]).time = 0.9; clip(clips[3]).time = 0.9;
+    clip(clips[4]).time = 0; clip(clips[4]).sought = [];
+    const started = browser.press(send());
+    expect(started).toContain(clips[4]);
+    expect(clip(clips[4]).sought[0]).toBeCloseTo(0.9, 5); // put where the clip on show is, and only then started
   });
 
   it('keeping a cut starts the slow clip in that press too', async () => {

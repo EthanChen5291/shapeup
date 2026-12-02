@@ -15,6 +15,9 @@
 //     --poster public/landing_turntable/turntable_poster.jpg --still public/landing_turntable/turntable_still.jpg \
 //     --frames 144 --fps 24 --size 1024 --width 800 --alpha 2.8 \
 //     --page "fov=46&y=-0.26&bg=%23eddabe"
+//   then turn the hero's loop to start with the back of the head (its frame 108), and remake the poster from frame 0:
+//     ffmpeg -i turntable.mp4 -filter_complex "[0:v]trim=start_frame=108,setpts=PTS-STARTPTS[a];[0:v]trim=end_frame=108,setpts=PTS-STARTPTS[b];[a][b]concat=n=2:v=1:a=0,format=yuv420p[v]" \
+//       -map "[v]" -c:v libx264 -preset slow -crf 24 -r 24 -movflags +faststart -an out.mp4
 //   node scripts/turntable-gif.mjs --looks f-birkin_copper,f-lob_mocha --out x.gif  # your own
 //   node scripts/turntable-gif.mjs --sheet out-dir [--looks ...] [--angles 0,40]   # stills, to pick looks
 //

@@ -9,7 +9,11 @@ import { useT } from '@/lib/i18n';
 import { startMutedAutoplay } from '@/lib/mutedAutoplay';
 
 export const HERO_TURNTABLE_VIDEO = '/landing_turntable/turntable.mp4';
-/** Frame 0 of the video (a profile), so the poster and the first played frame are the same picture. */
+/** Frame 0 of the video, so the poster and the first played frame are the same picture. The loop
+    starts with the back of the head to the screen: the render (scripts/turntable-gif.mjs) begins a
+    quarter turn before that, so the .mp4 was turned in time to start at its frame 108 of 144
+    (ffmpeg: trim=start_frame=108 then trim=end_frame=108, concatenated; the cut falls between two
+    frames that were already one after the other, so the loop has no new seam), and this poster is that frame. */
 export const HERO_TURNTABLE_POSTER = '/landing_turntable/turntable_poster.jpg';
 /** The face-on frame: what visitors who asked for reduced motion see instead of the loop. */
 export const HERO_TURNTABLE_STILL = '/landing_turntable/turntable_still.jpg';

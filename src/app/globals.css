@@ -149,6 +149,10 @@ body {
    emphasis inside display text is colour, not slant. */
 html { --font-fraunces-real: var(--font-fraunces); }
 .landing { --font-fraunces: var(--font-geist), system-ui, sans-serif; }
+/* The landing page ends at its footer: pulled past either end it does not stretch on and spring
+   back (the page's paper colour showed under the dark footer when it did). The page itself is
+   what scrolls, so this is on the root, and only while the landing is what it holds. */
+html:has(main.landing) { overscroll-behavior-y: none; }
 .landing .type-chonk { font-weight: 800; letter-spacing: -0.045em; font-variation-settings: normal; }
 .landing .type-chonk em,
 .landing .font-display,
@@ -1251,12 +1255,16 @@ html.dark .pill-tomato {
    drawings blinked out together, a few frames at a time. (The other parts of the background
    are written out one by one so that no variable is in them.) */
 .boil { display: block; width: 100%; height: 100%; background-image: var(--strip); background-position: 0 0; background-size: 300% 100%; background-repeat: no-repeat; animation: boil 1.35s steps(3) var(--boil-delay, 0s) infinite; }
-@keyframes boil { to { background-position-x: 150%; } }
+/* (Where it starts is written out. Left to the element's own position, Safari was seen (a
+   recording of the hand that has hold of him, stood still) to run it from the middle drawing
+   instead: 50%, 83%, 117%, so half of one drawing and half of the next, then a drawing cut
+   off at its edge.) */
+@keyframes boil { from { background-position-x: 0%; } to { background-position-x: 150%; } }
 
 /* Pinned while its extra scroll runs out (both set by the script); with reduced motion, not. */
 /* (A spacer after the pin, not padding: a pinned box can only travel inside its parent's
    content.) */
-.story[data-mode="scroll"]::after { content: ""; display: block; height: var(--story-extra, 917vh); }
+.story[data-mode="scroll"]::after { content: ""; display: block; height: var(--story-extra, 908vh); }
 .story[data-mode="scroll"] .story__pin { position: sticky; top: var(--pin-top, 12px); }
 /* (While the thread plays the lane is out of sight below the window: the script opens a gap
    above it, at the foot of the headline (not a margin on the lane: that would fold into the headline's own). And when the story is over, `settled`, it is unpinned for good and the script
@@ -1464,19 +1472,8 @@ html { --font-dmsans-real: var(--font-dmsans); }
 .msg-thread--staged .doodle__cursor[data-kind="thumb"] .cursor[data-face="thumb"] { animation: doodle-pop 260ms steps(3, jump-none) both; }
 .msg-thread--staged .doodle__drag[data-cut="true"] .doodle__cursor[data-kind="scissors"] .cursor[data-face="scissors"] { animation: snip-open 440ms step-end both; }
 .msg-thread--staged .doodle__drag[data-cut="true"] .doodle__cursor[data-kind="scissors"] .cursor[data-face="snip"] { animation: snip-shut 440ms step-end both; }
-/* The thumbs-up goes as it came, the other way round: it shrinks away turning anticlockwise,
-   slow to start, quick through the middle, slow at the end, in held poses, and is gone. */
-.msg-thread--staged .doodle__cursor[data-kind="gone"] .cursor[data-face="thumb"] { visibility: visible; animation: cursor-leave 460ms step-end both; }
-@keyframes cursor-leave {
-  0% { scale: 1; rotate: 0deg; visibility: visible; }
-  14% { scale: 0.96; rotate: -6deg; }
-  28% { scale: 0.84; rotate: -22deg; }
-  42% { scale: 0.62; rotate: -52deg; }
-  57% { scale: 0.38; rotate: -88deg; }
-  71% { scale: 0.18; rotate: -116deg; }
-  85% { scale: 0.07; rotate: -132deg; visibility: visible; }
-  100% { scale: 0; rotate: -140deg; visibility: hidden; }
-}
+/* (The thumbs-up does not go: it is held up to him from then on, through the rise and in the
+   settled picture.) */
 @keyframes snip-open { 0%, 58%, 100% { visibility: visible; } 10% { visibility: hidden; } }
 @keyframes snip-shut { 0%, 58%, 100% { visibility: hidden; } 10% { visibility: visible; } }
 /* The barber stands to the left of his reply, a little below it; his circles climb the same way
@@ -1543,6 +1540,8 @@ html { --font-dmsans-real: var(--font-dmsans); }
 .statlane__fact[data-from="true"] { --from-x: calc(var(--from) * var(--span) - var(--runner-w) / 2 - var(--from-lag, 0) * var(--lag-w)); }
 .statlane__fact[data-on="false"] { visibility: hidden; pointer-events: none; }
 .statlane__fact > span { max-width: min(calc(100vw - 32px), 620px); margin-left: auto; margin-right: auto; }
+/* (The number and its caption are in a box of their own, .statlane__sign: on the sky it is only a block around them; a sign look makes it the sign.) */
+.statlane__sign { display: block; }
 .statlane__figure { display: block; font-size: clamp(3.4rem, 5.4vw, 4.6rem); line-height: 0.95; white-space: nowrap; }
 .statlane__caption { display: block; margin-top: 10px; font-size: 19px; font-weight: 600; line-height: 1.35; }
 .statlane__note { display: block; margin-top: 9px; font-family: var(--font-jetbrains), ui-monospace, monospace; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.72; }
@@ -1560,6 +1559,57 @@ html { --font-dmsans-real: var(--font-dmsans); }
 /* hand: the caption written by hand under the number. */
 .statlane[data-text="hand"] .statlane__caption { margin-top: 4px; font-family: Caveat, 'Bradley Hand', cursive; font-size: 33px; font-weight: 700; line-height: 1.05; }
 .statlane[data-text="hand"] .statlane__note { margin-top: 6px; font-family: Caveat, 'Bradley Hand', cursive; font-size: 20px; font-weight: 500; letter-spacing: 0; text-transform: none; opacity: 0.8; }
+/* On a sign (StatLane's SIGNS; data-sign names which): every fact on the same kind of sign, its
+   source under it. The plates are pictures of blank signs (public/landing_signs/, made by
+   scripts/landing-signs.mjs after the owner's references: a green safety plate, a grainy print
+   poster, a road sign seen from below); the words are set on them here, live. A sign is
+   --sign-w wide, and everything on it is in em of a thirtieth of that, so it is the same sign
+   at any width. A number is sized by its letters (--letters; --head: its first word's) and a
+   caption by its length (data-size), so each of the three facts fills the sign it is on. (Only
+   while the lane walks: standing still, with reduced motion, the facts are a plain list.) */
+.statlane[data-mode="scroll"][data-sign] .statlane__sign {
+  position: relative; display: block; width: var(--sign-w); max-width: none; aspect-ratio: var(--sign-ar); font-size: calc(var(--sign-w) / 30);
+  background-position: center; background-size: 100% 100%; background-repeat: no-repeat;
+}
+.statlane[data-mode="scroll"][data-sign] .statlane__figure, .statlane[data-mode="scroll"][data-sign] .statlane__caption {
+  position: absolute; margin: 0; display: flex; align-items: center; justify-content: center; text-align: center; white-space: normal;
+  /* (The face can be another, fitted to the sign: components/HeroLab's SIGN_FONTS. --sign-scale
+     is how much larger a number is set where its width holds it, --sign-cap the same for a
+     caption, --sign-stretch widens the letters sideways (a caption's box is set that much narrower, so the widened lines still end inside it), --sign-track is added letter-spacing, --sign-tall is how tall its capitals are: where a sign's height holds a number it is set that much smaller.) */
+  font-family: var(--sign-font, Montserrat, sans-serif); font-weight: var(--sign-weight, 800); text-transform: uppercase; scale: var(--sign-stretch, 1) 1;
+}
+.statlane[data-mode="scroll"][data-sign] .statlane__caption { text-wrap: balance; }
+.statlane[data-mode="scroll"][data-sign] .statlane__note { margin-top: 10px; }
+/* The safety plate: the number in its left cell (its first word large, on a line of its own: a
+   space in it is a line's end), the caption in the right, both in the divider's cream. */
+.statlane[data-mode="scroll"][data-sign="plate"] .statlane__sign { --sign-w: min(430px, calc(100vw - 32px)); --sign-ar: 1100 / 401; background-image: url(/landing_signs/plate.webp); filter: drop-shadow(0 9px 9px rgba(16, 36, 60, 0.22)); }
+.statlane[data-mode="scroll"][data-sign="plate"] .statlane__figure { display: block; left: 2.5%; width: 27%; top: 50%; translate: 0 -50%; color: #fbf6c4; font-size: 1.55em; letter-spacing: calc(-0.02em + var(--sign-track, 0em)); line-height: 1.02; word-spacing: 100vw; }
+.statlane[data-mode="scroll"][data-sign="plate"] .statlane__figure::first-line { font-size: min(calc(3.1em / var(--sign-tall, 1)), calc(var(--sign-scale, 1) * 6.6em / var(--head, 1))); line-height: 0.92; }
+.statlane[data-mode="scroll"][data-sign="plate"] .statlane__caption { left: 35%; right: 4.5%; top: 8%; bottom: 8%; color: #fbf6c4; font-size: calc(var(--sign-cap, 1) * 1.95em); line-height: 1.14; letter-spacing: var(--sign-track, 0em); padding-inline: calc((var(--sign-stretch, 1) - 1) * var(--sign-w) * 0.29); }
+.statlane[data-mode="scroll"][data-sign="plate"] .statlane__caption[data-size="s"] { font-size: calc(var(--sign-cap, 1) * 2.4em); }
+.statlane[data-mode="scroll"][data-sign="plate"] .statlane__caption[data-size="l"] { font-size: calc(var(--sign-cap, 1) * 1.62em); }
+/* The poster: off-white paper, the number in black as large as the sheet takes, the caption in white on the band of green ink. */
+.statlane[data-mode="scroll"][data-sign="poster"] .statlane__sign { --sign-w: min(324px, calc(100vw - 32px)); --sign-ar: 900 / 600; background-image: url(/landing_signs/poster.webp); box-shadow: 0 12px 22px -14px rgba(16, 36, 60, 0.6); }
+.statlane[data-mode="scroll"][data-sign="poster"] .statlane__figure { left: 0; right: 0; top: 2.5%; height: 47%; color: #171513; font-size: min(calc(11em / var(--sign-tall, 1)), calc(var(--sign-scale, 1) * 26.5em / var(--letters, 3))); font-weight: var(--sign-heavy, 900); letter-spacing: calc(-0.055em + var(--sign-track, 0em)); line-height: 1; white-space: nowrap; }
+.statlane[data-mode="scroll"][data-sign="poster"] .statlane__caption { left: 6%; right: 6%; top: 50%; bottom: 4.5%; color: #fbfaf6; font-size: calc(var(--sign-cap, 1) * 2.3em); line-height: 1.1; letter-spacing: calc(-0.015em + var(--sign-track, 0em)); padding-inline: calc((var(--sign-stretch, 1) - 1) * var(--sign-w) * 0.42); }
+.statlane[data-mode="scroll"][data-sign="poster"] .statlane__caption[data-size="s"] { font-size: calc(var(--sign-cap, 1) * 3em); }
+.statlane[data-mode="scroll"][data-sign="poster"] .statlane__caption[data-size="l"] { font-size: calc(var(--sign-cap, 1) * 1.88em); }
+/* The road sign: the number over its bar and the caption under it. The sign is seen from below
+   and to one side, so the words are not set head-on: they are set on a square as wide as the
+   sign (the plate, face-on: its bar across the middle, from 41.5% to 57.6% of the way down) and
+   that square is laid onto the plate in the picture, corner to corner (the matrix: from
+   scripts/landing-signs.mjs, which finds the plate's four corners; for a sign 215px wide, so
+   that is the width the words are set at, and a narrower sign scales them: --road-fit). */
+.statlane[data-mode="scroll"][data-sign="road"] .statlane__sign { --sign-w: 215px; --sign-ar: 838 / 865; --road-fit: 1; background-image: url(/landing_signs/road.webp); filter: drop-shadow(0 9px 9px rgba(16, 36, 60, 0.24)); }
+.statlane[data-mode="scroll"][data-sign="road"] .statlane__figure, .statlane[data-mode="scroll"][data-sign="road"] .statlane__caption {
+  left: 0; top: 0; box-sizing: border-box; width: 215px; height: 215px; color: #f6f3ea; opacity: 0.94; line-height: 1.08;
+  /* (A face's sideways stretch is made on the plate, about the square's middle, before the square is laid on it.) */
+  transform-origin: 0 0; scale: none; transform: scale(var(--road-fit)) matrix3d(1.025995, 0.148163, 0, 0.000753, -0.060826, 0.875463, 0, -0.000712, 0, 0, 1, 0, 13.085609, -1.01629, 0, 1) translateX(107.5px) scaleX(var(--sign-stretch, 1)) translateX(-107.5px);
+}
+.statlane[data-mode="scroll"][data-sign="road"] .statlane__figure { padding: 21px 28px 127px; font-size: min(calc(55px / var(--sign-tall, 1)), calc(var(--sign-scale, 1) * 150px / var(--letters, 3))); letter-spacing: calc(-0.03em + var(--sign-track, 0em)); white-space: nowrap; }
+.statlane[data-mode="scroll"][data-sign="road"] .statlane__caption { padding: 127px calc(37px + (var(--sign-stretch, 1) - 1) * 66px) 22px; font-size: calc(var(--sign-cap, 1) * 14.5px); letter-spacing: calc(0.01em + var(--sign-track, 0em)); }
+.statlane[data-mode="scroll"][data-sign="road"] .statlane__caption[data-size="s"] { font-size: calc(var(--sign-cap, 1) * 17px); }
+.statlane[data-mode="scroll"][data-sign="road"] .statlane__caption[data-size="l"] { font-size: calc(var(--sign-cap, 1) * 11.8px); }
 .statlane__lines { position: absolute; inset: 0; display: block; pointer-events: none; }
 .statlane__lines path { fill: none; stroke: #161616; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 /* (Never squeezed: on a narrow screen the stroke keeps its long, slow wander and runs off the right edge.) */
@@ -1611,6 +1661,10 @@ html { --font-dmsans-real: var(--font-dmsans); }
   .statlane[data-mode="scroll"] .statlane__out { height: calc(var(--lane) - 13px); }
   .statlane[data-mode="scroll"] .statlane__figure { font-size: 3rem; }
   .statlane[data-mode="scroll"] .statlane__caption { margin-top: 8px; font-size: 16px; }
+  /* (The signs are smaller: the poster and the road sign by their width, the plate by the window's.) */
+  .statlane[data-mode="scroll"][data-sign="poster"] .statlane__sign { --sign-w: min(258px, calc(100vw - 32px)); }
+  .statlane[data-mode="scroll"][data-sign="road"] .statlane__sign { --sign-w: 178px; --road-fit: calc(178 / 215); }
+  .statlane[data-mode="scroll"][data-sign] .statlane__note { margin-top: 7px; font-size: 10.5px; }
   .story[data-mode="settled"] .statlane[data-mode="scroll"] { height: calc(48px + var(--lane)); }
   .statlane[data-mode="still"] { display: block; }
   .statlane[data-mode="still"] .statlane__out { height: 150px; }
@@ -1666,9 +1720,12 @@ html { --font-dmsans-real: var(--font-dmsans); }
 .foot-dark { padding-top: calc(100vw * 40 / 1536); }
 
 /* The band: the section plus the wavy paper edge above and below it. As paper it is the white
-   sheet between two pictures of the edge. (The lane is as wide as the window: clip it here so a
-   scrollbar's width never becomes sideways scroll.) */
-.problem-band { overflow-x: clip; }
+   sheet between two pictures of the edge. (The lane is as wide as the window, a scrollbar's
+   width wider than the page: that is cut off by the page itself, main.landing, which clips
+   sideways. The band must NOT clip sideways too: with `overflow-x: clip` here, an ancestor of
+   the pinned story, Safari moved everything pinned up and down by a pixel some twenty times a
+   second while the page scrolled, and now and then by a whole frame's scroll: measured in
+   Safari 27, 120 of 270 frames off their row with it, none without.) */
 .problem-band__inner { padding-bottom: 80px; background: url(/white.webp) center / cover; }
 
 /* Sky (shipped): cloud across the whole band, edge to edge and up under both wavy edges, which

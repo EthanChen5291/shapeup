@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { GLOOM_AT, CROSS_STEPS, CURSOR_GONE, DRAG, DROP_AT, FLOAT, GRAB_AT, HAND_COMES, MEMBER_GAP, RISE_AT, RISE_SPEED, SCISSORS_AT, SETTLE_STEP, SHINE_AT, SNIP_AT, THUMB_AT, STORY_BEATS, STEPS_PER_SCREEN, groupStart } from '../src/lib/doodleStory';
+import { GLOOM_AT, CROSS_STEPS, CURSOR_GONE, DRAG, DROP_AT, FLOAT, GRAB_AT, HAND_COMES, MEMBER_GAP, RISE_AT, RISE_SPEED, SCISSORS_AT, SETTLE_HOLD_STEPS, SETTLE_STEP, SHINE_AT, SNIP_AT, THUMB_AT, STORY_BEATS, STEPS_PER_SCREEN, groupStart } from '../src/lib/doodleStory';
 import { LANE_GROUPS } from '../src/data/landingRunners';
 
 /** Remember dev-corner picks before the page loads. */
@@ -99,6 +99,8 @@ const words = (page: Page) => page.locator('.statlane__fact').evaluateAll((els) 
   const clip = style.clipPath.match(/^inset\(-?[\d.]+px calc\(100% ([-+]) ([\d.]+)px\) -?[\d.]+px (-?[\d.]+)px\)$/);
   const parts = [el.querySelector('.statlane__figure')!, el.querySelector('.statlane__caption')!, el.querySelector('.statlane__note')!];
   const rects = parts.map((part) => { const range = document.createRange(); range.selectNodeContents(part); return range.getBoundingClientRect(); });
+  // (On a sign, the sign is part of the fact: its edges count as the words' do.)
+  if (el.closest('.statlane')!.hasAttribute('data-sign')) rects.push(el.querySelector('.statlane__sign')!.getBoundingClientRect());
   const left = Math.min(...rects.map((r) => r.left)), right = Math.max(...rects.map((r) => r.right));
   const on = (el as HTMLElement).dataset.on === 'true' && style.visibility === 'visible';
   const to = clip ? box.left + (clip[1] === '-' ? 1 : -1) * parseFloat(clip[2]) : NaN, from = clip ? box.left + parseFloat(clip[3]) : NaN;
@@ -379,11 +381,11 @@ test.describe('landing: problem section and how-it-works heading', () => {
     expect(Math.abs(stillUp.him.y - put.him.y)).toBeLessThan(2);
     await storyAt(page, CURSOR_GONE - 0.003);
     expect(await now()).toMatchObject({ kind: 'thumb', shown: ['thumb'] });
-    // ...and goes just before the story starts up the window: it shrinks and turns away (about 460 ms), then no face shows.
+    // ...and does not go: just before the story starts up the window (where it used to shrink away) it is still up.
     await storyAt(page, (CURSOR_GONE + RISE_AT) / 2);
     await page.waitForTimeout(700);
     const after = await now();
-    expect(after).toMatchObject({ kind: 'gone', shown: [], cut: 'true' });
+    expect(after).toMatchObject({ kind: 'thumb', shown: ['thumb'], cut: 'true' });
     expect(Math.abs(after.him.x - put.him.x), 'and he is still where he was put').toBeLessThan(2);
 
     await storyAt(page, (STORY_BEATS[STORY_BEATS.length - 1] + HAND_COMES[0]) / 2); // scrolled back, all undone
@@ -549,7 +551,7 @@ test.describe('landing: problem section and how-it-works heading', () => {
       await page.goto('/');
       await storyAt(page, THREAD_DONE);
       const began = await thoughtNow(page);
-      await walkAt(page, SETTLE_STEP - 3);
+      await walkAt(page, SETTLE_STEP + SETTLE_HOLD_STEPS - 3);
       await page.mouse.wheel(0, (6 / STEPS_PER_SCREEN) * height);
       await expect(page.locator('.story')).toHaveAttribute('data-mode', 'settled');
       await expect.poll(async () => {
@@ -816,7 +818,13 @@ test.describe('landing: problem section and how-it-works heading', () => {
     // And the third group brings the third.
     await walkAt(page, SETTLE_STEP - 3);
     const third = await words(page);
-    expect(third.map((w) => w.seen)).toEqual(['none', 'none', 'all']);
+    // (A sign is wider than bare words were: here most of the third is in, behind the group's last
+    // walker, and what is left of the second is still ahead of him. The lane is on its own time
+    // from this step, so the rest comes in by itself while the page is held.)
+    expect(third[0].seen).toBe('none');
+    expect(third[2].on).toBe(true);
+    expect((third[2].to - third[2].left) / (third[2].right - third[2].left), 'most of the third fact is there').toBeGreaterThanOrEqual(0.6);
+    expect(Math.abs(third[1].from - third[2].to), 'the second is clipped from where the third ends').toBeLessThanOrEqual(1);
     expect(third[2].figure).toBe('$56');
     await expect(page.locator('.story')).toHaveAttribute('data-mode', 'scroll');
 
@@ -848,10 +856,14 @@ test.describe('landing: problem section and how-it-works heading', () => {
       const began = await client();
       expect(began).toMatchObject({ cut: 'false', before: 'visible', after: 'hidden', cursor: 'none', faces: 0, thought: { gone: 'false', opacity: '1' } });
 
-      // Just short of the end: still the scroll's, pinned with the lane in the middle.
+      // Just short of the last fact's step: still the scroll's, pinned with the lane in the middle.
       await walkAt(page, SETTLE_STEP - 3);
       await expect(story).toHaveAttribute('data-mode', 'scroll');
       await expect(lane(page)).toHaveAttribute('data-auto', 'false');
+      // Past it, a short hold: the lane walks on by itself, and the page is still pinned.
+      await walkAt(page, SETTLE_STEP + SETTLE_HOLD_STEPS - 3);
+      await expect(story).toHaveAttribute('data-mode', 'scroll');
+      await expect(lane(page)).toHaveAttribute('data-auto', 'true');
       const pinned = await layout(page);
       expect(Math.abs(pinned.laneMiddle - pinned.vh / 2)).toBeLessThanOrEqual(3);
       expect((await client()).cut).toBe('true');
@@ -899,7 +911,7 @@ test.describe('landing: problem section and how-it-works heading', () => {
       await expect.poll(async () => { const now = await client(); return Math.max(Math.abs(now.dx - began.dx), Math.abs(now.dy - began.dy)); }, { timeout: 5000 }).toBeLessThanOrEqual(2);
       await expect.poll(async () => (await client()).thought.opacity, { timeout: 5000 }).toBe('1');
       const ended = await client();
-      expect(ended).toMatchObject({ cut: 'true', before: 'hidden', after: 'visible', cursor: 'none', faces: 0 });
+      expect(ended).toMatchObject({ cut: 'true', before: 'hidden', after: 'visible', cursor: 'thumb', faces: 1 }); // the thumbs-up is still held up to him
       expect(ended.thought).toMatchObject({ gone: 'false', width: began.thought.width });
       expect(Math.abs(ended.width - began.width)).toBeLessThanOrEqual(1);
 

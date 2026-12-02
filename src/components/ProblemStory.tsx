@@ -15,7 +15,7 @@ import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import MessageThread from '@/components/MessageThread';
 import StatLane, { type LaneLine, type StatText } from '@/components/StatLane';
-import { GLOOM_WAIT_MS, RISE_AT, RISE_SPEED, SETTLE_STEP, STORY_BEATS, STORY_SCREENS, THUMB_AT, cursorAt, dragAt, gloomy, handComing, shining, snipped, stepAside, storyStage, storyTime, thoughtFloat, thoughtGone, walkStep, type StoryCursor } from '@/lib/doodleStory';
+import { GLOOM_WAIT_MS, RISE_AT, RISE_SPEED, SETTLE_HOLD_STEPS, SETTLE_STEP, STORY_BEATS, STORY_SCREENS, THUMB_AT, cursorAt, dragAt, gloomy, handComing, shining, snipped, stepAside, storyStage, storyTime, thoughtFloat, thoughtGone, walkStep, type StoryCursor } from '@/lib/doodleStory';
 
 /** How long the story stays pinned, in window heights of scroll. */
 export const STORY_SCROLL = STORY_SCREENS;
@@ -33,6 +33,10 @@ function scrollerOf(el: HTMLElement): HTMLElement | Window {
 
 /** On a touch screen, how long the page must have stood still before the story is let go (ms). */
 export const REST_MS = 180;
+
+/** Where the cursor stands in the settled picture: the thumbs-up, held up beside him (the hand
+    all the way in, and moved aside as far as it goes). */
+const THUMB_HELD: [string, string][] = [['--hand-a', '0'], ['--hand-o', '0'], ['--aside-a', '1'], ['--aside-o', '0']];
 
 /** Set (for the tab) when the page is left with the story played out and above the window. */
 const PAST_KEY = 'shapeup.story.past';
@@ -64,7 +68,7 @@ export default function ProblemStory({ sent, received, doodles = true, statText,
   const [ready, setReady] = useState(false);
   /** Whether this load found the visitor past a story already played out (read once). */
   const past = useRef<boolean | null>(null);
-  const [beat, setBeat] = useState({ stage: STORY_BEATS.length, cursor: 'none' as StoryCursor, thoughtGone: false, shine: false, gloom: false, cut: false, walk: WALKED });
+  const [beat, setBeat] = useState({ stage: STORY_BEATS.length, cursor: 'none' as StoryCursor, thoughtGone: false, shine: false, gloom: false, cut: false, walk: WALKED, hold: false });
 
   useEffect(() => {
     const story = ref.current, pin = pinRef.current;
@@ -92,7 +96,8 @@ export default function ProblemStory({ sent, received, doodles = true, statText,
     }
     if (past.current) {
       over = true;
-      setBeat({ stage: STORY_BEATS.length, cursor: 'none', thoughtGone: false, shine: false, gloom: true, cut: true, walk: SETTLE_STEP });
+      for (const [name, value] of THUMB_HELD) story.style.setProperty(name, value);
+      setBeat({ stage: STORY_BEATS.length, cursor: 'thumb', thoughtGone: false, shine: false, gloom: true, cut: true, walk: SETTLE_STEP, hold: true });
       setMode('settled');
       setReady(true);
       return () => window.removeEventListener('pagehide', leave);
@@ -163,10 +168,14 @@ export default function ProblemStory({ sent, received, doodles = true, statText,
       // before the thumbs-up, that is forgotten).
       if (t < THUMB_AT) { clearTimeout(gloomTimer); gloomTimer = undefined; waited = false; }
       else if (!waited && gloomTimer === undefined && !gloomy(t)) gloomTimer = setTimeout(() => { waited = true; queue(); }, GLOOM_WAIT_MS);
-      const next = { stage: storyStage(t), cursor: cursorAt(t), thoughtGone: thoughtGone(t), shine: shining(t), gloom: gloomy(t) || waited, cut: snipped(t), walk: walkStep((sinceRise - rise / RISE_SPEED) / viewport) };
+      // From SETTLE_STEP the scroll no longer walks them: the lane is on its own time (`hold`), and
+      // the story lets go SETTLE_HOLD_STEPS of scroll later, a short pause on the last fact.
+      const walked = walkStep((sinceRise - rise / RISE_SPEED) / viewport);
+      const done = walked >= SETTLE_STEP + SETTLE_HOLD_STEPS;
+      const next = { stage: storyStage(t), cursor: cursorAt(t), thoughtGone: thoughtGone(t), shine: shining(t), gloom: gloomy(t) || waited, cut: snipped(t), walk: Math.min(walked, SETTLE_STEP), hold: walked >= SETTLE_STEP };
       const moving = touched && (fingers > 0 || performance.now() - scrolledAt < REST_MS);
-      if (next.walk >= SETTLE_STEP && !first && moving) { clearTimeout(rest); rest = setTimeout(queue, REST_MS); }
-      if (next.walk >= SETTLE_STEP && !first && !moving) {
+      if (done && !first && moving) { clearTimeout(rest); rest = setTimeout(queue, REST_MS); }
+      if (done && !first && !moving) {
         // The third group has gone over the words: the story is over. It is unpinned and its
         // extra scroll taken away, for good, and the thread is left as a picture of the whole
         // of it: everything drawn, the client back where he began (beside what he sent, his
@@ -177,15 +186,16 @@ export default function ProblemStory({ sent, received, doodles = true, statText,
         const ground = pin.querySelector('.statlane__ground') ?? lane;
         const before = ground ? ground.getBoundingClientRect().top : 0;
         for (const name of ['--drag-a', '--drag-o', '--drag-tilt', '--float-a', '--float-o']) story.style.setProperty(name, '0');
-        flushSync(() => { setBeat({ stage: STORY_BEATS.length, cursor: 'none', thoughtGone: false, shine: false, gloom: true, cut: true, walk: SETTLE_STEP }); setMode('settled'); });
+        for (const [name, value] of THUMB_HELD) story.style.setProperty(name, value);
+        flushSync(() => { setBeat({ stage: STORY_BEATS.length, cursor: 'thumb', thoughtGone: false, shine: false, gloom: true, cut: true, walk: SETTLE_STEP, hold: true }); setMode('settled'); });
         const moved = ground ? ground.getBoundingClientRect().top - before : 0;
         if (moved) scrollerOf(story).scrollBy(0, moved);
         return;
       }
-      setBeat((now) => (now.stage === next.stage && now.cursor === next.cursor && now.thoughtGone === next.thoughtGone && now.shine === next.shine && now.gloom === next.gloom && now.cut === next.cut && now.walk === next.walk ? now : next));
+      setBeat((now) => (now.stage === next.stage && now.cursor === next.cursor && now.thoughtGone === next.thoughtGone && now.shine === next.shine && now.gloom === next.gloom && now.cut === next.cut && now.walk === next.walk && now.hold === next.hold ? now : next));
       // (The first reading is taken inside the effect, where nothing can be flushed: a page
       // loaded already past the story settles on the next frame.)
-      if (first) { first = false; if (next.walk >= SETTLE_STEP) queue(); }
+      if (first) { first = false; if (done) queue(); }
     };
     read();
     setReady(true);
@@ -205,7 +215,7 @@ export default function ProblemStory({ sent, received, doodles = true, statText,
         <h2 className="type-chonk story__headline">
           <MessageThread sent={sent} received={received} doodles={doodles} stage={mode === 'still' ? undefined : beat.stage} cursor={mode === 'still' ? 'none' : beat.cursor} thoughtGone={mode !== 'still' && beat.thoughtGone} shine={mode !== 'still' && beat.shine} gloom={mode !== 'still' && beat.gloom} cut={mode !== 'still' && beat.cut} live={ready} />
         </h2>
-        <StatLane still={mode === 'still'} walk={beat.walk} auto={mode === 'settled'} text={statText} line={laneLine} />
+        <StatLane still={mode === 'still'} walk={beat.walk} auto={mode === 'settled' || beat.hold} text={statText} line={laneLine} />
       </div>
     </div>
   );

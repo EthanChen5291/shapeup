@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 
-import StatLane, { FACTS } from './StatLane';
+import StatLane, { FACTS, SIGNS, captionSize, lettersOf } from './StatLane';
 import { LANDING_RUNNERS, LANE_GROUPS } from '@/data/landingRunners';
 import { AUTO_STEPS_PER_SECOND, CROSS_STEPS, FIRST_PASSIVE_GROUP, GROUP_GAP, MEMBER_GAP, PASSIVE_GROUP_GAP, SETTLE_STEP, factBringer, factWipes, groupStart, walkerAt, wiperAt } from '@/lib/doodleStory';
 
@@ -137,17 +137,54 @@ describe('StatLane', () => {
     }
   });
 
-  it('says how its words are set: stacked unless told otherwise, the same words and stroke whatever the look', () => {
+  it('says how its words are set: stacked on the sky unless told otherwise, the same words and stroke whatever the look', () => {
     const plain = render(<StatLane still={false} walk={0} />);
     expect(laneOf(plain.container).getAttribute('data-text')).toBe('stack');
+    expect(laneOf(plain.container).hasAttribute('data-sign')).toBe(false);
     plain.unmount();
-    for (const text of ['stack', 'sentence', 'card', 'hand'] as const) {
+    for (const text of ['plate', 'poster', 'road', 'stack', 'sentence', 'card', 'hand'] as const) {
       const { container, unmount } = render(<StatLane still={false} walk={0} text={text} />);
       expect(laneOf(container).getAttribute('data-text')).toBe(text);
       expect(container.querySelectorAll('.statlane__fact')).toHaveLength(FACTS.length);
       expect(container.querySelectorAll('.statlane__lines svg path')).toHaveLength(1);
       unmount();
     }
+  });
+
+  it('a sign look names its sign on the lane, and every fact is on that one kind of sign; on the sky there is none', () => {
+    expect(SIGNS).toEqual(['plate', 'poster', 'road']);
+    for (const text of SIGNS) {
+      const { container, unmount } = render(<StatLane still={false} walk={9999} text={text} />);
+      expect(laneOf(container).getAttribute('data-sign')).toBe(text);
+      // Each fact: its sign (the number and the caption on it), then its source, under the sign.
+      for (const fact of container.querySelectorAll('.statlane__fact')) {
+        expect([...fact.children].map((el) => el.className)).toEqual(['statlane__sign', 'statlane__note']);
+        expect([...fact.querySelector('.statlane__sign')!.children].map((el) => el.className.split(' ')[0])).toEqual(['statlane__figure', 'statlane__caption']);
+        expect(fact.hasAttribute('data-sign')).toBe(false); // (not a sign of its own: the lane's)
+      }
+      expect(figures(container)).toEqual(FACTS.map((f) => f.figure));
+      unmount();
+    }
+    for (const text of ['stack', 'sentence', 'card', 'hand'] as const) {
+      const { container, unmount } = render(<StatLane still={false} walk={0} text={text} />);
+      expect(laneOf(container).hasAttribute('data-sign')).toBe(false);
+      unmount();
+    }
+  });
+
+  it('tells the stylesheet how long each number and caption is, so that a sign sets a longer one smaller', () => {
+    // A narrow letter (a 1, a point, a space) is a little over half a letter.
+    expect(lettersOf('$56')).toBe(3);
+    expect(lettersOf('1.1B')).toBe(2.65);
+    expect(lettersOf('6 week')).toBe(5.55);
+    expect(lettersOf('6')).toBe(1);
+    expect([captionSize('per avg haircut'), captionSize('recovery for bad haircuts'), captionSize('haircuts a year don’t come out as asked')]).toEqual(['s', 'm', 'l']);
+    const { container } = render(<StatLane still={false} walk={0} />);
+    const facts = [...container.querySelectorAll<HTMLElement>('.statlane__fact')];
+    expect(facts.map((f) => f.querySelector<HTMLElement>('.statlane__figure')!.style.getPropertyValue('--letters'))).toEqual(['2.65', '5.55', '3']);
+    // (--head: the number's first word, which the plate sets large on a line of its own.)
+    expect(facts.map((f) => f.querySelector<HTMLElement>('.statlane__figure')!.style.getPropertyValue('--head'))).toEqual(['2.65', '1', '3']);
+    expect(facts.map((f) => f.querySelector('.statlane__caption')!.getAttribute('data-size'))).toEqual(['l', 'm', 's']);
   });
 
   it('puts the words before the walkers and the ground after them, so the walkers pass in front of the words', () => {

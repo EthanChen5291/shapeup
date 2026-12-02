@@ -36,11 +36,23 @@ export const FACTS: { figure: string; caption: string; note: string }[] = [
 // (Set on the element itself as well as named in --strip: see .boil in globals.css.)
 const strip = (name: string) => ({ '--strip': `url(/landing_doodles/${name}.webp)`, backgroundImage: `url(/landing_doodles/${name}.webp)` }) as React.CSSProperties;
 
-/** How the figure's words are set (data-text; globals.css): `stack`: the number large, its
-    caption under it; `sentence`: one headline sentence with the number in the sent text's blue;
+/** How the figure's words are set (data-text; globals.css). On the sky: `stack`, the one
+    shipped: the number large, its caption under it. Or on a sign (SIGNS: every fact on the same
+    kind of sign, its source under it; the blank plates are pictures, made by
+    scripts/landing-signs.mjs; being chosen between, in development): `plate`, a green safety
+    plate, the number in its left cell; `poster`, a grainy print poster, the number in black
+    over a band of green ink; `road`, a red road sign seen from below, the number over its bar.
+    The other ways on the sky: `sentence`: one headline sentence with the number in the sent text's blue;
     `card`: the same stack on a white card, like the reply's bubble; `hand`: the caption written
     by hand under the number. */
-export type StatText = 'stack' | 'sentence' | 'card' | 'hand';
+export type StatText = 'stack' | 'plate' | 'poster' | 'road' | 'sentence' | 'card' | 'hand';
+export const SIGNS: StatText[] = ['plate', 'poster', 'road'];
+
+/** How much room words take, in letters: a narrow one (a 1, a point, a space) counts a little
+    over half. The stylesheet sizes a sign's number by it, so a longer one is set smaller. */
+export const lettersOf = (words: string) => +[...words].reduce((sum, letter) => sum + (/[1.,:;'’ ]/.test(letter) ? 0.55 : 1), 0).toFixed(2);
+/** A caption is short (`s`), middling (`m`) or long (`l`): a sign sets a longer one smaller. */
+export const captionSize = (words: string) => (words.length <= 16 ? 's' : words.length <= 28 ? 'm' : 'l');
 
 /** What the ground line is (data-line; globals.css): `drawn`: the plain stroke below; `thin`
     and `thin-black`: the tapered pen line that is used over the lane (ProblemStory's rule; the
@@ -88,10 +100,13 @@ export default function StatLane({ still, walk, auto = false, text = 'stack', li
     let timer = 0;
     const start = () => { if (!timer) timer = window.setInterval(() => setOwn((n) => n + 1), 1000 / AUTO_STEPS_PER_SECOND); };
     const stop = () => { window.clearInterval(timer); timer = 0; };
-    if (typeof IntersectionObserver === 'undefined' || !ref.current) { start(); return stop; }
+    // (When it stops being left to itself, scrolled back before the story let go, its own steps go
+    // with it: the scroll has them again from where it has them.)
+    const end = () => { stop(); setOwn(0); };
+    if (typeof IntersectionObserver === 'undefined' || !ref.current) { start(); return end; }
     const io = new IntersectionObserver(([entry]) => (entry.isIntersecting ? start() : stop()));
     io.observe(ref.current);
-    return () => { io.disconnect(); stop(); };
+    return () => { io.disconnect(); end(); };
   }, [auto, still]);
   const step = walk + own;
   // Left to itself the groups walk closer together, and only every second one brings a fact
@@ -108,6 +123,7 @@ export default function StatLane({ still, walk, auto = false, text = 'stack', li
       data-mode={still ? 'still' : 'scroll'}
       data-auto={auto && !still}
       data-text={text}
+      data-sign={SIGNS.includes(text) ? text : undefined}
       data-line={line}
     >
       <div className="statlane__house">
@@ -116,10 +132,14 @@ export default function StatLane({ still, walk, auto = false, text = 'stack', li
           const edges = wipe ? { '--to': wipe.to ?? undefined, '--to-lag': wipe.toLag, '--from': wipe.from ?? undefined, '--from-lag': wipe.fromLag } as React.CSSProperties : undefined;
           return (
             <p key={k} className="statlane__fact" data-on={still || wipe !== null} data-to={wipe ? wipe.to !== null : undefined} data-from={wipe ? wipe.from !== null : undefined} style={edges}>
-              <span className="statlane__figure type-chonk">
-                {t(item.figure)}
+              {/* (The sign: in a sign look this is the plate, and the number and its caption are written
+                  on it, sized by how long they are: --letters, all of the number; --head, its first word.) */}
+              <span className="statlane__sign">
+                <span className="statlane__figure type-chonk" style={{ '--letters': lettersOf(t(item.figure)), '--head': lettersOf(t(item.figure).split(' ')[0]) } as React.CSSProperties}>
+                  {t(item.figure)}
+                </span>
+                <span className="statlane__caption" data-size={captionSize(t(item.caption))}>{t(item.caption)}</span>
               </span>
-              <span className="statlane__caption">{t(item.caption)}</span>
               <span className="statlane__note">{t(item.note)}</span>
             </p>
           );

@@ -37,4 +37,15 @@ describe('the drawings\' strips', () => {
     expect(rule).not.toMatch(/background: /); // no shorthand: it would put the variable in the position, size and repeat as well
     expect(rule).toMatch(/background-position: 0 0; background-size: 300% 100%; background-repeat: no-repeat;/);
   });
+
+  it('the redrawing says where it starts as well as where it ends: three whole drawings, never part of two', () => {
+    // (With no `from`, the start is whatever the browser takes the element's own position to be,
+    // and Safari was seen to take the middle drawing: steps of a third from there are between drawings.)
+    const css = readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8');
+    const frames = css.match(/@keyframes boil \{(.*)\}\n/)![1];
+    expect(frames).toMatch(/from \{ background-position-x: 0%; \}/);
+    expect(frames).toMatch(/to \{ background-position-x: 150%; \}/);
+    // (In three steps from 0% to 150% the strip, three drawings wide, stands at 0%, 50%, 100%: a whole drawing each.)
+    expect(css).toMatch(/animation: boil 1\.35s steps\(3\) /);
+  });
 });

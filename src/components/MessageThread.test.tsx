@@ -168,14 +168,14 @@ describe('MessageThread', () => {
       expect(container.querySelectorAll('.doodle--barber .doodle__shine')).toHaveLength(0);
       expect(container.querySelectorAll('.doodle--barber .doodle__bubble[data-shine], .doodle--barber .doodle__bubble[data-carried]')).toHaveLength(0);
       cleanup();
-      const shine = (props: { shine?: boolean; cursor?: 'none' | 'hand' | 'grab' | 'scissors' | 'thumb' | 'gone' }) => {
+      const shine = (props: { shine?: boolean; cursor?: 'none' | 'hand' | 'grab' | 'scissors' | 'thumb' }) => {
         const r = render(<MessageThread sent="a" received="b" doodles stage={8} {...props} />);
         const v = r.container.querySelector('.doodle--me .doodle__bubble')!.getAttribute('data-shine');
         r.unmount();
         return v;
       };
       expect(shine({})).toBe('false');
-      for (const kind of ['none', 'hand', 'grab', 'scissors', 'thumb', 'gone'] as const) {
+      for (const kind of ['none', 'hand', 'grab', 'scissors', 'thumb'] as const) {
         expect(shine({ cursor: kind }), `cursor ${kind} alone`).toBe('false');
         expect(shine({ cursor: kind, shine: true }), `cursor ${kind} with shine`).toBe('true');
       }

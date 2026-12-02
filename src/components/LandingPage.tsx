@@ -10,7 +10,7 @@ import Link from 'next/link';
 import { BarberMascot, BouncyButton, Reveal } from '@/components/AppUI';
 import SignUpWidget from '@/components/SignUpWidget';
 import HeroTurntable from '@/components/HeroTurntable';
-import { heroLabView, useHeroLabChoice } from '@/components/HeroLab';
+import { HeroLabSwitch, SIGN_FONTS_CSS, heroLabView, useHeroLabChoice } from '@/components/HeroLab';
 import ProblemStory from '@/components/ProblemStory';
 import type { LaneLine, StatText } from '@/components/StatLane';
 import type { ThreadRule } from '@/components/ProblemStory';
@@ -1516,7 +1516,9 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
       <div style={{ maxWidth: 1320, margin: '0 auto', padding: '0 56px', ...(isMobile ? { padding: '0 20px' } : {}) }}>
 
         {/* ── Problem section ── */}
-        <div className="problem" data-ground={lab.ground}>
+        {/* (While the signs are being chosen: which sign the facts are on, and its lettering. Development only.) */}
+        {process.env.NODE_ENV === 'development' && <><link rel="stylesheet" href={SIGN_FONTS_CSS} /><HeroLabSwitch row="statText" label="Sign" /><HeroLabSwitch row="signFont" label="Sign font" slot={1} /></>}
+        <div className="problem" data-ground={lab.ground} style={lab.signFont as React.CSSProperties | undefined}>
           {/* The thread and the lane under it: a story the scroll plays, pinned while it does. */}
           <ProblemStory sent={t('you describe it.')} received={t('your barber hears something different...')} doodles={lab.doodles} statText={lab.statText as StatText | undefined} rule={lab.rule as ThreadRule | undefined} laneLine={lab.laneLine as LaneLine | undefined} />
 
