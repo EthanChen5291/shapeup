@@ -18,7 +18,9 @@
 
 ## Overview
 
-Our pipeline is 2-3x cheaper than traditional "snapshot" methods, avoids the risk of drift across views, and is up to 15x faster with the prebaked pipeline. ShapeUp takes one selfie, reconstructs the person's head as a 3D Gaussian splat, generates candidate hairstyles onto it, and lets them turn the result around in the browser at sub-120 ms latency. 
+ShapeUp turns one selfie into a 3D Gaussian-splat model of your head, then lets you try on haircuts and spin the result around in the browser before you sit in the barber's chair.
+
+Compared with traditional "snapshot" methods, the pipeline is 2-3x cheaper, avoids drift across views, and is up to 15x faster with prebaked styles: swapping a hairstyle onto your head takes under 120 ms.
 
 ## How it works
 
@@ -64,7 +66,7 @@ Our pipeline is 2-3x cheaper than traditional "snapshot" methods, avoids the ris
     └────────────────────────────────────────────────────────────────────┘
 ```
 
-Our pipeline leverages Weijie Lyu's Facelift for 3D reconstruction, with Google Image Generation 3.1 between edits to prepare valid blueprints equipped with necessary constraints for hair type and style. Manually, this takes ~18 seconds from request to reconstruction: ten seconds image generation, eight seconds 3D reconstruction. With our dynamic extraction, clean-up, and alignment pipelines, **we bring this down to less than 120 ms**.
+Our pipeline leverages Weijie Lyu's Facelift for 3D reconstruction, with Google's Gemini 3.1 Flash Image model (`gemini-3.1-flash-image-preview`) between edits to prepare valid blueprints equipped with necessary constraints for hair type and style. Manually, this takes ~18 seconds from request to reconstruction: ten seconds image generation, eight seconds 3D reconstruction. With our dynamic extraction, clean-up, and alignment pipelines, **we bring this down to less than 120 ms**.
 
 On our deployed website (https://tryshapeup.cc), we require a Biometric Agreement so we can legally process a selfie and render it. We collect scans, but only for debugging purposes - these scans are automatically deleted if you were to revoke the Biometric Agreement. Lastly, for user convenience, we handle all inference free-of-charge, at the courtesy of AWS/Modal. 
 
@@ -93,7 +95,7 @@ npm run typecheck && npm run lint && npm test   # definition of done
 npm run test:e2e                                # Playwright flows
 ```
 
-Current state on `main`: typecheck clean, 39 Vitest files with 313 tests passing, 4 Playwright specs.
+Current state on `main`: typecheck clean, 189 Vitest files with 1,469 tests passing (including seeded fuzz tests), 26 Playwright specs.
 
 ## Limitations
 
