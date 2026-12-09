@@ -5,7 +5,6 @@
 **Real-Time 3D Haircut Experimentation**
 
 [![Site](https://img.shields.io/badge/site-tryshapeup.cc-b5533c.svg)](https://tryshapeup.cc)
-[![CI](https://github.com/EthanChen5291/ShapeUp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/EthanChen5291/ShapeUp/actions/workflows/ci.yml)
 [![Stack](https://img.shields.io/badge/stack-Next.js%20%C2%B7%20Convex%20%C2%B7%20three.js-black.svg)](#how-it-works)
 [![Security](https://img.shields.io/badge/security-policy-lightgrey.svg)](.github/SECURITY.md)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -68,7 +67,7 @@ Compared with traditional "snapshot" methods, the pipeline is 2-3x cheaper, avoi
 
 Our pipeline leverages Weijie Lyu's Facelift for 3D reconstruction, with Google's Gemini 3.1 Flash Image model (`gemini-3.1-flash-image-preview`) between edits to prepare valid blueprints equipped with necessary constraints for hair type and style. Manually, this takes ~18 seconds from request to reconstruction: ten seconds image generation, eight seconds 3D reconstruction. With our dynamic extraction, clean-up, and alignment pipelines, **we bring this down to less than 120 ms**.
 
-On our deployed website (https://tryshapeup.cc), we require a Biometric Agreement so we can legally process a selfie and render it. We collect scans, but only for debugging purposes - these scans are automatically deleted if you were to revoke the Biometric Agreement. Lastly, for user convenience, we handle all inference free-of-charge, at the courtesy of AWS/Modal. 
+On our deployed website (https://tryshapeup.cc), we require a Biometric Agreement so we can legally process a selfie and render it. We collect scans, but only for debugging purposes - these scans are automatically deleted if you were to revoke it. Lastly, for user convenience, we handle all inference free-of-charge, at the courtesy of Modal.
 
 We have uploaded this repository to share the process for anyone who isn't comfortable with data being collected but would love to experiment. Enjoy!
 
