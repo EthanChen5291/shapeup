@@ -4210,19 +4210,18 @@ html.dark .signup-legal-note {
 }
 
 /* "Continue with Google/Apple": white, so the buttons stand a step brighter than the cream card
-   they sit on. In dark mode white would swallow the light label, so the fill goes back to the
-   panel tone, and the dark-ink border (invisible there) becomes a thin light-gray outline. */
+   they sit on. Hover darkens only the outline; the fill stays as it is. In dark mode white would
+   swallow the light label, so the fill goes back to the panel tone, and the outline is a thin
+   light gray that shows on hover. */
 .social-signin-btn {
   background: #fff;
   border: 1.5px solid rgba(42, 32, 26, 0.13);
-  transition: background 150ms ease, border-color 150ms ease;
+  transition: border-color 150ms ease;
 }
-.social-signin-btn:hover { background: var(--biscuit); border-color: rgba(42, 32, 26, 0.22); }
-/* Dark: no outline, a lighter fill than the card (#2b2b2f) instead, a shade lighter again on hover. */
-html.dark .social-signin-btn,
-html.dark .social-signin-btn:hover { border-color: transparent; }
-html.dark .social-signin-btn { background: #3b3b40; }
-html.dark .social-signin-btn:hover { background: #45454b; }
+.social-signin-btn:hover { border-color: rgba(42, 32, 26, 0.38); }
+/* Dark: a lighter fill than the card (#2b2b2f), no outline until hover. */
+html.dark .social-signin-btn { background: #3b3b40; border-color: transparent; }
+html.dark .social-signin-btn:hover { border-color: rgba(240, 236, 228, 0.35); }
 /* The sign-in card's tomato button (Continue, Verify, …): white words in either theme (--cream
    turns grey in dark), and a quiet hover: a hair of lift and a soft shadow, not the big buttons'
    bounce and glow. */
