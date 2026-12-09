@@ -65,7 +65,7 @@ Compared with traditional "snapshot" methods, the pipeline is 2-3x cheaper, avoi
     └────────────────────────────────────────────────────────────────────┘
 ```
 
-Our pipeline leverages Weijie Lyu's Facelift for 3D reconstruction, with Google's Gemini 3.1 Flash Image model (`gemini-3.1-flash-image-preview`) between edits to prepare valid blueprints equipped with necessary constraints for hair type and style. Manually, this takes ~18 seconds from request to reconstruction: ten seconds image generation, eight seconds 3D reconstruction. With our dynamic extraction, clean-up, and alignment pipelines, **we bring this down to less than 120 ms**.
+Our pipeline leverages Weijie Lyu's Facelift for 3D reconstruction, with image generation (`gemini-3.1-flash-image-preview`) between edits to prepare valid blueprints equipped with necessary constraints for hair type and style. Manually, this takes ~18 seconds from request to reconstruction: ten seconds image generation, eight seconds 3D reconstruction. With our dynamic extraction, clean-up, and alignment pipelines, **we bring this down to less than 120 ms**.
 
 On our deployed website (https://tryshapeup.cc), we require a Biometric Agreement so we can legally process a selfie and render it. We collect scans, but only for debugging purposes - these scans are automatically deleted if you were to revoke it. Lastly, for user convenience, we handle all inference free-of-charge, at the courtesy of Modal.
 
