@@ -168,9 +168,9 @@ test.describe('on a phone', () => {
   test('the line over the mid-page button is not shown (the button is enough), though a laptop has it', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await ready(page);
-    await expect(page.getByText('Explore your limitless possibilities.')).toBeHidden();
+    await expect(page.getByText('Explore the limitless possibilities.')).toBeHidden();
     await page.setViewportSize({ width: 1280, height: 900 });
-    await expect(page.getByText('Explore your limitless possibilities.')).toBeVisible();
+    await expect(page.getByText('Explore the limitless possibilities.')).toBeVisible();
   });
 
   test('the demo\'s last words stand centred under the sent bubble', async ({ page }) => {
