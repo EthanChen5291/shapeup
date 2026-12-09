@@ -332,7 +332,7 @@ export default function ContactPage() {
                   </svg>
                 </span>
                 <span>
-                  <span className="contact-channel-label">{t('Email Me')}</span>
+                  <span className="contact-channel-label">{t('Email Us')}</span>
                   <span className="contact-channel-value">shapeup.ai@gmail.com</span>
                 </span>
               </a>

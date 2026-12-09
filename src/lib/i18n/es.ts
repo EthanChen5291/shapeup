@@ -891,7 +891,7 @@ export const es: Record<string, string> = {
   'How can we help? Please include any details that will help us respond.': '¿Cómo podemos ayudarte? Incluye los detalles que nos ayuden a responderte.',
   'Send message →': 'Enviar mensaje →',
   'prefer to reach out directly?': '¿prefieres escribirnos directamente?',
-  'Email Me': 'Escríbenos un correo',
+  'Email Us': 'Escríbenos un correo',
   'DM us on Instagram': 'Escríbenos por Instagram',
   'maybe this helps faster': 'quizás esto te ayude más rápido',
   'Wipe your photo, scans, and account whenever you want.': 'Borra tu foto, tus escaneos y tu cuenta cuando quieras.',
