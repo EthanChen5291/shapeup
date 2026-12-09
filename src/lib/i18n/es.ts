@@ -893,7 +893,6 @@ export const es: Record<string, string> = {
   'prefer to reach out directly?': '¿prefieres escribirnos directamente?',
   'Email Me': 'Escríbenos un correo',
   'DM us on Instagram': 'Escríbenos por Instagram',
-  'Typically replies within 3 business days.': 'Normalmente responde en un plazo de 3 días hábiles.',
   'maybe this helps faster': 'quizás esto te ayude más rápido',
   'Wipe your photo, scans, and account whenever you want.': 'Borra tu foto, tus escaneos y tu cuenta cuando quieras.',
   'Privacy policy': 'Política de privacidad',

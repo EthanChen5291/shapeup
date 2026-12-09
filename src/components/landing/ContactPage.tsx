@@ -350,13 +350,6 @@ export default function ContactPage() {
                   <span className="contact-channel-value">@tryshapeup</span>
                 </span>
               </a>
-
-              <div className="contact-channels-foot">
-                <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#3fae6a', boxShadow: '0 0 0 3px rgba(63,174,106,0.22)', flexShrink: 0 }} />
-                <span className="contact-channels-note">
-                  {t('Typically replies within 3 business days.')}
-                </span>
-              </div>
             </div>
 
             {/* Quick links — self-serve common reasons */}

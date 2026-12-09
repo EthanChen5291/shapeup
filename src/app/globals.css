@@ -1051,16 +1051,10 @@ html.dark .pill-tomato {
 }
 .hero-blob-in { animation: hero-blob-in 950ms cubic-bezier(.2,.85,.2,1) 300ms both; }
 
-/* ── Nav link — scribble underline draws in on hover ─────── */
+/* ── Nav link: no underline on hover; the padding keeps the nav's spacing unchanged ── */
 .nav-link-squiggle {
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 8' preserveAspectRatio='none'><path d='M4 5 Q 25 1 55 4 T 110 5 T 156 3' stroke='%23d94e3a' stroke-width='2.2' fill='none' stroke-linecap='round'/></svg>");
-  background-repeat: no-repeat;
-  background-size: 0% 7px;
-  background-position: 0 100%;
   padding-bottom: 5px;
-  transition: background-size 340ms cubic-bezier(.2,.85,.2,1);
 }
-.nav-link-squiggle:hover { background-size: 100% 7px; }
 
 /* ── The problem section's hand-drawn story (components/MessageThread, StatLane) ──
    Every drawing is a strip of three redraws of one pose (scripts/landing-doodles.mjs) and
@@ -4592,20 +4586,6 @@ html.dark .fresh-sheet {
   color: var(--contact-muted);
   margin-top: 2px;
   overflow-wrap: anywhere;
-}
-.contact-channels-foot {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid rgba(42, 32, 26, 0.1);
-}
-.contact-channels-note {
-  font-family: var(--font-montserrat), Montserrat, sans-serif;
-  font-size: 13.5px;
-  line-height: 1.5;
-  color: var(--contact-muted);
 }
 
 /* Quick links (self-serve) */
