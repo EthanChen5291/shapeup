@@ -404,7 +404,13 @@ html.dark .studio-polaroid__photo { background: #232327; color: rgba(255, 248, 2
   box-shadow: 0 10px 36px rgba(217,78,58,0.55), inset 0 -2px 0 rgba(0,0,0,0.1);
 }
 .btn-tomato:active:not(:disabled) { transform: translateY(0); }
-.btn-tomato.btn-lift-half:hover:not(:disabled) { transform: translateY(-1.5px) scale(1.03); }
+/* The nav's dashboard button: on hover it eases a little larger in place. No lift, no glow
+   (the shadow stays the resting one). */
+.btn-tomato.btn-lift-half { transition: transform 260ms cubic-bezier(.2,.8,.2,1); }
+.btn-tomato.btn-lift-half:hover:not(:disabled) {
+  transform: scale(1.04);
+  box-shadow: 0 4px 14px -4px rgba(169, 49, 31, 0.5), inset 0 -2px 0 rgba(0,0,0,0.1);
+}
 /* Quiet hover for small inline CTAs (e.g. the dashboard's Sign in prompts):
    a hair of lift and a soft shadow instead of the hero bounce + glow. */
 .btn-tomato.btn-calm:hover:not(:disabled) {
