@@ -106,6 +106,13 @@ describe('the finale\'s celebration: an orbit that leads into a pop', () => {
       expect(Math.hypot(...start(line.d))).toBeLessThan(3);
       expect(trimKeyframes('x', line.curves).rest).toContain('opacity: 1;');
     }
+    // The thrown dots rest a little short of their paths' ends, so their dot is still on the path
+    // (Safari drops a dash of no length, and one past the end is that).
+    for (const dot of POP.filter((l) => l.curves.dot)) {
+      const last = trimFrames(dot.curves).at(-1)!;
+      expect(last.front).toBeLessThanOrEqual(99.5);
+      expect(last.front).toBeGreaterThan(95);
+    }
     const strokes = POP.filter((l) => !l.curves.dot);
     expect(strokes.length).toBeGreaterThanOrEqual(6);
     for (const stroke of strokes) {
