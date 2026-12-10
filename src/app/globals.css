@@ -413,10 +413,13 @@ html.dark .studio-polaroid__photo { background: #232327; color: rgba(255, 248, 2
   box-shadow: 0 10px 36px rgba(217,78,58,0.55), inset 0 -2px 0 rgba(0,0,0,0.1);
 }
 .btn-tomato:active:not(:disabled) { transform: translateY(0); }
-/* (The nav's dashboard button, the owner's call 2026-12-02: no glow on hover and no lift; it
-   only grows a little, from its middle, eased. Its shadow is the one it has at rest.) */
-.btn-tomato.btn-lift-half { transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), background 140ms ease; }
-.btn-tomato.btn-lift-half:hover:not(:disabled) { transform: scale(1.04); box-shadow: 0 4px 14px -4px rgba(169, 49, 31, 0.5), inset 0 -2px 0 rgba(0,0,0,0.1); }
+/* The nav's dashboard button: on hover it eases a little larger in place. No lift, no glow
+   (the shadow stays the resting one). */
+.btn-tomato.btn-lift-half { transition: transform 260ms cubic-bezier(.2,.8,.2,1), background 140ms ease; }
+.btn-tomato.btn-lift-half:hover:not(:disabled) {
+  transform: scale(1.04);
+  box-shadow: 0 4px 14px -4px rgba(169, 49, 31, 0.5), inset 0 -2px 0 rgba(0,0,0,0.1);
+}
 /* Quiet hover for small inline CTAs (e.g. the dashboard's Sign in prompts):
    a hair of lift and a soft shadow instead of the hero bounce + glow. */
 .btn-tomato.btn-calm:hover:not(:disabled) {
@@ -1063,16 +1066,10 @@ html.dark .pill-tomato {
 }
 .hero-blob-in { animation: hero-blob-in 950ms cubic-bezier(.2,.85,.2,1) 300ms both; }
 
-/* ── Nav link — scribble underline draws in on hover ─────── */
+/* ── Nav link: no underline on hover; the padding keeps the nav's spacing unchanged ── */
 .nav-link-squiggle {
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 8' preserveAspectRatio='none'><path d='M4 5 Q 25 1 55 4 T 110 5 T 156 3' stroke='%23d94e3a' stroke-width='2.2' fill='none' stroke-linecap='round'/></svg>");
-  background-repeat: no-repeat;
-  background-size: 0% 7px;
-  background-position: 0 100%;
   padding-bottom: 5px;
-  transition: background-size 340ms cubic-bezier(.2,.85,.2,1);
 }
-.nav-link-squiggle:hover { background-size: 100% 7px; }
 
 /* ── The problem section's hand-drawn story (components/MessageThread, StatLane) ──
    Every drawing is a strip of three redraws of one pose (scripts/landing-doodles.mjs) and
@@ -4333,19 +4330,18 @@ html.dark .signup-legal-note {
 }
 
 /* "Continue with Google/Apple": white, so the buttons stand a step brighter than the cream card
-   they sit on. In dark mode white would swallow the light label, so the fill goes back to the
-   panel tone, and the dark-ink border (invisible there) becomes a thin light-gray outline. */
+   they sit on. Hover darkens only the outline; the fill stays as it is. In dark mode white would
+   swallow the light label, so the fill goes back to the panel tone, and the outline is a thin
+   light gray that shows on hover. */
 .social-signin-btn {
   background: #fff;
   border: 1.5px solid rgba(42, 32, 26, 0.13);
-  transition: background 150ms ease, border-color 150ms ease;
+  transition: border-color 150ms ease;
 }
-.social-signin-btn:hover { background: var(--biscuit); border-color: rgba(42, 32, 26, 0.22); }
-/* Dark: no outline, a lighter fill than the card (#2b2b2f) instead, a shade lighter again on hover. */
-html.dark .social-signin-btn,
-html.dark .social-signin-btn:hover { border-color: transparent; }
-html.dark .social-signin-btn { background: #3b3b40; }
-html.dark .social-signin-btn:hover { background: #45454b; }
+.social-signin-btn:hover { border-color: rgba(42, 32, 26, 0.38); }
+/* Dark: a lighter fill than the card (#2b2b2f), no outline until hover. */
+html.dark .social-signin-btn { background: #3b3b40; border-color: transparent; }
+html.dark .social-signin-btn:hover { border-color: rgba(240, 236, 228, 0.35); }
 /* The sign-in card's tomato button (Continue, Verify, …): white words in either theme (--cream
    turns grey in dark), and a quiet hover: a hair of lift and a soft shadow, not the big buttons'
    bounce and glow. */
@@ -4715,20 +4711,6 @@ html.dark .fresh-sheet {
   color: var(--contact-muted);
   margin-top: 2px;
   overflow-wrap: anywhere;
-}
-.contact-channels-foot {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid rgba(42, 32, 26, 0.1);
-}
-.contact-channels-note {
-  font-family: var(--font-montserrat), Montserrat, sans-serif;
-  font-size: 13.5px;
-  line-height: 1.5;
-  color: var(--contact-muted);
 }
 
 /* Quick links (self-serve) */

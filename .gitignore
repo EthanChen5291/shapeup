@@ -58,3 +58,8 @@ public/lab/
 # screen recordings and scratch scripts dropped into the repo folder
 *.mov
 .tmp-*
+
+# Local agent tooling (personal skills, agents, settings)
+.claude/
+.agents/
+skills-lock.json

@@ -40,11 +40,11 @@ describe('ContactPage', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Contact Us');
     // One colour all through: "Us" is not picked out.
     expect(screen.getByRole('heading', { level: 1 }).querySelector('em, span')).toBeNull();
-    // Where to write, and how soon to expect an answer.
+    // Where to write. The contact card no longer promises a reply time.
     const mail = container.querySelector('a[href^="mailto:"]')!;
     expect(mail.getAttribute('href')).toBe('mailto:shapeup.ai@gmail.com');
     expect(mail.textContent).toContain('shapeup.ai@gmail.com');
-    expect(container.textContent).toContain('Typically replies within 3 business days.');
+    expect(container.textContent).not.toContain('Typically replies');
     expect(container.textContent).not.toContain('within a business day');
     expect(container.textContent).not.toContain('ethan@tryshapeup.cc');
   });

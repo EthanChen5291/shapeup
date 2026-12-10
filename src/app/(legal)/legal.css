@@ -56,7 +56,7 @@
 .legal-delete__signin { margin-top: 1.1rem; }
 .legal-delete__signin .signup-card { max-width: none !important; margin-top: 14px; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
 .legal-page .legal-delete__signin .social-signin-btn { background: #fff; border-color: rgba(42, 32, 26, 0.13); }
-.legal-page .legal-delete__signin .social-signin-btn:hover { background: var(--biscuit); border-color: rgba(42, 32, 26, 0.22); }
+.legal-page .legal-delete__signin .social-signin-btn:hover { background: #fff; border-color: rgba(42, 32, 26, 0.38); }
 .legal-page .legal-prose .legal-delete__signin p { margin: 0; }
 .legal-delete__field { display: block; margin-top: 1.1rem; }
 .legal-delete__label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 600; color: var(--ink); }

@@ -69,9 +69,13 @@ function snap(tail: number, front: number, span: number, quick: number): Curves 
     gap: () => 0,
   };
 }
-/** A dot thrown along its path (nothing but the dot, flying out and slowing down). */
+/** A dot thrown along its path (nothing but the dot, flying out and slowing down). It comes to
+    rest just short of the path's end (99 of 100): at the very end its pattern's dot would fall
+    off the path, and Safari, which draws no cap on a dash of no length, would drop the dot the
+    moment it landed. */
+export const DOT_REST = 99;
 function thrown(span = 560): Curves {
-  return { duration: span, front: (ms) => 100 * snapOut(ms, 90, span), tail: (ms) => 100 * snapOut(ms, 90, span), gap: () => 0, dot: true };
+  return { duration: span, front: (ms) => DOT_REST * snapOut(ms, 90, span), tail: (ms) => DOT_REST * snapOut(ms, 90, span), gap: () => 0, dot: true };
 }
 
 /** How long the orbit's lap takes, from leaving the full stop to diving back into it (ms): 540, a
