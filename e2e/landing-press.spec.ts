@@ -49,6 +49,27 @@ for (const [name, size] of [['desktop', { width: 1280, height: 900 }], ['phone',
     test.describe.configure({ timeout: 120_000 });
     test.beforeEach(async ({ page }) => { await page.setViewportSize(size); });
 
+    if (name === 'phone') test('on a phone the prompt box is at the sheet\'s foot, over its bottom edge, and the name of the cut on show is over the sheet', async ({ page }) => {
+      await open(page);
+      await page.locator('.reel-box .reel-send').click({ force: true });
+      await expect(page.locator('.reel-line:not([data-old]) .reel-line__t')).toHaveCount(1);
+      await page.waitForTimeout(700);
+      const seen = await page.evaluate(() => {
+        const r = (q: string) => { const b = document.querySelector(q)!.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right }; };
+        return { canvas: r('.reel-canvas'), box: r('.reel-boxwrap--press'), send: r('.reel-box .reel-send'), name: r('.reel-line:not([data-old]) .reel-line__t'), heading: r('#how-it-works h2'), wide: innerWidth };
+      });
+      // Over the sheet's bottom edge: it starts on the sheet and ends under it.
+      expect(seen.box.top).toBeLessThan(seen.canvas.bottom - 8);
+      expect(seen.box.bottom).toBeGreaterThan(seen.canvas.bottom + 8);
+      expect(seen.box.top).toBeGreaterThan((seen.canvas.top + seen.canvas.bottom) / 2);
+      expect(seen.box.left).toBeGreaterThanOrEqual(0);
+      expect(seen.box.right).toBeLessThanOrEqual(seen.wide);
+      expect(seen.send.bottom - seen.send.top).toBeGreaterThanOrEqual(44);
+      // The name: between the heading and the sheet, clear of both.
+      expect(seen.name.top).toBeGreaterThan(seen.heading.bottom);
+      expect(seen.name.bottom).toBeLessThanOrEqual(seen.canvas.top - 4);
+    });
+
     test('is the page\'s own demo: press mode, not pinned, nothing scrolls sideways', async ({ page }) => {
       await open(page);
       await expect(page.locator('.reel')).toHaveAttribute('data-mode', 'press');

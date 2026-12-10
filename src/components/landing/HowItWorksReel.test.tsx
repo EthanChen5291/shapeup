@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, waitFor } from '@testing-library/react';
 
@@ -115,6 +117,23 @@ describe('HowItWorksReel', () => {
     for (const look of REEL_LOOKS) if (look.label !== 'curly middle part') expect(look.message, look.label).not.toContain(',');
     for (const key of ['clip', 'label', 'message'] as const) expect(new Set(REEL_LOOKS.map((l) => l[key])).size).toBe(24);
     expect(REEL_LOOKS.map((l) => l.clip)).not.toContain('face1e');
+  });
+
+  it('has a blonde curly middle part where the platinum was, the twists early and the afro later, the bro flow and wolf cut swapped, the perm and wavy fringe swapped, and long layers and long straight swapped', () => {
+    const at = (label: string) => REEL_LOOKS.findIndex((l) => l.label === label);
+    expect(REEL_LOOKS[4]).toMatchObject({ clip: 'face1z', label: 'blonde curls', message: 'blonde curly middle part' });
+    expect(REEL_LOOKS.map((l) => l.label)).not.toContain('platinum');
+    expect(REEL_LOOKS.map((l) => l.clip)).not.toContain('face1b');
+    expect([at('twists'), at('afro')]).toEqual([1, 10]);
+    expect([at('bro flow'), at('wolf cut')]).toEqual([5, 9]);
+    expect([at('perm'), at('wavy fringe')]).toEqual([11, 15]);
+    expect([at('long layers'), at('long straight')]).toEqual([8, 19]);
+    // Every clip is there to play (both turns) and to show while it loads (its still).
+    for (const { clip } of REEL_LOOKS) {
+      for (const file of [`public/landing_reel/${clip}.mp4`, `public/landing_face1/${clip}.mp4`, `public/landing_face1/${clip}.jpg`]) {
+        expect(existsSync(join(process.cwd(), file)), file).toBe(true);
+      }
+    }
   });
 
   it('takes the motion prop onto data-motion, steady by default', () => {

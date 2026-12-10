@@ -42,7 +42,10 @@ export function useRestoreScroll(key: string) {
   useEffect(() => {
     const read = (): Saved => {
       const el = scroller();
-      return { top: el.scrollTop, body: el === document.body, mode: storyMode() };
+      // (A settled story may hold the page lower than it is laid out, by scroll a reload will
+      // not have: ProblemStory's --page-lead. It is not part of the place.)
+      const lead = parseFloat(document.documentElement.style.getPropertyValue('--page-lead')) || 0;
+      return { top: Math.max(0, el.scrollTop - lead), body: el === document.body, mode: storyMode() };
     };
     let last: Saved | null = null;
     const write = () => {

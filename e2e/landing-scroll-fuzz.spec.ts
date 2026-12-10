@@ -30,7 +30,8 @@ const VIEWPORTS = [
     RISE_SPEED, lib/landing/doodleStory), and the slack on top. The slack is what tells a glide
     from a cut: a glide of a few hundred px over a few hundred ms moves well under it in any one
     frame (the edge's own glide into place peaks around 40), while a cut moves the whole way at once. */
-const SPEED = 1.6, SLACK = 80;
+// (The rise is eased, riseAt: quickest halfway, 1.875 times its RISE_SPEED of 1.6 there.)
+const SPEED = 3, SLACK = 80;
 /** What is tracked, frame by frame. */
 const TRACKED = { edge: '.problem-band > .wave-cut:not(.wave-cut--flip)', foot: '.problem-band > .wave-cut--flip' } as const;
 type Name = keyof typeof TRACKED;

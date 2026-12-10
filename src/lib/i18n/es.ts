@@ -813,6 +813,8 @@ export const es: Record<string, string> = {
   'give me a clean side part': 'Hazme una raya al lado limpia',
   'curly middle part': 'Raya al medio, rizada',
   'actually, a curly middle part': 'Mejor, raya al medio rizada',
+  'blonde curls': 'Rizos rubios',
+  'blonde curly middle part': 'raya al medio rizada y rubia',
   'Delivered': 'Entregado',
   'Send': 'Enviar',
   'Keep this cut': 'Quedarme con este corte',

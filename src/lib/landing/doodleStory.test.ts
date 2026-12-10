@@ -9,6 +9,7 @@ import {
   LIFT_SHARE,
   GLOOM_AT, GLOOM_WAIT_MS, gloomy,
   AUTO_STEPS_PER_SECOND, CROSS_STEPS, CURSOR_GONE, DRAG, DROP_AT, FIRST_PASSIVE_GROUP, FLOAT, FLOAT_BOW, GRAB_AT, GROUP_GAP, PASSER_AHEAD, PASSER_EVERY, PASSIVE_FACT_EVERY, PASSIVE_GROUP_GAP, HAND_COMES, MEMBER_GAP, RISE_AT, RISE_SPEED, SCISSORS_AT, SECOND_WAIT, SETTLE_STEP, SHINE_AT, SNIP_AT, STEPS_ASIDE, THIRD_WAIT, THUMB_AT, STEPS_PER_SCREEN, STORY_BEATS, STORY_SCREENS,
+  SCRUB_MS, scrubTo, riseAt,
   cursorAt, dragAt, nudgeAt, NUDGE, factBringer, factWipes, groupStart, passerBehind, passerStart, handComing, shining, snipped, stepAside, storyStage, storyTime, thoughtFloat, thoughtGone, walkStep, walkerAt, wiperAt, SETTLE_HOLD_STEPS,
   SECOND_LATE, SIGN_ACROSS, secondPace, setsOut,
 } from './doodleStory';
@@ -95,19 +96,17 @@ describe('the order of the story', () => {
     for (let i = 1; i < order.length; i++) expect(order[i], `step ${i}`).toBeGreaterThan(order[i - 1]);
     expect(HAND_COMES[0]).toBeLessThan(GRAB_AT);
   });
-  it('the cursor goes just before the rise: 5.47 screens in, the rise at 5.52, 15% less scroll from the thumbs-up to the rise than before (1.16 screens, now 0.99)', () => {
-    expect(CURSOR_GONE * STORY_SCREENS).toBeCloseTo(5.47, 9);
-    expect(RISE_AT * STORY_SCREENS).toBeCloseTo(5.52, 9);
-    expect((RISE_AT - THUMB_AT) * STORY_SCREENS).toBeCloseTo(1.16 * 0.85, 1);
-    expect((CURSOR_GONE - SHINE_AT) * STORY_SCREENS).toBeCloseTo(0.72, 9);
+  it('the cursor goes just before the rise: 5.97 screens in, the rise at 6.02; the thumbs-up is up for half a window of scroll longer than it was (it went by too quickly, the owner, 2026-12-02)', () => {
+    expect(CURSOR_GONE * STORY_SCREENS).toBeCloseTo(5.97, 9);
+    expect(RISE_AT * STORY_SCREENS).toBeCloseTo(6.02, 9);
+    expect((RISE_AT - THUMB_AT) * STORY_SCREENS).toBeCloseTo(1.16 * 0.85 + 0.5, 1);
+    expect((CURSOR_GONE - SHINE_AT) * STORY_SCREENS).toBeCloseTo(0.72 + 0.5, 9);
     expect(cursorAt(RISE_AT)).toBe('thumb'); // the thumb is still up as the story goes up the window
   });
-  it('the story is 7.62 window heights long: 1.68 less than it was (the scroll the second and third facts used to take, less the longer hold on the first), and 0.22 more for the longer waits around the move aside', () => {
-    expect(STORY_SCREENS).toBe(7.62);
-    // (The lane used to take over at the third group, 183 steps in, and be held 16; then at the client, 63, and held 30.
-    // The hold has since grown to SETTLE_HOLD_STEPS inside the slack the story already had, so its length did not change.)
-    expect(9.08 + 0.22 - STORY_SCREENS).toBeCloseTo((183 + 16 - SETTLE_STEP - 30) / STEPS_PER_SCREEN, 1);
-    expect(SETTLE_HOLD_STEPS).toBeGreaterThan(30);
+  it('the story is 9.1 window heights long: 7.62 as it was, half a window more for the thumbs-up, and about one more for the slower way down to the lane', () => {
+    expect(STORY_SCREENS).toBe(9.1);
+    expect(STORY_SCREENS - 7.62 - 0.5).toBeCloseTo(1, 0);
+    expect(SETTLE_HOLD_STEPS).toBeGreaterThan(20);
     // The stylesheet holds the page that tall before the script has run (its fallback for --story-extra).
     expect(readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8')).toContain(`height: var(--story-extra, ${Math.round(STORY_SCREENS * 100)}vh);`);
   });
@@ -119,9 +118,9 @@ describe('the order of the story', () => {
     expect((STORY_BEATS[6] - STORY_BEATS[5]) * STORY_SCREENS).toBeCloseTo(0.09, 9);
     expect((STORY_BEATS[7] - STORY_BEATS[6]) * STORY_SCREENS).toBeCloseTo(0.13, 9);
   });
-  it('goes up to the lane a little quicker than the page itself would', () => {
-    expect(RISE_SPEED).toBe(1.6);
-    expect(RISE_SPEED).toBeGreaterThan(1);
+  it('goes up to the lane slower than the page itself would: over more scroll than the way is long (it was quicker, 1.6, and "still too fast", the owner)', () => {
+    expect(RISE_SPEED).toBe(0.7);
+    expect(RISE_SPEED).toBeLessThan(1);
   });
   it('leaves room after the rise begins for the walk to its end, with half a screen and more over for the rise itself', () => {
     const left = (1 - RISE_AT) * STORY_SCREENS; // screens of pinned scroll from the start of the rise
@@ -189,8 +188,9 @@ describe('groupStart', () => {
 describe('the second group (the first after the client)', () => {
   const size = LANE_GROUPS[1].length;
   const onTime = (member: number, step: number) => (step - groupStart(1) - member * MEMBER_GAP) / CROSS_STEPS; // where it would be, setting out on its turn
-  it('sets out about a second later on the lane\'s own time (SECOND_LATE steps after its turn)', () => {
-    expect(SECOND_LATE).toBe(AUTO_STEPS_PER_SECOND);
+  it('sets out a little over a second later on the lane\'s own time (SECOND_LATE steps after its turn)', () => {
+    expect(SECOND_LATE / AUTO_STEPS_PER_SECOND).toBeGreaterThan(1.2); // (it was a second; the owner asked for a bit later still)
+    expect(SECOND_LATE / AUTO_STEPS_PER_SECOND).toBeLessThan(1.6);
     const s = groupStart(1) + SECOND_LATE;
     expect(walkerAt(s - 1, 1, 0, LANE_GROUPS.length, false, size)).toBeNull();
     expect(walkerAt(s, 1, 0, LANE_GROUPS.length, false, size)).toBe(0);
@@ -199,8 +199,8 @@ describe('the second group (the first after the client)', () => {
   });
   it('walks a bit quicker than everyone, so that its last walker is over the middle of the lane, where the sign is, on the same step as before: the sign changes when it did', () => {
     const pace = secondPace(size);
-    expect(pace).toBeGreaterThan(1.3);
-    expect(pace).toBeLessThan(1.6);
+    expect(pace).toBeGreaterThan(1.5); // (quicker than it was, 1.47, to make up the later start)
+    expect(pace).toBeLessThan(2);
     const signStep = groupStart(1) + (size - 1) * MEMBER_GAP + SIGN_ACROSS * CROSS_STEPS;
     expect(onTime(size - 1, signStep)).toBeCloseTo(SIGN_ACROSS, 9);
     expect(wiperAt(signStep, 1, size)).toBeCloseTo(SIGN_ACROSS, 9);
@@ -212,7 +212,8 @@ describe('the second group (the first after the client)', () => {
   });
   it('keeps its walkers in their places in the group, and only ever walks on', () => {
     let last = -1;
-    for (let step = groupStart(1) + SECOND_LATE + MEMBER_GAP; step < groupStart(1) + SECOND_LATE + 50; step++) {
+    // (While both are on the lane: the front one is across in CROSS_STEPS / secondPace steps.)
+    for (let step = groupStart(1) + SECOND_LATE + MEMBER_GAP; step < groupStart(1) + SECOND_LATE + Math.floor(CROSS_STEPS / secondPace(size)) - 1; step++) {
       const [front, back] = [0, 1].map((m) => walkerAt(step, 1, m, LANE_GROUPS.length, false, size)!);
       expect(front - back).toBeCloseTo(MEMBER_GAP / CROSS_STEPS, 9);
       expect(front).toBeGreaterThan(last);
@@ -467,9 +468,9 @@ describe('factWipes', () => {
 });
 
 describe('SETTLE_HOLD_STEPS', () => {
-  it('is a pause on the first fact that can be felt: about half a screen of scroll (15% more than the 30 steps it was, to a whole step)', () => {
-    expect(SETTLE_HOLD_STEPS).toBe(35);
-    expect(SETTLE_HOLD_STEPS).toBe(Math.round(30 * 1.15));
+  it('is a pause on the first fact that can be felt: two fifths of a screen of scroll (30% less than the 35 steps it was, to a whole step: the owner, 2026-12-02)', () => {
+    expect(SETTLE_HOLD_STEPS).toBe(25);
+    expect(Math.abs(SETTLE_HOLD_STEPS - 35 * 0.7)).toBeLessThanOrEqual(0.5);
     expect(SETTLE_HOLD_STEPS / STEPS_PER_SCREEN).toBeGreaterThan(0.4);
     expect(SETTLE_HOLD_STEPS / STEPS_PER_SCREEN).toBeLessThan(0.6);
   });
@@ -934,8 +935,60 @@ describe('liftStretch', () => {
 });
 
 describe('FLOAT_DELAY', () => {
-  it('has the thought set out after him by 0.084 of a screen (30% less than it was)', () => {
-    expect(FLOAT_DELAY).toBeCloseTo(0.084 / STORY_SCREENS, 9);
+  it('has the thought set out after him by 0.05 of a screen (it was 0.084: just a bit sooner, the owner)', () => {
+    expect(FLOAT_DELAY).toBeCloseTo(0.05 / STORY_SCREENS, 9);
     expect(FLOAT[0]).toBeCloseTo(DRAG[0] + FLOAT_DELAY, 9);
+  });
+});
+
+describe('scrubTo (the story coming after the scroll on a touch screen)', () => {
+  it('closes a share of the distance each frame, more of it the longer the frame, and never passes the scroll', () => {
+    const a = scrubTo(0, -400, 16), b = scrubTo(0, -400, 33);
+    expect(a).toBeLessThan(0);
+    expect(a).toBeGreaterThan(-400);
+    expect(b).toBeLessThan(a);
+    expect(b).toBeGreaterThan(-400);
+    expect(scrubTo(-400, 0, 16)).toBeCloseTo(-400 - a, 6); // the same going back up
+  });
+
+  it('gets there the same whether the time comes in many short frames or a few long ones', () => {
+    let fine = 0, coarse = 0;
+    for (let i = 0; i < 12; i++) fine = scrubTo(fine, 300, 10);
+    for (let i = 0; i < 3; i++) coarse = scrubTo(coarse, 300, 40);
+    expect(fine).toBeCloseTo(coarse, 6);
+  });
+
+  it('is nearly there in three SCRUB_MS, and exactly there once within half a pixel', () => {
+    expect(Math.abs(300 - scrubTo(0, 300, 3 * SCRUB_MS))).toBeLessThan(300 * 0.06);
+    let shown = 0, frames = 0;
+    while (shown !== 300 && frames < 200) { shown = scrubTo(shown, 300, 16); frames++; }
+    expect(shown).toBe(300);
+    expect(frames).toBeLessThan(60); // under a second at 60 frames a second
+    expect(scrubTo(299.7, 300, 1)).toBe(300);
+  });
+
+  it('stays where it is when no time has passed', () => {
+    expect(scrubTo(120, 300, 0)).toBe(120);
+    expect(scrubTo(120, 300, Number.NaN)).toBe(120);
+  });
+});
+
+describe('riseAt (the story going up to the lane)', () => {
+  const RISE = 600, SCROLL = RISE / RISE_SPEED;
+  it('is there after the same pull of scroll as when it went up a fixed way for each pixel, and not before', () => {
+    expect(riseAt(0, RISE)).toBe(0);
+    expect(riseAt(SCROLL, RISE)).toBeCloseTo(RISE, 9);
+    expect(riseAt(SCROLL * 3, RISE)).toBeCloseTo(RISE, 9); // and stays
+    expect(riseAt(SCROLL * 0.99, RISE)).toBeLessThan(RISE);
+    expect(riseAt(100, 0)).toBe(0); // nowhere to go
+  });
+  it('sets off slowly, is quickest halfway and arrives slowly: a move of its own, not the page being scrolled', () => {
+    const speed = (at: number) => (riseAt(at + 1, RISE) - riseAt(at, RISE)); // px up for one px of scroll
+    expect(speed(1)).toBeLessThan(RISE_SPEED * 0.1);
+    expect(speed(SCROLL - 2)).toBeLessThan(RISE_SPEED * 0.1);
+    expect(speed(SCROLL / 2)).toBeGreaterThan(RISE_SPEED * 1.5);
+    expect(riseAt(SCROLL / 2, RISE)).toBeCloseTo(RISE / 2, 6); // halfway at half the scroll
+    let last = -1;
+    for (let s = 0; s <= SCROLL; s += 5) { const up = riseAt(s, RISE); expect(up).toBeGreaterThanOrEqual(last); last = up; } // only ever up
   });
 });

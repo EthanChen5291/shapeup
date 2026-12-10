@@ -9,13 +9,13 @@ export interface LandingRunner {
   hair: string;
   /** How its wearer was photographed, which decides how it is turned to sit on the runner. */
   view: string;
-  /** He walks out with the anger mark over his head (the client, after the cut he did not ask for). */
-  angry?: boolean;
+  /** The client himself, after the cut he did not ask for (on a phone he walks smaller than the others). */
+  client?: boolean;
 }
 
 /** The first one out is the client himself, after the scissors (StatLane sends them out in this order). */
 export const LANDING_RUNNERS: LandingRunner[] = [
-  { strip: 'run-5', hair: 'The client, cut: his new hair, glasses and hoodie', view: 'three-quarter, mirrored from his drawing', angry: true },
+  { strip: 'run-5', hair: 'The client, cut: his new hair, glasses and hoodie', view: 'three-quarter, mirrored from his drawing', client: true },
   { strip: 'run-0', hair: 'Bouffant', view: 'facing the camera' },
   { strip: 'run-1', hair: 'Spiky top, shaved line', view: 'three-quarter right, head bowed' },
   { strip: 'run-2', hair: 'Bowl cut', view: 'three-quarter right' },

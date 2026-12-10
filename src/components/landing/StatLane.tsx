@@ -69,7 +69,7 @@ export type LaneLine = 'drawn' | 'thin' | 'thin-black';
     an edge that trails him has to finish after he has left). */
 export const ENTER_TAIL = 0.6;
 
-/** The anger mark over the client's head: four bent strokes about a gap, in two drawings that
+/** The anger mark over every walker's head, as over the client's first: four bent strokes about a gap, in two drawings that
     take turns (0.7 s each, in the stylesheet). Traced from the owner's two frames. */
 function AngerMark() {
   return (
@@ -90,13 +90,18 @@ function AngerMark() {
   );
 }
 
-export default function StatLane({ still, walk, auto = false, text = 'plate', line = 'drawn' }: {
+export default function StatLane({ still, walk, auto = false, pace, text = 'plate', line = 'drawn' }: {
   /** Reduced motion: every fact listed, the walkers standing in a row. */
   still: boolean;
   /** How many steps the walking has gone (lib/doodleStory's walkStep): 0 before anyone is out. */
   walk: number;
   /** The story is over: the walking goes on from `walk` by itself, a few steps a second. */
   auto?: boolean;
+  /** The pace the scroll had the client walking at as the lane took over, in steps a second
+      (ProblemStory's handoverPace): he keeps it until he is off the lane, so that he does not
+      change speed where the scroll lets go of him; then the lane is on its own pace. Not given,
+      it is on its own pace from the start. */
+  pace?: number;
   text?: StatText;
   line?: LaneLine;
 }) {
@@ -108,21 +113,35 @@ export default function StatLane({ still, walk, auto = false, text = 'plate', li
   // is made up on the next, so they walk at one pace, not slowly at first and then at full speed.
   const [own, setOwn] = useState(0);
   const ownRef = useRef(0);
+  const paceRef = useRef(pace);
+  paceRef.current = pace;
+  const walkRef = useRef(walk);
+  walkRef.current = walk;
   useEffect(() => {
     if (!auto || still) return;
     const stepMs = 1000 / AUTO_STEPS_PER_SECOND;
+    // (How many of its own steps the lane takes before the client, who is on it as it takes over, has gone: counted once.)
+    let his: number | null = null;
+    const clientSteps = () => {
+      if (his === null) { his = 0; while (his < CROSS_STEPS * 2 && walkerAt(walkRef.current + his, 0, 0, LANE_GROUPS.length, true, LANE_GROUPS[0].length) !== null) his++; }
+      return his;
+    };
     let timer = 0;
+    const stop = () => { window.clearInterval(timer); timer = 0; };
     const start = () => {
       if (timer) return;
+      // (While the client is still on the lane, at the pace the scroll had him at; after him, the lane's own.)
+      const handed = paceRef.current !== undefined && ownRef.current < clientSteps();
+      const ms = handed ? 1000 / paceRef.current! : stepMs;
       // (Back on screen it goes on from the steps it had: the clock is counted from as long ago as they took.)
-      const from = Date.now() - ownRef.current * stepMs;
+      const from = Date.now() - ownRef.current * ms;
       // (A step a tick, or as many as the clock says have gone if that is more.)
       timer = window.setInterval(() => {
-        ownRef.current = Math.max(ownRef.current + 1, Math.floor((Date.now() - from) / stepMs));
+        ownRef.current = Math.max(ownRef.current + 1, Math.floor((Date.now() - from) / ms));
         setOwn(ownRef.current);
-      }, stepMs);
+        if (handed && ownRef.current >= clientSteps()) { stop(); start(); } // he has gone: on at the lane's own pace
+      }, ms);
     };
-    const stop = () => { window.clearInterval(timer); timer = 0; };
     // (When it stops being left to itself, scrolled back before the story let go, its own steps go
     // with it: the scroll has them again from where it has them.)
     const end = () => { stop(); ownRef.current = 0; setOwn(0); };
@@ -180,10 +199,10 @@ export default function StatLane({ still, walk, auto = false, text = 'plate', li
           // (Standing still, each walker is shown once: where he first comes in the round.)
           if (still && LANE_GROUPS.slice(0, g).some((earlier) => earlier.includes(who))) return null;
           return (
-            <span key={`${g}-${member}`} className="runner" data-out={across !== null} data-foot={across === null ? 0 : Math.floor(Math.round(across * CROSS_STEPS) / (passive ? AUTO_STRIDE : 1)) % 2} style={{ '--p': across ?? 0, '--lag': member } as React.CSSProperties}>
+            <span key={`${g}-${member}`} className="runner" data-client={runner.client || undefined} data-out={across !== null} data-foot={across === null ? 0 : Math.floor(Math.round(across * CROSS_STEPS) / (passive ? AUTO_STRIDE : 1)) % 2} style={{ '--p': across ?? 0, '--lag': member } as React.CSSProperties}>
               <span className="runner__rock">
                 <span className="boil" style={{ ...strip(runner.strip), '--boil-delay': `${-(g * 3 + member) * 0.31}s` } as React.CSSProperties} />
-                {runner.angry && <AngerMark />}
+                <AngerMark />
               </span>
             </span>
           );

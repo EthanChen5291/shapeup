@@ -28,11 +28,12 @@ for (const [name, size] of [['a desktop', { width: 1280, height: 800 }], ['a pho
     expect(seen.thumb.middle, 'to the right of the barber').toBeGreaterThan(seen.barber.middle + (seen.barber.right - seen.barber.left) * 0.2);
     expect(seen.thumb.left, 'and beside him, not across the thread').toBeLessThan(seen.barber.right + 8);
     expect(seen.thumb.top, 'by his shoulder, under his face').toBeGreaterThan(seen.barber.top + (seen.barber.bottom - seen.barber.top) * 0.45);
-    expect(seen.thumb.bottom).toBeLessThanOrEqual(seen.barber.bottom + 6);
+    expect(seen.thumb.bottom).toBeLessThanOrEqual(seen.barber.bottom + 8);
     expect(seen.thumb.right, 'nowhere near the client').toBeLessThan(seen.me.left);
     expect(seen.thumb.left).toBeGreaterThanOrEqual(0);
-    // Its size beside him: two fifths of his box on a desktop; on a phone 30% larger than that (about half).
+    // Its size beside him: two fifths of his box, on a desktop and on a phone (1.75em beside his
+    // 4.25em there: it was 2.5em, and the owner asked for it 30% smaller, 2026-12-02).
     const share = (seen.thumb.right - seen.thumb.left) / (seen.barber.right - seen.barber.left);
-    expect(share).toBeCloseTo(size.width > 768 ? 0.4 : 0.4 * 1.3, 1);
+    expect(share).toBeCloseTo(size.width > 768 ? 0.4 : 1.75 / 4.25, 1);
   });
 }

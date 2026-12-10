@@ -97,15 +97,17 @@ describe('StatLane', () => {
     expect(runners.map((r) => r.style.getPropertyValue('--lag'))).toEqual(SLOTS.map((slot) => String(slot.member)));
   });
 
-  it('puts the anger mark, two drawings of four strokes, on the client alone', () => {
+  it('puts the anger mark, two drawings of four strokes, on every walker, as on the client; the client alone is marked as him (smaller on a phone)', () => {
     const { container } = render(<StatLane still={false} walk={6} />);
     const runners = [...container.querySelectorAll<HTMLElement>('.runner')];
-    expect(LANDING_RUNNERS.map((r) => Boolean(r.angry))).toEqual([true, false, false, false, false, false]);
-    expect(runners.map((r) => r.querySelectorAll('.runner__rock > .runner__anger').length)).toEqual(SLOTS.map((slot) => (slot.who === 0 ? 1 : 0)));
-    expect(runners.filter((r) => r.querySelector('.runner__anger'))).toHaveLength(1);
-    const drawings = [...runners[0].querySelectorAll('.runner__anger > g')];
-    expect(drawings.map((g) => g.querySelectorAll('path').length)).toEqual([4, 4]);
-    expect(runners[0].querySelector('.runner__anger')!.getAttribute('aria-hidden')).toBe('true');
+    expect(runners.map((r) => r.querySelectorAll('.runner__rock > .runner__anger').length)).toEqual(SLOTS.map(() => 1));
+    for (const runner of runners) {
+      const drawings = [...runner.querySelectorAll('.runner__anger > g')];
+      expect(drawings.map((g) => g.querySelectorAll('path').length)).toEqual([4, 4]);
+      expect(runner.querySelector('.runner__anger')!.getAttribute('aria-hidden')).toBe('true');
+    }
+    expect(LANDING_RUNNERS.map((r) => Boolean(r.client))).toEqual([true, false, false, false, false, false]);
+    expect(runners.map((r) => r.hasAttribute('data-client'))).toEqual(SLOTS.map((slot) => slot.who === 0));
   });
 
   it('draws the ground as one inline stroke, still: no boil, no strip; and there is no post and no door', () => {
@@ -625,5 +627,46 @@ describe('StatLane', () => {
       expect(disconnect).toHaveBeenCalled();
       expect(vi.getTimerCount()).toBe(0);
     });
+  });
+});
+
+describe('the pace handed over by the scroll', () => {
+  const placeOfClient = (c: HTMLElement) => Number(c.querySelectorAll<HTMLElement>('.runner')[0].style.getPropertyValue('--p'));
+  /** How many of the lane's own steps until the client, on it at SETTLE_STEP, has gone. */
+  const HIS = (() => { let k = 0; while (walkerAt(SETTLE_STEP + k, 0, 0, LANE_GROUPS.length, true, LANE_GROUPS[0].length) !== null) k++; return k; })();
+
+  it('the client goes on at the pace the scroll had him at, not the lane\'s own, until he is off the lane', () => {
+    fakeClock();
+    motion(false);
+    const { container } = render(<StatLane still={false} walk={SETTLE_STEP} auto pace={AUTO_STEPS_PER_SECOND / 2} />);
+    const c = container as HTMLElement;
+    act(() => { vi.advanceTimersByTime(1000 + 10); });
+    // Half the lane's own pace: half as many steps in a second.
+    expect(placeOfClient(c)).toBeCloseTo(walkerAt(SETTLE_STEP + AUTO_STEPS_PER_SECOND / 2, 0, 0, LANE_GROUPS.length, true, 1)!, 9);
+  });
+
+  it('and once he has gone the lane is on its own pace', () => {
+    fakeClock();
+    motion(false);
+    const pace = AUTO_STEPS_PER_SECOND * 2;
+    const { container } = render(<StatLane still={false} walk={SETTLE_STEP} auto pace={pace} />);
+    const c = container as HTMLElement;
+    const hisMs = (HIS / pace) * 1000;
+    act(() => { vi.advanceTimersByTime(hisMs + 5); }); // he is off
+    expect(c.querySelectorAll('.runner')[0].getAttribute('data-out')).toBe('false');
+    // A second more is AUTO_STEPS_PER_SECOND steps more, not `pace`: whoever is on the lane has moved that far.
+    const before = [...c.querySelectorAll<HTMLElement>('.runner')].map((r) => Number(r.style.getPropertyValue('--p')));
+    act(() => { vi.advanceTimersByTime(1000); });
+    const after = [...c.querySelectorAll<HTMLElement>('.runner')].map((r) => Number(r.style.getPropertyValue('--p')));
+    const moved = after.map((p, i) => p - before[i]).filter((d, i) => d > 0 && c.querySelectorAll('.runner')[i].getAttribute('data-out') === 'true' && before[i] > 0);
+    for (const d of moved) expect(d).toBeLessThan((AUTO_STEPS_PER_SECOND * 2.2) / CROSS_STEPS); // (the second group walks quicker than a step a step, but nobody at twice the lane's pace)
+  });
+
+  it('with no pace given it is on its own pace from the start, as it was', () => {
+    fakeClock();
+    motion(false);
+    const { container } = render(<StatLane still={false} walk={SETTLE_STEP} auto />);
+    act(() => { vi.advanceTimersByTime(1000 + 10); });
+    expect(placeOfClient(container as HTMLElement)).toBeCloseTo(walkerAt(SETTLE_STEP + AUTO_STEPS_PER_SECOND, 0, 0, LANE_GROUPS.length, true, 1)!, 9);
   });
 });

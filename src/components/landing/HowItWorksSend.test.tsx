@@ -2,7 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-import HowItWorksSend, { RING_GRADIENTS, SEND_SPOTLIGHT_MS, SWAP_WAIT_MS, TURN } from './HowItWorksSend';
+import HowItWorksSend, { NAMES_PLACES, RING_GRADIENTS, SEND_SPOTLIGHT_MS, SWAP_WAIT_MS, TURN } from './HowItWorksSend';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { REEL_LOOKS } from './HowItWorksReel';
 
 function stubMatchMedia(reduced: boolean) {
@@ -187,6 +189,35 @@ describe('HowItWorksSend', () => {
     render(<HowItWorksSend />);
     expect(watches.filter((w) => w.el === send() && !w.off)).toHaveLength(0);
     expect(send().hasAttribute('data-spot')).toBe(false);
+  });
+
+  it('on a phone has the prompt box at the sheet\'s foot and the newest name over the sheet (the stylesheet); a name\'s other places can be asked for in the address, in development only', () => {
+    const css = readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8');
+    const phone = css.slice(css.indexOf('/* A phone: the stage stands tall'));
+    expect(phone).toContain('.reel[data-mode="press"] .reel-boxwrap--press { top: 75%; translate: 0 0; margin-top: 0; }');
+    expect(phone).toContain('.reel[data-mode="press"] .reel-canvas { top: 9%; height: 71%; }'); // (its foot at 80%: the box is over that edge)
+    expect(phone).toContain('.reel[data-mode="press"] .reel-rack { left: 6.5%; top: 1.4%; }');
+    expect(phone).toContain('.reel[data-mode="press"] .reel-line[data-old] { opacity: 0; }');
+    for (const place of NAMES_PLACES.filter((p) => p !== 'top')) expect(phone).toContain(`.reel[data-mode="press"][data-names="${place}"] .reel-rack {`);
+    // With nothing asked for, the shipped place: no attribute.
+    const plain = render(<HowItWorksSend />);
+    expect(plain.container.querySelector('section.reel')!.hasAttribute('data-names')).toBe(false);
+    plain.unmount();
+    window.history.replaceState(null, '', '/?names=below');
+    const asked = render(<HowItWorksSend />);
+    expect(asked.container.querySelector('section.reel')!.getAttribute('data-names')).toBe('below');
+    asked.unmount();
+    window.history.replaceState(null, '', '/?names=sideways'); // (not a place)
+    const wrong = render(<HowItWorksSend />);
+    expect(wrong.container.querySelector('section.reel')!.hasAttribute('data-names')).toBe(false);
+    wrong.unmount();
+    vi.stubEnv('NODE_ENV', 'production');
+    window.history.replaceState(null, '', '/?names=below');
+    const live = render(<HowItWorksSend />);
+    expect(live.container.querySelector('section.reel')!.hasAttribute('data-names')).toBe(false);
+    live.unmount();
+    vi.unstubAllEnvs();
+    window.history.replaceState(null, '', '/');
   });
 
   it('takes the variant prop onto data-style', () => {

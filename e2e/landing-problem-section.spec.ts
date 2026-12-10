@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { GLOOM_AT, CROSS_STEPS, CURSOR_GONE, DRAG, DROP_AT, FLOAT, GRAB_AT, HAND_COMES, MEMBER_GAP, RISE_AT, RISE_SPEED, SCISSORS_AT, SETTLE_HOLD_STEPS, SETTLE_STEP, SHINE_AT, SNIP_AT, THUMB_AT, STORY_BEATS, STEPS_PER_SCREEN, groupStart } from '../src/lib/landing/doodleStory';
+import { riseAt, GLOOM_AT, CROSS_STEPS, CURSOR_GONE, DRAG, DROP_AT, FLOAT, GRAB_AT, HAND_COMES, MEMBER_GAP, RISE_AT, RISE_SPEED, SCISSORS_AT, SETTLE_HOLD_STEPS, SETTLE_STEP, SHINE_AT, SNIP_AT, THUMB_AT, STORY_BEATS, STEPS_PER_SCREEN, groupStart } from '../src/lib/landing/doodleStory';
 import { LANE_GROUPS } from '../src/data/landingRunners';
 
 /** Remember dev-corner picks before the page loads. */
@@ -307,6 +307,8 @@ test.describe('landing: problem section and how-it-works heading', () => {
     });
     // The grace: the barber's thought is up and nothing else moves.
     await storyAt(page, (STORY_BEATS[STORY_BEATS.length - 1] + HAND_COMES[0]) / 2);
+    // (Put there in one go, his thought is still popping in for a quarter of a second: looked at once that is over.)
+    await expect.poll(async () => (await now()).thought.opacity, { timeout: 5000 }).toBe(1);
     const rest = await now();
     expect(rest).toMatchObject({ kind: 'none', shown: [], cut: 'false' });
     expect(rest.thought).toMatchObject({ gone: 'false', carried: 'false', opacity: 1 });
@@ -672,11 +674,12 @@ test.describe('landing: problem section and how-it-works heading', () => {
     expect(before.laneTop).toBeGreaterThanOrEqual(before.vh);
     expect(before.rise, 'there is a way to go').toBeGreaterThan(before.vh / 3);
 
-    for (const share of [0.25, 0.6]) { // part of the way: RISE_SPEED px up for each px the page has been scrolled past RISE_AT
+    for (const share of [0.25, 0.6]) { // part of the scroll it takes: it has gone up as far as lib/doodleStory's riseAt says (slowly at first, quickest halfway)
       await storyAt(page, RISE_AT + (before.rise * share) / RISE_SPEED / before.extra);
       const part = await layout(page);
-      expect(Math.abs(part.boxTop - (before.pin - before.rise * share)), `${share} of the way up`).toBeLessThanOrEqual(5);
-      expect(Math.abs(part.laneTop - (before.laneTop - before.rise * share))).toBeLessThanOrEqual(5);
+      const up = riseAt((before.rise * share) / RISE_SPEED, before.rise);
+      expect(Math.abs(part.boxTop - (before.pin - up)), `${share} of the scroll up`).toBeLessThanOrEqual(5);
+      expect(Math.abs(part.laneTop - (before.laneTop - up))).toBeLessThanOrEqual(5);
       expect(part.laneMiddle, 'not there yet').toBeGreaterThan(part.vh / 2 + 20);
       expect((await runners(page)).every((r) => r.out === 'false'), 'nobody walks on the way up').toBe(true);
     }
@@ -725,6 +728,8 @@ test.describe('landing: problem section and how-it-works heading', () => {
     expect(Math.abs(first[0].right), 'he comes in from the window\'s left edge').toBeLessThanOrEqual(2);
     expect(await page.locator('.runner').first().locator('.boil').evaluate((el) => (el as HTMLElement).style.getPropertyValue('--strip'))).toContain('run-5.webp');
     await expect(page.locator('.runner').first().locator('.runner__anger')).toHaveCount(1);
+    await expect(page.locator('.runner .runner__anger')).toHaveCount(SLOTS.length); // (every walker wears it, as he does)
+    await expect(page.locator('.runner[data-client]')).toHaveCount(1);
 
     await walkAt(page, groupStart(0) + 6); // a few steps on he is part of the way in
     const coming = (await runners(page))[0];
@@ -927,9 +932,15 @@ test.describe('landing: problem section and how-it-works heading', () => {
       // The lane keeps its own time now: with no scrolling at all, they walk on and the words go on being wiped.
       await expect(lane(page)).toHaveAttribute('data-auto', 'true');
       await expect(lane(page)).toHaveAttribute('data-mode', 'scroll');
+      // (Looked at once somebody is in the left half of the lane, and again under a second on: groups
+      // are across in three to five seconds with nobody between them for a moment, so two looks
+      // at fixed times could both fall where nobody they have in common is out.)
+      await expect.poll(async () => (await runners(page)).some((r) => r.out === 'true' && r.left > 0 && r.left < width / 2), { timeout: 15_000 }).toBe(true);
       const walkers = await runners(page), wordsThen = await words(page);
-      await page.waitForTimeout(3000);
-      const walkersLater = await runners(page), wordsLater = await words(page);
+      await page.waitForTimeout(800);
+      const walkersLater = await runners(page);
+      await page.waitForTimeout(2200);
+      const wordsLater = await words(page);
       const still = walkers.filter((r, i) => r.out === 'true' && walkersLater[i].out === 'true');
       expect(still.length).toBeGreaterThan(0);
       walkers.forEach((r, i) => { if (r.out === 'true' && walkersLater[i].out === 'true') expect(walkersLater[i].left, `walker ${i} has gone on to the right`).toBeGreaterThan(r.left + 40); });

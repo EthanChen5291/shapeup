@@ -7,7 +7,7 @@
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 /** How long the story stays pinned, in window heights of scroll. Every time below is a share of it. */
-export const STORY_SCREENS = 7.62;
+export const STORY_SCREENS = 9.1; // (7.62 until 2026-12-02: half a window more for the thumbs-up, and about one more for the slower way down to the lane)
 /** A moment given in window heights of scroll past where the story pins, as a share of the story. */
 const at = (screens: number) => screens / STORY_SCREENS;
 const over = (from: number, to: number): [number, number] => [at(from), at(to)];
@@ -22,6 +22,19 @@ export function storyTime(top: number, pinTop: number, extra: number, viewport: 
     return approach > 0 ? -Math.min(1, (top - pinTop) / approach) : -1;
   }
   return extra > 0 ? Math.min(1, (pinTop - top) / extra) : 1;
+}
+
+/** On a touch screen the story is not put straight at the scroll's place: it comes after it,
+    closing a share of the distance each frame (all of it in about three SCRUB_MS). A finger
+    moves the page in small uneven pulls, and a phone tells the page of them unevenly; drawn
+    straight from that, everything the scroll moves shook. `shown`: where the story is drawn (px);
+    `target`: where the scroll has it; `dtMs`: time since it was last drawn. Within half a pixel
+    it is there. */
+export const SCRUB_MS = 110;
+export function scrubTo(shown: number, target: number, dtMs: number): number {
+  if (!(dtMs > 0)) return shown;
+  const next = target + (shown - target) * Math.exp(-dtMs / SCRUB_MS);
+  return Math.abs(target - next) < 0.5 ? target : next;
 }
 
 /** When each beat of the thread arrives. In order: the sent text with the one who sent it (on
@@ -81,7 +94,7 @@ export const STEPS_ASIDE = over(4.16, 4.38);
 export const THUMB_AT = at(4.53);
 /* (And 0.3 of a screen more after the shine before anything goes up the window: 0.89 from the
    shine to the cursor going, which was 0.59.) */
-export const CURSOR_GONE = at(5.47);
+export const CURSOR_GONE = at(5.97); // (it was 5.47: the thumbs-up is held up for half a window of scroll longer, the owner's call: it went by too quickly)
 /** A little after the thumbs-up his thought catches the light (the stylesheet's doodle-shine), and
     the thumb is held up for 0.3 of a screen longer than it was so that there is time to see it. */
 export const SHINE_AT = THUMB_AT + at(0.22);
@@ -116,7 +129,7 @@ function reach(u: number, over: number, turn: number): number {
     side of the straight way (FLOAT_BOW, a share of the way's length). `along`: how much of its
     way it has come, 0 to 1, slow to start and slow to arrive; `off`: how far to the side it is. */
 /* (How long after him it sets out: 0.084 of a screen of scroll, which was 0.12 and felt slow.) */
-export const FLOAT_DELAY = at(0.084);
+export const FLOAT_DELAY = at(0.05); // (0.084 until 2026-12-02: it sets off just a bit sooner, the owner)
 export const FLOAT: [number, number] = [DRAG[0] + FLOAT_DELAY, DROP_AT + at(0.34)];
 export const FLOAT_BOW = 0.14;
 export function thoughtFloat(t: number): { along: number; off: number } {
@@ -231,8 +244,17 @@ export function snipped(t: number): boolean {
 /** From this time on the story goes up the window with the scroll, until the lane is in the
     middle of it and the thread has gone off the top: RISE_SPEED px up for each px scrolled (a
     little quicker than the page itself would go). */
-export const RISE_AT = at(5.52);
-export const RISE_SPEED = 1.6;
+export const RISE_AT = at(6.02);
+export const RISE_SPEED = 0.7; // (1.6 until 2026-12-02: the way down to the lane still went too fast, the owner; it now takes over twice the scroll)
+/** How far up the story has gone (px) with the page scrolled `since` px on from RISE_AT, of the
+    `rise` px it has to go. It is there after rise / RISE_SPEED px of scroll, as it always was,
+    but it does not go a fixed way for each pixel scrolled, as a page does: it sets off slowly,
+    is quickest halfway and arrives slowly (the same least-jerk path as the client's drag), so
+    the way down to the lane is a move the story makes, at its own speed for each place in the
+    scroll, not the page being scrolled. (The owner, 2026-12-02: "controlled, not actual scroll".) */
+export function riseAt(since: number, rise: number): number {
+  return rise > 0 ? rise * glide((since * RISE_SPEED) / rise) : 0;
+}
 /** A walker takes this many steps for a window's height of scroll, and CROSS_STEPS to cross the window. */
 export const STEPS_PER_SCREEN = 62;
 export const CROSS_STEPS = 86;
@@ -252,7 +274,7 @@ export const SECOND_WAIT = 11;
     had set out on time: the sign changes when it always did. (The owner, 2026-12-02: "appear a bit
     later … but go a bit faster to change the sign at around the same time".) Only that first
     time: a round later the group walks as everyone does. */
-export const SECOND_LATE = 16;
+export const SECOND_LATE = 22; // (it was 16; "a bit later", the owner again, 2026-12-02: it walks quicker by as much, secondPace)
 export const SIGN_ACROSS = 0.5;
 /** How much quicker than everyone else that second group walks, for a group of `size` walkers:
     what its last walker had to walk to the middle of the lane, over what is left of it once it
@@ -411,5 +433,6 @@ export const SETTLE_STEP = groupStart(0) + Math.round(CROSS_STEPS * SETTLE_ACROS
 /** And the page is held a little longer, this many steps of scroll (about half a screen),
     with the lane already on its own time, before the story lets go and the page scrolls on: a
     pause on the first fact, long enough to be felt. (It was 16, a quarter of a screen; the owner
-    asked for more, twice, then for a quarter less: 40 became 30; then for 15% more: 35.) */
-export const SETTLE_HOLD_STEPS = 35;
+    asked for more, twice, then for a quarter less: 40 became 30; then for 15% more: 35; then
+    "the delay after runners finish should be like 30% less": 25.) */
+export const SETTLE_HOLD_STEPS = 25;

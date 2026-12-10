@@ -84,6 +84,8 @@ const CLIPS = [
   { file: 'face1w', base: BUZZ, look: 'm-longlayers_lightbrown' },
   { file: 'face1x', base: BUZZ, look: 'm-halfupbun_darkbrown' },
   { file: 'face1y', base: BUZZ, look: '' },                          // the buzz cut itself (it was a low ponytail, which read as long loose hair)
+  // A blonde curly middle part, in the demo's place for the platinum (face1b, kept for the step cards).
+  { file: 'face1z', base: BUZZ, look: 'm-wavymiddlepart_ashblonde' },
 ];
 
 // One turn, at 60 fps. The head whips round the back and goes past the face in slow motion: it

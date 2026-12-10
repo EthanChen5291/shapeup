@@ -68,3 +68,14 @@ describe('the demo box\'s request', () => {
     expect(css).toMatch(/\.reel-box__ghost \{ position: absolute;[^}]*visibility: hidden;/);
   });
 });
+
+describe('the hero\'s spacing', () => {
+  it('moves the headline, the sign-up card and the picture down a little and runs on longer before the wavy edge, on a laptop and a big screen, not on a phone', () => {
+    expect(css).toMatch(/\n\.lp-hero \{ margin-bottom: 52px; \}\n\.lp-hero-h1, \.lp-hero-sub \{ translate: 0 32px; \}\n\.lp-hero-signup \{ translate: 0 24px; \}\n\.lp-hero-art \{ translate: 0 36px; \}\n/);
+    expect(css).toMatch(/@media \(max-width: 768px\) \{\n  \.lp-hero \{ margin-bottom: 0; \}\n  \.lp-hero-h1, \.lp-hero-sub, \.lp-hero-signup, \.lp-hero-art \{ translate: none; \}/);
+    expect(block).toContain('.lp-hero { margin-bottom: calc(52 * var(--u)); }');
+    expect(block).toContain('.lp-hero-h1, .lp-hero-sub { translate: 0 calc(32 * var(--u)); }');
+    expect(block).toContain('.lp-hero-signup { translate: 0 calc(24 * var(--u) / 1.3); }');
+    expect(block).toContain('.lp-hero-art { translate: 0 calc(36 * var(--u)); }');
+  });
+});

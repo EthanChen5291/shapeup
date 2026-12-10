@@ -47,6 +47,14 @@ const CREEP_S = 16;
 /** Names kept on the rack. */
 const RACK = 7;
 
+/** On a phone the prompt box is at the sheet's foot, under the thumb, and the name of the cut
+    on show needs somewhere else to go (globals.css: .reel[data-names]): `top`, the one shipped,
+    over the sheet like a title; `below`, the running list under the box; `on`, a label on the
+    sheet's top corner; `none`, no name (the request in the box says it). The others are there
+    to be looked at beside it, in development only: ?names=below and so on. */
+export type NamesPlace = 'top' | 'below' | 'on' | 'none';
+export const NAMES_PLACES: NamesPlace[] = ['top', 'below', 'on', 'none'];
+
 const URLS = CLIP_NAMES.map((name) => `/landing_face1/${name}.mp4`);
 const ease = (t: number) => t * t * (3 - 2 * t);
 
@@ -405,13 +413,21 @@ export default function HowItWorksSend({ variant = 'studio' }: { variant?: ReelS
     return () => watch.disconnect();
   }, [message]);
 
+  // (A placement of the names asked for in the address, in development: NAMES_PLACES.)
+  const [names, setNames] = useState<NamesPlace | undefined>(undefined);
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'production') return;
+    const pick = new URLSearchParams(window.location.search).get('names') as NamesPlace | null;
+    if (pick && NAMES_PLACES.includes(pick)) setNames(pick);
+  }, []);
+
   const chars = message.slice(0, typed);
   const whole = typed >= message.length;
   const rack = sent.map((look, i) => ({ look, i })).slice(-RACK);
   const wearing = sent.length ? t(REEL_LOOKS[sent[sent.length - 1]].label) : '';
 
   return (
-    <section ref={sectionRef} className="reel" data-mode="press" data-style={variant}>
+    <section ref={sectionRef} className="reel" data-mode="press" data-style={variant} data-names={names}>
       <div className="reel-pin">
         <div
           ref={stageRef}

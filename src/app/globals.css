@@ -156,7 +156,16 @@ html:has(main.landing) { overscroll-behavior-y: none; }
 .lp-hero-sub { font-size: 19px; }
 .lp-hero-art { height: 640px; justify-content: flex-end; }
 .lp-hero-art__inner { max-width: 624px; }
+/* The headline, the sign-up card and the picture sit a little lower than the layout puts them
+   (moved, not laid out lower), and the hero runs on a little longer under them before the wavy
+   edge comes. */
+.lp-hero { margin-bottom: 52px; }
+.lp-hero-h1, .lp-hero-sub { translate: 0 32px; }
+.lp-hero-signup { translate: 0 24px; }
+.lp-hero-art { translate: 0 36px; }
 @media (max-width: 768px) {
+  .lp-hero { margin-bottom: 0; }
+  .lp-hero-h1, .lp-hero-sub, .lp-hero-signup, .lp-hero-art { translate: none; }
   .lp-shell { padding: 14px 20px 40px; }
   .lp-nav { gap: 10px; }
   .lp-nav-links { gap: 12px; }
@@ -404,7 +413,10 @@ html.dark .studio-polaroid__photo { background: #232327; color: rgba(255, 248, 2
   box-shadow: 0 10px 36px rgba(217,78,58,0.55), inset 0 -2px 0 rgba(0,0,0,0.1);
 }
 .btn-tomato:active:not(:disabled) { transform: translateY(0); }
-.btn-tomato.btn-lift-half:hover:not(:disabled) { transform: translateY(-1.5px) scale(1.03); }
+/* (The nav's dashboard button, the owner's call 2026-12-02: no glow on hover and no lift; it
+   only grows a little, from its middle, eased. Its shadow is the one it has at rest.) */
+.btn-tomato.btn-lift-half { transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), background 140ms ease; }
+.btn-tomato.btn-lift-half:hover:not(:disabled) { transform: scale(1.04); box-shadow: 0 4px 14px -4px rgba(169, 49, 31, 0.5), inset 0 -2px 0 rgba(0,0,0,0.1); }
 /* Quiet hover for small inline CTAs (e.g. the dashboard's Sign in prompts):
    a hair of lift and a soft shadow instead of the hero bounce + glow. */
 .btn-tomato.btn-calm:hover:not(:disabled) {
@@ -1088,8 +1100,13 @@ html.dark .pill-tomato {
 /* Pinned while its extra scroll runs out (both set by the script); with reduced motion, not. */
 /* (A spacer after the pin, not padding: a pinned box can only travel inside its parent's
    content.) */
-.story[data-mode="scroll"]::after { content: ""; display: block; height: var(--story-extra, 762vh); }
+.story[data-mode="scroll"]::after { content: ""; display: block; height: var(--story-extra, 910vh); }
 .story[data-mode="scroll"] .story__pin { position: sticky; top: var(--pin-top, 12px); }
+/* (With a mouse or a trackpad, well inside that stretch, it is held fixed instead, in the same
+   place, with a box as tall as it keeping its room: data-held, ProblemStory's fixedHold. Held by
+   sticky, Safari drew it a frame's scroll out of place now and then during a trackpad's throw.) */
+.story[data-mode="scroll"][data-held] .story__pin { position: fixed; left: var(--pin-left, 0px); width: var(--pin-w, 100%); }
+.story[data-mode="scroll"][data-held]::before { content: ""; display: block; height: var(--pin-h, 0px); }
 /* (While the thread plays the lane is out of sight below the window: the script opens a gap
    above it, at the foot of the headline (not a margin on the lane: that would fold into the headline's own). And when the story is over, `settled`, it is unpinned for good and the script
    scrolls the page back by what that took away: the browser must not do the same again.) */
@@ -1108,14 +1125,24 @@ html.dark .pill-tomato {
   .story:not([data-ready]) .story__pin { position: static; }
 }
 .story { overflow-anchor: none; }
+/* (On a phone the settled story gives the scroll it was pinned for back to the page as room
+   under its foot, and the page holds to the window's top over that much scroll, as the story's
+   pin did: ProblemStory's topRoom. <html> and <body> are as tall as the window otherwise, which
+   would leave the page nothing to be held in.) */
+html[data-page-lead], html[data-page-lead] body { height: auto; }
+html[data-page-lead] body::after { content: ""; display: block; height: var(--page-lead, 0px); }
+html[data-page-lead] main.landing { position: sticky; top: 0; }
 /* (Settled, the client is back beside what he sent: the room he was put down in is not needed.) */
 /* (The thread and the walkers stand well apart: about 300px from the foot of the thread's
    drawings to the walkers' heads on a laptop at first, and more since: about 365px, the line between them. --rule-over is the room
    over the line, the headline's bottom margin the room under it. The line sits below the
    middle by measure, which is where it looks central: the walkers' hair stands well above
    their heads, and the bubbles end higher than the drawings beside them.) */
-.story { --rule-over: clamp(192px, calc(10vh + 127px), 227px); }
-.story[data-mode="settled"] .story__headline { margin-bottom: clamp(150px, calc(10vh + 85px), 185px); }
+/* (--story-vh: a hundredth of the window's height as the story takes it. On a phone whose bars
+   come and go the story sets it from the window at its tallest (ProblemStory's steadyHeight):
+   by the window as it is, the walkers moved 28px under the thread each time the bars did.) */
+.story { --rule-over: clamp(192px, calc(var(--story-vh, 1vh) * 10 + 127px), 227px); }
+.story[data-mode="settled"] .story__headline { margin-bottom: clamp(150px, calc(var(--story-vh, 1vh) * 10 + 85px), 185px); }
 /* (And a thin white line across the middle of that room, between the thread and the walkers: a
    little lower than the middle of the box, since the walkers' heads start below the lane's top.) */
 /* (It runs right across the window, and a little past both edges, so a brush stroke's thin ends are off it: the page clips what is over.) */
@@ -1191,6 +1218,10 @@ html { --font-dmsans-real: var(--font-dmsans); }
   .lp-hero-sub { font-size: calc(19 * var(--u)); max-width: calc(480 * var(--u)) !important; margin-top: calc(18 * var(--u)) !important; } /* (inline max-width and margin) */
   .lp-hero-art { height: calc(640 * var(--u)); }
   .lp-hero-art__inner { max-width: calc(624 * var(--u)); }
+  .lp-hero { margin-bottom: calc(52 * var(--u)); }
+  .lp-hero-h1, .lp-hero-sub { translate: 0 calc(32 * var(--u)); }
+  .lp-hero-signup { translate: 0 calc(24 * var(--u) / 1.3); } /* (the card is zoomed 1.3, below: so is its move) */
+  .lp-hero-art { translate: 0 calc(36 * var(--u)); }
   /* The walking lane: --lane drives the walkers, --lu is the lane's own scale (the same, held to
      1.52 so the lane is never over 420px). The safety plate is sized from --sign-w, and its
      lettering from that in em, so it follows. (.problem in front: these come before the lane's own rules.) */
@@ -1377,31 +1408,59 @@ html { --font-dmsans-real: var(--font-dmsans); }
 /* No room beside the bubbles: he stands under his text at the right with the thought to his
    left, the barber under the reply at the left with his thought to his right. */
 @media (max-width: 960px) {
-  .msg-thread.msg-thread--doodles { row-gap: 5em; margin-bottom: 4.6em; }
-  .doodle__who { bottom: auto; top: 0.4em; width: 3.7em; height: 3.7em; }
-  .doodle__bubble { top: -0.3em; width: 3.9em; height: 3.9em; }
-  .doodle--me { left: auto; right: -0.6em; top: 2.75em; width: 7.4em; height: 4.2em; margin-left: 0; }
+  /* (The owner's spacing on a phone, 2026-12-02: the reply stands 1.15em above the barber's
+     row, so the barber's thought, which rises a little over his head, is clear of the reply's
+     foot; and the sent text and the client stand further above the reply than they did by half
+     as much again, the row-gap 5.6em from 5em. The thread's foot is where the barber hangs
+     from: its padding is what lifts the reply off him.) */
+  /* (And the two of them and their thoughts are 15% larger on a phone than they were, the owner's
+     call the same day: 4.25em and 4.5em, from 3.7em and 3.9em. Everything placed by their size
+     is moved for it: the room between the texts, their boxes, the small circles, the point the
+     client is held by, where he is put down and where his thought comes to rest.) */
+  .msg-thread.msg-thread--doodles { row-gap: 6.15em; padding-bottom: 1.15em; margin-bottom: 5.6em; }
+  .doodle__who { bottom: auto; top: 0.4em; width: 4.25em; height: 4.25em; }
+  .doodle__bubble { top: -0.3em; width: 4.5em; height: 4.5em; }
+  .doodle--me { left: auto; right: -0.6em; top: 2.75em; width: 8.5em; height: 4.8em; margin-left: 0; }
   .doodle--me .doodle__who { left: auto; right: 0; }
-  .doodle--me .doodle__bubble { left: -1.5em; }
-  .doodle--me .doodle__dot--2 { left: 2.5em; top: 1.3em; }
-  .doodle--me .doodle__dot--1 { left: 3.25em; top: 1.6em; }
+  .doodle--me .doodle__bubble { left: -1.6em; }
+  .doodle--me .doodle__dot--2 { left: 3em; top: 1.5em; }
+  .doodle--me .doodle__dot--1 { left: 3.75em; top: 1.85em; }
   /* Down past the reply, to the barber's row, right of his thought. */
-  /* (On a phone he is put down at the right edge, beside the barber's thought, and his own
-     thought, which stands to his left, has no room there: over the way it swings round under
-     him, clear of the barber's and of the cursor.) */
-  .doodle--me { --bx: 5.8em; --by: 5.9em; }
+  /* (On a phone he is put down under the barber's row, in the middle of the window (--dx, below:
+     he starts 2.4em from its right edge; on the narrowest phones a little left of the middle,
+     to leave his thought its room), and his own thought, which stood to his left, swings round
+     over the way to stand beside him on his right. The cursor is on his left. He was a little
+     right of the middle on a 430px phone, and the owner asked for him further left, 2026-12-03.) */
+  .doodle--me { --bx: 10.55em; --by: 0.55em; }
+  /* (Its way there is nearly straight down, through where the barber's thought is: so on a phone
+     it swings out to the right on the way, 1.9 times the bow it has on a wide window (as far as
+     the window's edge allows), and dips five times as far below its straight way as it goes: a
+     curvier path, the owner, 2026-12-02. It comes down round the barber's thought and up to the
+     client's side from below, not across.) */
+  .doodle--me .doodle__bubble { translate: calc(var(--float-a, 0) * (var(--dx) + var(--bx)) + var(--float-o, 0) * var(--dy) * 1.9) calc(var(--float-a, 0) * (var(--dy) + var(--by)) - var(--float-o, 0) * var(--dx) * 5); }
   /* (Its way there crosses the corner of the reply: it goes behind the texts, not over their
      words. He and the cursor are above both.) */
   .msg-thread--doodles .msg-row { position: relative; z-index: 1; }
-  .doodle--me { --dx: -2em; --dy: 7.9em; --rx: 3em; --ry: 2em; --hold-x: 5.5em; --hold-y: 3.45em; --cursor: 1.45em; --ax: -1.4em; --ay: -0.4em; --nx: -0.32em; --ny: 0.28em; }
-  .doodle__drag .doodle__who { transform-origin: 1.8em 3.05em; }
-  .doodle--barber { right: auto; left: 0; bottom: auto; top: 100%; width: 7.4em; height: 4.2em; margin: -0.3em 0 0; }
+  .doodle--me { --dx: min(calc(2.4em - 50vw), -5.75em); --dy: 11em; --rx: 3em; --ry: 2em; --hold-x: 6.35em; --hold-y: 3.95em; --cursor: 1.45em; --ax: -1.4em; --ay: -0.4em; --nx: -0.32em; --ny: 0.28em; }
+  .doodle__drag .doodle__who { transform-origin: 2.07em 3.5em; }
+  /* (On a phone he grows a little as the hand drags him, 14% by where he is put down, from the
+     point he is held by, so the hand stays on him; the cursor, which is in the same box, is
+     made smaller by as much from its own fingertip, and so keeps its size and its place. Played
+     out, --drag-a is 0 and he is his own size again.) */
+  .doodle__drag { --grown: calc(1 + var(--drag-a, 0) * 0.14); scale: var(--grown); transform-origin: var(--hold-x) var(--hold-y); }
+  .doodle--me .doodle__cursor { scale: calc(1 / var(--grown)); transform-origin: 44% 10%; }
+  .doodle--barber { right: auto; left: 0; bottom: auto; top: 100%; width: 8.5em; height: 4.8em; margin: -0.3em 0 0; }
   .doodle--barber .doodle__who { right: auto; left: 0; }
-  /* (30% larger than the cursor is at the client's side on a phone, 1.45em: the owner's size for it here.) */
-  .doodle--barber .doodle__cursor { --cursor: 1.885em; right: auto; left: 2.75em; bottom: -0.14em; }
-  .doodle--barber .doodle__dot--1 { right: auto; left: 3.65em; top: 1.6em; }
-  .doodle--barber .doodle__dot--2 { right: auto; left: 4.16em; top: 1.3em; }
-  .doodle--barber .doodle__bubble { right: auto; left: 5em; top: -0.3em; }
+  /* (The thumbs-up is 15% larger on a phone than its box gives it, the owner's call: beside the
+     client its drawing is let out of the box by that much; beside the barber, where the box is
+     the thumb's alone, the box is: 2.17em, from 1.885em, itself 30% over the 1.45em of the client's side.) */
+  /* (And 15% larger again the same day: 1.35 of its box beside the client, 2.5em beside the barber.) */
+  .cursor[data-face="thumb"] { inset: -17.5%; }
+  /* (It was 2.5em: the owner, 2026-12-02, with the story over: "thumb is too large (reduce by like 30%)".) */
+  .doodle--barber .doodle__cursor { --cursor: 1.75em; right: auto; left: 3.2em; bottom: -0.14em; }
+  .doodle--barber .doodle__dot--1 { right: auto; left: 4.2em; top: 1.85em; }
+  .doodle--barber .doodle__dot--2 { right: auto; left: 4.75em; top: 1.5em; }
+  .doodle--barber .doodle__bubble { right: auto; left: 5.65em; top: -0.3em; }
 }
 
 /* The lane (components/StatLane): as wide as the window, on a hand-drawn ground line (one plain
@@ -1557,8 +1616,8 @@ html { --font-dmsans-real: var(--font-dmsans); }
 .statlane[data-mode="scroll"] .runner[data-out="true"] { visibility: visible; }
 .runner__rock { position: relative; display: block; width: 100%; height: 100%; transform-origin: 50% 100%; transform: rotate(-6deg); }
 .runner[data-foot="1"] .runner__rock { transform: translateY(-6px) rotate(6deg); }
-/* The client's temper: the mark on his head, up at the back of his hair (he faces right),
-   rocking with him. Its two drawings take turns, 0.7 s each. */
+/* Their temper: the mark on each walker's head, where it is on the client's, up at the back of his
+   hair (they face right), rocking with him. Its two drawings take turns, 0.7 s each. */
 .runner__anger { position: absolute; left: 30%; top: 26%; width: 20.7%; overflow: visible; }
 .runner__anger path { fill: none; stroke: #a94a47; stroke-width: 66; stroke-linecap: round; stroke-linejoin: round; }
 .runner__anger g { animation: anger-turn 1.4s step-end infinite; }
@@ -1582,14 +1641,32 @@ html { --font-dmsans-real: var(--font-dmsans); }
 @media (max-width: 768px) {
   .story__pin { padding-top: 16px; }
   .story__headline { margin-bottom: 26px; }
-  .statlane[data-mode="scroll"] { --lane: 172px; height: calc(150px + var(--lane)); }
+  /* (The lane's box is what the story brings to the middle of the window. It was 150px taller
+     than the lane, all of it empty room above the walkers, and they stood low in the window. On
+     a phone it is now what is seen: from the ground line, 13px up from its foot, to the plate's
+     top, 180px up; so the walkers and the sign are in the middle.) */
+  .statlane[data-mode="scroll"] { --lane: 213px; height: calc(var(--lane) - 20px); }
   /* (The walkers are smaller, and so is the mist that trails the client; the facts' foot is 26px up, not 30.) */
-  .statlane { --head-y: calc((var(--lane) - 36px) * 0.739 - 13px); --mist-w: 340px; }
+  /* (On a phone the client walks smaller than the others, the owner's sizes of 2026-12-02: the
+     others' boxes are 177px tall, the lane less 36px; he is 0.847 of that, 150px, which is 10%
+     over the 136px everyone was. Shrunk from his feet. --head-y, where the mist rises from, is
+     his head's height, so it is less by as much.) */
+  .statlane[data-mode="scroll"] .runner[data-client] .runner__rock { scale: 0.847; }
+  .statlane { --head-y: calc((var(--lane) - 36px) * 0.739 * 0.847 - 13px); --mist-w: 380px; }
   .statlane[data-mode="scroll"] .statlane__house { bottom: 26px; height: calc(var(--lane) - 26px); }
   .statlane[data-mode="scroll"] .statlane__out { height: calc(var(--lane) - 13px); }
   .statlane[data-mode="scroll"] .statlane__figure { font-size: 3rem; }
   .statlane[data-mode="scroll"] .statlane__caption { margin-top: 8px; font-size: 16px; }
   /* (The signs are smaller: the poster and the road sign by their width, the plate by the window's.) */
+  /* (A fact is wiped in behind a walker, cut at his middle: lettering that stood higher than
+     his head came out of the bare sky over him, and read as a glitch. The owner's rule,
+     2026-12-02: the plate is tall enough that the tips of the others' heads reach the tip of its
+     text; the client, who is shorter, need not. So on a phone the walkers are taller than they
+     were (177px boxes, from 136px) and the plate is the window's width less 32px, held to 366px:
+     the top of its highest lettering, 0.14 of the way down it, is then about level with the hair
+     of the tall walkers who bring the facts (0.93 of a box up and more; the bowl cut, 0.79, is
+     a little under it).) */
+  .statlane[data-mode="scroll"][data-sign="plate"] .statlane__sign { --sign-w: min(366px, calc(100vw - 32px)); }
   .statlane[data-mode="scroll"][data-sign="poster"] .statlane__sign { --sign-w: min(258px, calc(100vw - 32px)); }
   .statlane[data-mode="scroll"][data-sign="road"] .statlane__sign { --sign-w: 178px; --road-fit: calc(178 / 215); }
   .statlane[data-mode="scroll"][data-sign] .statlane__note { margin-top: 7px; font-size: 10.5px; }
@@ -1624,7 +1701,7 @@ html { --font-dmsans-real: var(--font-dmsans); }
   /* (Close under the walkers: a quarter of the room it used to stand off by, which was the gap from
      the thread to the walkers' heads (20vh + 193px within 323px and 393px), so it still follows
      the window's height in the same way.) */
-  max-width: 780px; margin: clamp(81px, calc(5vh + 48px), 98px) auto 0; padding: 34px 44px; border-radius: 28px;
+  max-width: 780px; margin: clamp(81px, calc(var(--story-vh, 1vh) * 5 + 48px), 98px) auto 0; padding: 34px 44px; border-radius: 28px;
   /* (It is that close now, so it must not be there before the story is: see the rule under this one.) */
   transition: opacity 600ms ease-out 160ms;
   background: linear-gradient(rgba(22, 48, 86, 0.24), rgba(22, 48, 86, 0.5)), url(/landing_grounds/denim.webp) center / cover;
@@ -1678,6 +1755,10 @@ html { --font-dmsans-real: var(--font-dmsans); }
 .problem-band__sky { position: absolute; inset: 0; z-index: -1; pointer-events: none; -webkit-clip-path: inset(0); clip-path: inset(0); }
 /* (The window at its tallest, lvh: a phone's bars sliding away must not leave a strip bare.) */
 .problem-band__sky > div { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100lvh; background: url(/landing_grounds/sky.webp) center / cover; }
+/* (On a phone whose bars come and go the story gives the sky its height, the window at its
+   tallest: --sky-h, ProblemStory. As tall as the window is at the moment, the picture was drawn
+   a sixth smaller each time the bars came back, and the clouds were seen to jump.) */
+@supports (height: 100lvh) { .problem-band__sky > div { height: var(--sky-h, 100lvh); } }
 .problem-band[data-ground="sky"] .problem-band__inner { padding-bottom: 130px; background: none; }
 /* Each wave reaches over the paper it came from (--reach) and fades in over that reach, so there
    is no straight seam where the picture of the edge begins. (Moved with `top`, not a margin: the
@@ -1718,6 +1799,18 @@ html { --font-dmsans-real: var(--font-dmsans); }
 .story .msg-thread--doodles .msg, .story .doodle--barber { --stretch: calc(var(--lift-stretch, 0) * 0.07); scale: 1 calc(1 + var(--stretch)); }
 .story .msg-thread--doodles .msg { transform-origin: 50% 100%; }
 .story .doodle--barber { transform-origin: 50% 100%; }
+/* On a phone the client stands between the two texts (the thread's row-gap is his room). Dragged
+   away he leaves it empty: so there the reply and the barber go up into it as the thread is
+   lifted, by the same --lift-at (one move, eased like the lift), and come to rest just under the
+   sent text. (The reply's bubble, not its row: the row's pop-in holds its translate. Played out,
+   --lift-at is gone and they are back where he needs the room.) */
+@media (max-width: 960px) {
+  .story .msg-thread--doodles .msg--received, .story .doodle--barber { translate: 0 calc(var(--lift-at, 0) * -5.25em); }
+  /* (And there the whole thread goes up a little further than on a wide window: the owner,
+     2026-12-03, "make them shift a bit higher". The client is put down as much further down his
+     own way, --dy, and his thought with him, so they end where they did.) */
+  .story .msg-thread { --lift: calc(var(--lift-at, 0) * 3.6em); }
+}
 /* Before the story's script is up (a page scrolled straight down after a reload, before it has
    loaded) nothing tells the edge where to be held, and it would scroll away with the paper and
    jump back when the script came. So until the story is ready the stylesheet holds it at the
@@ -1748,7 +1841,7 @@ html { --font-dmsans-real: var(--font-dmsans); }
   background: rgba(255, 253, 249, 0.95); box-shadow: 0 22px 44px -28px rgba(70, 46, 34, 0.5);
 }
 @media (max-width: 768px) {
-  .problem-bridge { margin-top: clamp(105px, calc(5vh + 73px), 123px); padding: 26px 22px; border-radius: 24px; }
+  .problem-bridge { margin-top: clamp(105px, calc(var(--story-vh, 1vh) * 5 + 73px), 123px); padding: 26px 22px; border-radius: 24px; }
   .problem[data-ground="tapestry"] { padding: 62px 30px 54px; border-radius: 30px; }
   .problem[data-ground="tapestry"]::before { inset: 18px; border-radius: 18px; }
 }
@@ -2154,6 +2247,36 @@ button.reel-send:hover svg.reel-ring { scale: 0.89; }
   /* (Already thumb-sized: only a little more to press around each, and no overlap between them.) */
   .reel-box button.reel-send::before, button.reel-keep::before { inset: -1cqi; }
   .reel-cue--press { display: none; }
+  /* And it is at the sheet's foot, over its bottom edge, where a thumb is and where a phone has
+     its message box (the owner, 2026-12-03: "standard and more comfortable"); it used to be over
+     the sheet's top corner, as on a wide window. The sheet starts a little lower, to leave the
+     name of the cut on show a line over it, like a title (the rack's newest line, set smaller;
+     the older names, which stepped down under it, are not shown there). */
+  .reel[data-mode="press"] .reel-canvas { top: 9%; height: 71%; }
+  .reel[data-mode="press"] .reel-boxwrap--press { top: 75%; translate: 0 0; margin-top: 0; }
+  .reel[data-mode="press"] .reel-rack { left: 6.5%; top: 1.4%; }
+  .reel[data-mode="press"] .reel-line { font-size: 6.4cqi; }
+  .reel[data-mode="press"] .reel-line[data-old] { opacity: 0; }
+  .reel[data-mode="press"] .reel-finale { top: 86%; }
+  /* The other places the name could go, to be looked at beside that one (components/HowItWorksSend:
+     NAMES_PLACES; development only). `below`: the sheet where it was, and the running list of
+     names under the box, as it was under the sheet. */
+  .reel[data-mode="press"][data-names="below"] .reel-stage { aspect-ratio: 4 / 5.35; }
+  .reel[data-mode="press"][data-names="below"] .reel-canvas, .reel[data-mode="press"][data-names="on"] .reel-canvas, .reel[data-mode="press"][data-names="none"] .reel-canvas { top: 4.5%; height: 71%; }
+  .reel[data-mode="press"][data-names="below"] .reel-boxwrap--press, .reel[data-mode="press"][data-names="on"] .reel-boxwrap--press, .reel[data-mode="press"][data-names="none"] .reel-boxwrap--press { top: 70.5%; }
+  .reel[data-mode="press"][data-names="below"] .reel-canvas { top: 4.2%; height: 66.4%; }
+  .reel[data-mode="press"][data-names="below"] .reel-boxwrap--press { top: 66%; }
+  .reel[data-mode="press"][data-names="below"] .reel-rack { left: 7%; top: 81.5%; }
+  .reel[data-mode="press"][data-names="below"] .reel-line { font-size: 8cqi; }
+  .reel[data-mode="press"][data-names="below"] .reel-line[data-old] { opacity: calc(0.6 - var(--n) * 0.22); }
+  .reel[data-mode="press"][data-names="below"] .reel-finale { top: 79%; }
+  /* `on`: a label on the sheet's top corner, over the picture. */
+  .reel[data-mode="press"][data-names="on"] .reel-rack { left: 10.5%; top: 9.6%; }
+  .reel[data-mode="press"][data-names="on"] .reel-line { font-size: 5cqi; letter-spacing: -0.03em; }
+  .reel[data-mode="press"][data-names="on"] .reel-line__t { padding: 1.5cqi 3cqi; border-radius: 9cqi; background: rgba(255, 255, 255, 0.86); box-shadow: 0 0.6cqi 1.8cqi rgba(92, 62, 30, 0.16); }
+  .reel[data-mode="press"][data-names="on"] .reel-finale, .reel[data-mode="press"][data-names="none"] .reel-finale { top: 82%; }
+  /* `none`: no name. */
+  .reel[data-mode="press"][data-names="none"] .reel-rack { display: none; }
   .reel-finale__row { gap: 1.8cqi; }
   .reel-again { min-height: 44px; padding: 1.1cqi 4.4cqi; border-width: 0.3cqi; font-size: 3.6cqi; }
   .reel[data-style="gallery"] .reel-canvas { left: 4%; }
@@ -4714,6 +4837,14 @@ html.dark .fresh-sheet {
     overflow-x: hidden;
     max-width: 100%;
   }
+  /* (That makes <body> the thing that scrolls: with a height of 100% and its overflow-x hidden,
+     its overflow-y is auto, and the page scrolls inside it, not the window. On iOS anything
+     pinned inside such a scroller shakes while the page moves down: the landing's pinned story
+     did, on the owner's phone, and was steady with the document scrolling (2026-12-02). So on
+     the landing pages the sideways overflow is clipped, which cuts it off the same without
+     making a scroller, and the document scrolls as it does on a wide window. Where `clip` or
+     :has() is not known, the rule above stands.) */
+  html:has(main.landing), html:has(main.landing) body { overflow-x: clip; }
 
   /* Honor notch / home-indicator safe areas on the page body. */
   body {

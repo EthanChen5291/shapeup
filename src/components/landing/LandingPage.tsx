@@ -1495,7 +1495,7 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
                 : <>{t('endless imagination for who')}{' '}<em className="landing-sub__you">&ldquo;{t('you')}&rdquo;</em>{' '}{t('could be.')}</>}
             </p>
 
-            <div className="hero-rise delay-400" style={{ display: 'flex', justifyContent: 'center', marginTop: 36 }}>
+            <div className="hero-rise delay-400 lp-hero-signup" style={{ display: 'flex', justifyContent: 'center', marginTop: 36 }}>
               {/* (.lp-signup: the card's words are not bold, and a font picked for it in development
                   is handed to the card as --signup-font; with none, the card is in its own Hanken
                   Grotesk. `contents`: no box of its own.) */}
