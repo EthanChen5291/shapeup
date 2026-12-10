@@ -110,6 +110,18 @@ describe('StatLane', () => {
     expect(runners.map((r) => r.hasAttribute('data-client'))).toEqual(SLOTS.map((slot) => slot.who === 0));
   });
 
+  it('gives each walker his own red for the mark, picked against what is under it; the client keeps the stylesheet\'s', () => {
+    const { container } = render(<StatLane still={false} walk={6} />);
+    const marks = [...container.querySelectorAll<SVGElement>('.runner .runner__anger')];
+    expect(marks.map((m) => m.style.getPropertyValue('--anger'))).toEqual(SLOTS.map((slot) => LANDING_RUNNERS[slot.who].anger ?? ''));
+    expect(LANDING_RUNNERS.filter((r) => !r.client).every((r) => r.anger)).toBe(true);
+    expect(LANDING_RUNNERS.find((r) => r.client)!.anger).toBeUndefined();
+    for (const r of LANDING_RUNNERS.filter((x) => x.anger)) {
+      const [red, green, blue] = [1, 3, 5].map((i) => parseInt(r.anger!.slice(i, i + 2), 16));
+      expect(red, `${r.strip}: a red`).toBeGreaterThan(Math.max(green, blue) * 1.4);
+    }
+  });
+
   it('draws the ground as one inline stroke, still: no boil, no strip; and there is no post and no door', () => {
     const { container } = render(<StatLane still={false} walk={0} />);
     const lines = container.querySelector('.statlane__lines')!;

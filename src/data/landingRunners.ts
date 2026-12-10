@@ -11,16 +11,19 @@ export interface LandingRunner {
   view: string;
   /** The client himself, after the cut he did not ask for (on a phone he walks smaller than the others). */
   client?: boolean;
+  /** The red of the anger mark over his head, picked to stand out from what is under it (his hair,
+      or his bald head): bright on dark hair, deep on light skin. Unset, the stylesheet's (the client's). */
+  anger?: string;
 }
 
 /** The first one out is the client himself, after the scissors (StatLane sends them out in this order). */
 export const LANDING_RUNNERS: LandingRunner[] = [
   { strip: 'run-5', hair: 'The client, cut: his new hair, glasses and hoodie', view: 'three-quarter, mirrored from his drawing', client: true },
-  { strip: 'run-0', hair: 'Bouffant', view: 'facing the camera' },
-  { strip: 'run-1', hair: 'Spiky top, shaved line', view: 'three-quarter right, head bowed' },
-  { strip: 'run-2', hair: 'Bowl cut', view: 'three-quarter right' },
-  { strip: 'run-3', hair: 'Mohawk', view: 'three-quarter right' },
-  { strip: 'run-4', hair: 'Bob with a short fringe', view: 'side view, facing right' },
+  { strip: 'run-0', hair: 'Bouffant', view: 'facing the camera', anger: '#ff6b61' },
+  { strip: 'run-1', hair: 'Spiky top, shaved line', view: 'three-quarter right, head bowed', anger: '#ff6b61' },
+  { strip: 'run-2', hair: 'Bowl cut', view: 'three-quarter right', anger: '#ff7a70' },
+  { strip: 'run-3', hair: 'Mohawk', view: 'three-quarter right', anger: '#b3121b' },
+  { strip: 'run-4', hair: 'Bob with a short fringe', view: 'side view, facing right', anger: '#ff7a70' },
 ];
 
 /** Who walks across the lane, group after group, round and round: each entry is a group, of the

@@ -1616,7 +1616,7 @@ html { --font-dmsans-real: var(--font-dmsans); }
 /* Their temper: the mark on each walker's head, where it is on the client's, up at the back of his
    hair (they face right), rocking with him. Its two drawings take turns, 0.7 s each. */
 .runner__anger { position: absolute; left: 30%; top: 26%; width: 20.7%; overflow: visible; }
-.runner__anger path { fill: none; stroke: #a94a47; stroke-width: 66; stroke-linecap: round; stroke-linejoin: round; }
+.runner__anger path { fill: none; stroke: var(--anger, #a94a47); stroke-width: 66; stroke-linecap: round; stroke-linejoin: round; }
 .runner__anger g { animation: anger-turn 1.4s step-end infinite; }
 .runner__anger g + g { animation-delay: -0.7s; }
 @keyframes anger-turn { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }

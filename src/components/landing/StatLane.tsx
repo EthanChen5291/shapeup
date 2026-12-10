@@ -71,9 +71,9 @@ export const ENTER_TAIL = 0.6;
 
 /** The anger mark over every walker's head, as over the client's first: four bent strokes about a gap, in two drawings that
     take turns (0.7 s each, in the stylesheet). Traced from the owner's two frames. */
-function AngerMark() {
+function AngerMark({ color }: { color?: string }) {
   return (
-    <svg className="runner__anger" viewBox="40 60 312 356" aria-hidden>
+    <svg className="runner__anger" viewBox="40 60 312 356" aria-hidden style={color ? ({ '--anger': color } as React.CSSProperties) : undefined}>
       <g>
         <path d="M130 100 Q142 150 136 172 Q110 196 80 216" />
         <path d="M215 97 Q228 150 238 180 Q262 200 290 222" />
@@ -202,7 +202,7 @@ export default function StatLane({ still, walk, auto = false, pace, text = 'plat
             <span key={`${g}-${member}`} className="runner" data-client={runner.client || undefined} data-out={across !== null} data-foot={across === null ? 0 : Math.floor(Math.round(across * CROSS_STEPS) / (passive ? AUTO_STRIDE : 1)) % 2} style={{ '--p': across ?? 0, '--lag': member } as React.CSSProperties}>
               <span className="runner__rock">
                 <span className="boil" style={{ ...strip(runner.strip), '--boil-delay': `${-(g * 3 + member) * 0.31}s` } as React.CSSProperties} />
-                <AngerMark />
+                <AngerMark color={runner.anger} />
               </span>
             </span>
           );
